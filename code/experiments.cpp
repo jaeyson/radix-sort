@@ -1,15 +1,13 @@
 #include <assert.h>
 #include <algorithm>
+#include <chrono>
 #include <limits>
 #include <random>
 #include <vector>
 #include <stdio.h>
-#include <sys/time.h>
 
 double current_timestamp() {
-    struct timeval te; 
-    gettimeofday(&te, NULL);
-    return te.tv_sec + te.tv_usec*1e-6;
+	return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count() * 1e-6;
 }
 
 const size_t N = 1 << 24;
