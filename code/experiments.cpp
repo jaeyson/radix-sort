@@ -1,5 +1,7 @@
 #include <assert.h>
 #include <algorithm>
+#include <limits>
+#include <random>
 #include <vector>
 #include <stdio.h>
 #include <sys/time.h>
@@ -10,117 +12,88 @@ double current_timestamp() {
     return te.tv_sec + te.tv_usec*1e-6;
 }
 
-using T = __int128;
+const size_t N = 1 << 24;
 
-const size_t N = 10000000;
-const T M = ((T)1)<<16;
-T *a;
+std::mt19937_64 generator(42);
 
-void fill(void) {
+template<class T> void fill(std::vector<T> &a) {
+	std::uniform_int_distribution<T> distribution(0, std::numeric_limits<T>::max());
 	for (int i = 0; i < N; i++)
-		a[i] = lrand48() % M;
+		a[i] = distribution(generator);
 }
 
-bool sorted(void) {
-	for (int i = 0; i < N - 1; i++)
-		if (a[i] > a[i + 1])
-			return false;
-	return true;
-}
-
-
-double measure(void (*sort_fn)(void)) {
+template<class T> double measure(void (*sort_fn)(std::vector<T> &), std::vector<T> &a) {
 	double dur = 0;
 	int i = 0;
 	for (; dur < 1; i++) {
-		fill();
+		fill(a);
 		double start = current_timestamp();
-		sort_fn();
+		sort_fn(a);
 		dur += current_timestamp() - start;
-		assert(sorted());
+		assert(std::is_sorted(a.begin(), a.end()));
 	}
 	return dur / i;
 }
 
-void qsort_fn(void) {
-	std::sort(a, a + N);
+template<class T> void qsort_fn(std::vector<T> &a) {
+	std::sort(a.begin(), a.end());
 }
 
-void countsort_fn(void) {
-	std::vector<int> c(M);
-	for (int i = 0; i < N; i++)
-		c[a[i]]++;
-	int j = 0;
-	for (int i = 0; i < M; i++) {
-		int x = c[i];
+template<class T> void countsort_fn(std::vector<T> &a) {
+	constexpr T M = std::numeric_limits<T>::max;
+	std::vector<int> cnt(M);
+	for (auto x : a)
+		cnt[x]++;
+	for (int i = 0, j = 0; i < M; i++) {
+		int x = cnt[i];
 		while (x--)
 			a[j++] = i;
 	}
 }
 
-void radixsort_step(int shift, int chunk) {
-	std::vector<std::vector<int>> c(1 << chunk);
+template <class T> void radixsort_step(std::vector<T> &a, int shift, int chunk) {
+	unsigned m = 1 << chunk;
+	std::vector<unsigned> cnt(m);
+	std::vector<T> a_copy(N);
 	for (int i = 0; i < N; i++) {
-		int x = (a[i] >> shift) & ((1 << chunk) - 1);
-		c[x].push_back(a[i]);
-	}
-	int j = 0;
-	for (auto &y: c)
-		for (auto x: y)
-			a[j++] = x;
-}
-
-void radixsort_step2(int shift, int chunk) {
-	int m = 1 << chunk;
-	std::vector<int> c(m);
-	std::vector<int> b(N);
-	for (int i = 0; i < N; i++) {
-		int d = a[i];
-		int x = (d >> shift) & ((1 << chunk) - 1);
-		c[x]++;
-		b[i] = d;
+		auto x = a[i];
+		unsigned key = (x >> shift) & (m - 1);
+		cnt[key]++;
+		a_copy[i] = x;
 	}
 
-	int prev = 0;
-	for (int i = 0; i < m; i++) {
-		int x = c[i];
-		c[i] = prev;
-		prev += x;
+	unsigned prefix_sum = 0;
+	for (auto &current: cnt) {
+		auto was = current;
+		current = prefix_sum;
+		prefix_sum += was;
 	}
 
-	for (int i = 0; i < N; i++) {
-		int d = b[i];
-		int x = (d >> shift) & ((1 << chunk) - 1);
-		a[c[x]++] = d;
+	for (auto x: a_copy) {
+		int key = (x >> shift) & (m - 1);
+		a[cnt[key]++] = x;
 	}
 }
 
-void radixsort_fn(void) {
-	int step = 0;
-	while ((1LL << step) < N)
-		step++;
-	int shift = 0;
-	while ((1LL << shift) <= M && shift < 64) {
-		radixsort_step(shift, step);
-		shift += step;
+template<size_t step, size_t passes, class T> void radixsort_fn(std::vector<T> &a) {
+	for (int i = 0; i < passes; i++) {
+		radixsort_step(a, i * step, step);
 	}
 }
 
-void radixsort_fn2(void) {
-	int step = 0;
-	while ((1LL << step) <= N)
-		step++;
-	int shift = 0;
-	while ((1LL << shift) <= M && shift < 64) {
-		radixsort_step2(shift, step);
-		shift += step;
-	}
+template<class T> void test_once() {
+	constexpr auto radixsort_step_size = 16; // Run radixsort with base 2^16
+	std::vector<T> a(N);
+	constexpr auto radixsort_steps = sizeof(T) * 8 / radixsort_step_size;
+	printf("Quicksort:  %lf\n", measure(qsort_fn, a));
+	printf("Radix sort: %lf\n", measure(radixsort_fn<radixsort_step_size, radixsort_steps>, a));
 }
+
+#define TEST(T) printf("Testing with %d-bit integers:\n", sizeof(T) * 8); test_once<T>(); putchar('\n');
 
 int main(void) {
-	a = (T *) malloc(N * sizeof *a);
-	printf("%lf\n", measure(qsort_fn));
-	//printf("%lf\n", measure(countsort_fn));
-	//printf("%lf\n", measure(radixsort_fn));
-	printf("%lf\n", measure(radixsort_fn2));
+	TEST(unsigned short);
+	TEST(unsigned);
+	TEST(unsigned long long);
+	TEST(unsigned __int128);
 }
