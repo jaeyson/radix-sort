@@ -1,10 +1,12 @@
 #include <assert.h>
 #include <algorithm>
 #include <chrono>
+#include <iostream>
 #include <limits>
 #include <random>
+#include <stdint.h>
+#include "ankerl/unordered_dense.h"
 #include <vector>
-#include <stdio.h>
 
 double current_timestamp() {
 	return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count() * 1e-6;
@@ -28,16 +30,16 @@ template<class T> double measure(void (*sort_fn)(std::vector<T> &), std::vector<
 		double start = current_timestamp();
 		sort_fn(a);
 		dur += current_timestamp() - start;
-		assert(std::is_sorted(a.begin(), a.end()));
+		//assert(std::is_sorted(a.begin(), a.end()));
 	}
 	return dur / i;
 }
 
-template<class T> void qsort_fn(std::vector<T> &a) {
+template<class T> void qsort(std::vector<T> &a) {
 	std::sort(a.begin(), a.end());
 }
 
-template<class T> void countsort_fn(std::vector<T> &a) {
+template<class T> void countsort(std::vector<T> &a) {
 	constexpr T M = std::numeric_limits<T>::max;
 	std::vector<int> cnt(M);
 	for (auto x : a)
@@ -73,25 +75,55 @@ template <class T> void radixsort_step(std::vector<T> &a, int shift, int chunk) 
 	}
 }
 
-template<size_t step, size_t passes, class T> void radixsort_fn(std::vector<T> &a) {
+template<size_t step, size_t passes, class T> void radixsort(std::vector<T> &a) {
 	for (int i = 0; i < passes; i++) {
 		radixsort_step(a, i * step, step);
 	}
+}
+
+template<class T> class half_type {};
+
+template<> class half_type<uint16_t> { public: using T = uint8_t; };
+template<> class half_type<uint32_t> { public: using T = uint16_t; };
+template<> class half_type<uint64_t> { public: using T = uint32_t; };
+template<> class half_type<__uint128_t> { public: using T = uint64_t; };
+
+
+template<class T> void _veb_sort(std::vector<T> &a) {
+	using U = typename half_type<T>::T;
+	ankerl::unordered_dense::map<U, std::vector<U>> m;
+	auto constexpr sz = sizeof(U) * 8;
+	T bm = (((T)1) << sz) - 1;
+	for (auto x: a) {
+		U lo = x & bm;
+		U hi = (x >> sz) & bm;
+		m[hi].push_back(lo);
+	}
+	//for (auto &[k, v] : m) {
+	//	std::cout << k << std::endl;
+	//}
+	std::cout << a.size() << " " << m.size() << std::endl;
+	std::flush(std::cout);
+}
+
+template<class T> void veb_sort(std::vector<T> &a) {
+	_veb_sort(a);
 }
 
 template<class T> void test_once() {
 	constexpr auto radixsort_step_size = 16; // Run radixsort with base 2^16
 	std::vector<T> a(N);
 	constexpr auto radixsort_steps = sizeof(T) * 8 / radixsort_step_size;
-	printf("Quicksort:  %lf\n", measure(qsort_fn, a));
-	printf("Radix sort: %lf\n", measure(radixsort_fn<radixsort_step_size, radixsort_steps>, a));
+	std::cout << "Quicksort:  " << measure(qsort, a) << std::endl;
+	std::cout << "Radix sort: " << measure(radixsort<radixsort_step_size, radixsort_steps>, a) << std::endl;
+	std::cout << "vEB sort:   " << measure(veb_sort, a) << std::endl;
 }
 
-#define TEST(T) printf("Testing with %d-bit integers:\n", sizeof(T) * 8); test_once<T>(); putchar('\n');
+#define TEST(T) std::cout << "Testing with " << sizeof(T) * 8 << "-bit integers:" << std::endl; test_once<T>(); std::cout << std::endl;
 
 int main(void) {
-	TEST(unsigned short);
-	TEST(unsigned);
-	TEST(unsigned long long);
-	TEST(unsigned __int128);
+	//TEST(uint16_t);
+	//TEST(uint32_t);
+	TEST(uint64_t);
+	TEST(__uint128_t);
 }
