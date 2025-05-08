@@ -1,12 +1,17 @@
 import {Circle, makeScene2D} from '@motion-canvas/2d';
 import {createRef} from '@motion-canvas/core';
+import { MyTxt } from '../utilities_text';
+import { Solarized } from '../utilities';
+import { Sorter } from '../components/sorter';
 
 export default makeScene2D(function* (view) {
-  // Create your animations here
+  view.fill(Solarized.background);
 
-  const circle = createRef<Circle>();
+  const sorter = createRef<Sorter>();
+  view.add(<Sorter ref={sorter}/>);
 
-  view.add(<Circle ref={circle} size={320} fill={'lightseagreen'} />);
+  const num = createRef<MyTxt>();
+  view.add(<MyTxt ref={num} text="5" fontSize={64}/>);
 
-  yield* circle().scale(2, 2).to(1, 2);
+  yield* sorter().consume(num(), 0);
 });

@@ -105,3 +105,14 @@ export function shuffleArray(array: any[]) {
     [array[i], array[j]] = [array[j], array[i]];
   }
 }
+
+export function bentArcPoints(
+  start: Vector2,
+  end: Vector2,
+  deviation: number,
+): Vector2[] {
+  const mid = start.add(end).scale(0.5);
+  const perp = end.sub(start).normalized.perpendicular;
+  const third = mid.add(perp.scale(deviation));
+  return [start, third, end];
+}
