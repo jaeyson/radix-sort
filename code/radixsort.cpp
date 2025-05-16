@@ -25,11 +25,22 @@ template <class T> void radixsort_step(std::vector<T> &a, int shift, int chunk) 
 	}
 }
 
-template<class T> void radixsort(std::vector<T> &a, T M) {
-	constexpr int step = 16; // Use 2^16 as the base.
+template<class T, unsigned int step> void radixsort(std::vector<T> &a, size_t M) {
+	//constexpr int step = 16; // Use 2^16 as the base.
 	constexpr int passes = (sizeof(T) * 8 + step - 1) / step; // The number of passes needed so that all bits of the are processed.
 	for (int i = 0; i < passes; i++) {
 		radixsort_step(a, i * step, step);
 	}
 }
 
+template<class T> void radixsort16(std::vector<T> &a, size_t M) {
+	return radixsort<T, 16>(a, M);
+}
+
+template<class T> void radixsort11(std::vector<T> &a, size_t M) {
+	return radixsort<T, 11>(a, M);
+}
+
+template<class T> void radixsort8(std::vector<T> &a, size_t M) {
+	return radixsort<T, 8>(a, M);
+}

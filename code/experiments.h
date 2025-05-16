@@ -21,7 +21,7 @@ template<class T> void fill(std::vector<T> &a, size_t M = std::numeric_limits<T>
 template<class T> double measure(void (*sort_fn)(std::vector<T> &, size_t), std::vector<T> &a, size_t M = std::numeric_limits<T>::max()) {
 	double dur = 0;
 	int i = 0;
-	for (; dur < 1; i++) {
+	for (; dur < 5; i++) {
 		fill(a, M);
 		double start = current_timestamp();
 		sort_fn(a, M);
