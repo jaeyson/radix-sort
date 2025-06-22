@@ -59,8 +59,13 @@ export class Sorter extends Node {
   bucketWidth: number = 100;
   bucketHeight: number = 200;
 
-  private bucketPos(i: number) {
-    return new Vector2((i - this.nBuckets / 2 + 0.5) * this.bucketWidth, 0);
+  private bucketPos(i: number, absolute = true): Vector2 {
+    const relative = new Vector2((i - this.nBuckets / 2 + 0.5) * this.bucketWidth, 0);
+    if (absolute) {
+      return this.position().add(relative);
+    } else {
+      return relative;
+    }
   }
 
   public constructor(props?: SorterProps) {
@@ -75,16 +80,16 @@ export class Sorter extends Node {
     this.add(
       <>
         <Node ref={this.buckets} y={200} />
-        <Node ref={this.funnel} x={this.bucketPos(0).x} y={-150}>
+        <Node ref={this.funnel} x={this.bucketPos(0, false).x} y={-150}>
           {makeFunnel()}
         </Node>
       </>,
     );
     for (let i = 0; i <= this.nBuckets; i++) {
-      const pos = this.bucketPos(i - 0.5).x;
+      const pos = this.bucketPos(i - 0.5, false).x;
       const bucketFloor = (
         <Line
-          points={[this.bucketPos(i - 0.5), this.bucketPos(i + 0.5)]}
+          points={[this.bucketPos(i - 0.5, false), this.bucketPos(i + 0.5, false)]}
           stroke={Solarized.gray}
           lineWidth={3}
         />
@@ -107,7 +112,9 @@ export class Sorter extends Node {
   }
 
   getNodePosition(i: number): Vector2 {
-    const queueHeadPosition = this.funnel().position().add([0, -100]);
+    const queueHeadPosition = this.position()
+      .add(this.funnel().position())
+      .add([0, -100]);
     return queueHeadPosition.add([80 * i, 0]);
   }
 
