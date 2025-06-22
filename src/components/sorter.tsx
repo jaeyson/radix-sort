@@ -4,6 +4,8 @@ import {
   createRef,
   easeInBounce,
   easeInQuad,
+  easeOutBounce,
+  linear,
   Reference,
   useLogger,
   Vector2,
@@ -18,12 +20,19 @@ export interface SorterProps extends NodeProps {
   n?: number;
 }
 
+export interface SortedNode {
+  node: Node;
+  sortKey: number;
+}
+
 export class Sorter extends Node {
   n: number;
   bins: Reference<Node>;
   funnel: Reference<Node>;
-  queuedNodes: Node[];
+  queuedNodes: SortedNode[];
+  nodesInBuckets: SortedNode[][] = [];
   binWidth: number = 100;
+  binHeight: number = 200;
 
   private binPos(i: number) {
     return new Vector2((i - this.n / 2 + 0.5) * this.binWidth, 0);
@@ -35,6 +44,7 @@ export class Sorter extends Node {
     this.bins = createRef<Node>();
     this.funnel = createRef<Node>();
     this.queuedNodes = [];
+    this.nodesInBuckets = Array.from({ length: this.n }, () => []);
 
     this.add(
       <>
@@ -49,8 +59,8 @@ export class Sorter extends Node {
               [50, -0],
               [50, 100],
             ]}
-            stroke={Solarized.gray}
             lineWidth={3}
+            fill={Solarized.green}
           />
         </Node>
       </>,
@@ -60,7 +70,7 @@ export class Sorter extends Node {
       this.bins().add(
         <Line
           points={[
-            [pos, -200],
+            [pos, -this.binHeight],
             [pos, 0],
           ]}
           stroke={Solarized.gray}
@@ -79,22 +89,48 @@ export class Sorter extends Node {
     if (this.queuedNodes.length === 0) {
       throw new Error('No nodes to consume');
     }
-    const headNode = this.queuedNodes.shift()!;
+    const headSortedNode = this.queuedNodes.shift()!;
+    const { node: headNode, sortKey } = headSortedNode;
 
     const anims = [headNode.position.add([0, 100], 0.5)];
     for (let i = 0; i < this.queuedNodes.length; i++) {
-      anims.push(this.queuedNodes[i].position(this.getNodePosition(i), 0.5));
+      anims.push(this.queuedNodes[i].node.position(this.getNodePosition(i), 0.5));
     }
 
     yield* all(...anims);
+
+    const timeToLast = 1.2;
+    const distanceToLast = this.binPos(0).sub(this.binPos(this.n - 1)).magnitude;
+    const timePerDistance = timeToLast / distanceToLast;
+
+    const yOffset = -50;
+    const heightPerNode = 70;
+
+    const moveAtConstantSpeed = (pos: Vector2) => {
+      const distance = pos.sub(headNode.position()).magnitude;
+      return headNode.position(pos, distance * timePerDistance, linear);
+    };
+
+    yield* moveAtConstantSpeed(this.binPos(0).addY(yOffset));
+    yield* moveAtConstantSpeed(this.binPos(sortKey).addY(yOffset));
+
+    yield* headNode.position(
+      this.binPos(sortKey).addY(
+        this.binHeight - heightPerNode * this.nodesInBuckets[sortKey].length,
+      ),
+      0.5,
+      easeOutBounce,
+    );
+
+    this.nodesInBuckets[sortKey].push(headSortedNode);
   }
 
-  *queueUp(obj: Node) {
+  *queueUp(queuedNode: SortedNode) {
     const logger = useLogger();
 
     const queueHeadPosition = this.funnel().position().add([0, -100]);
     const targetPosition = this.getNodePosition(this.queuedNodes.length);
-    yield* obj.position(targetPosition, 0.5);
-    this.queuedNodes.push(obj);
+    yield* queuedNode.node.position(targetPosition, 0.5);
+    this.queuedNodes.push(queuedNode);
   }
 }
