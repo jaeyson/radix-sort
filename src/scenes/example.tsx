@@ -11,7 +11,7 @@ export default makeScene2D(function* (view) {
   const sorter = createRef<Sorter>();
   view.add(<Sorter ref={sorter} />);
 
-  const numbers = [2, 5, 2, 4]; //[2, 4, 5, 2, 3, 1, 0, 9, 2, 5, 6, 4];
+  const numbers = [2, 4, 5, 2, 3, 1, 0, 9, 2, 5, 6, 4];
   const numbersRefs = [];
 
   for (let i = 0; i < numbers.length; i++) {
@@ -20,16 +20,16 @@ export default makeScene2D(function* (view) {
     numbersRefs.push(num);
   }
 
-  // const num = createRef<MyTxt>();
-  // view.add(<MyTxt ref={num} text="5" fontSize={64} />);
-
   yield* waitFor(1);
 
+  const queueUpAnims = [];
   for (let i = 0; i < numbers.length; i++) {
-    yield* sorter().queueUp({ node: numbersRefs[i](), sortKey: numbers[i] });
+    queueUpAnims.push(
+      sorter().queueUp({ node: numbersRefs[i](), sortKey: numbers[i] }),
+    );
   }
+  yield* sequence(0.1, ...queueUpAnims);
 
-  // yield* sorter().consume(num(), 0);
   yield* waitFor(1);
 
   // Make sure the sorter's funnel is in front of the numbers
@@ -42,4 +42,6 @@ export default makeScene2D(function* (view) {
   yield* sequence(0.5, ...consumeAnims);
 
   yield* waitFor(1);
+  yield* sorter().output();
+  yield* waitFor(5);
 });
