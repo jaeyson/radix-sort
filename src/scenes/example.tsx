@@ -11,7 +11,7 @@ export default makeScene2D(function* (view) {
   const sorter = createRef<Sorter>();
   view.add(<Sorter ref={sorter} />);
 
-  const numbers = [2]; //[2, 4, 5, 2, 3, 1, 0, 9, 2, 5, 6, 4];
+  const numbers = [2, 4, 5]; //[2, 4, 5, 2, 3, 1, 0, 9, 2, 5, 6, 4];
   const numbersRefs = [];
 
   for (let i = 0; i < numbers.length; i++) {

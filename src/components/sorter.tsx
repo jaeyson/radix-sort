@@ -21,7 +21,7 @@ export class Sorter extends Node {
   n: number;
   bins: Reference<Node>;
   funnel: Reference<Node>;
-  queue: Reference<Node>;
+  queuedNodes: Node[];
   binWidth: number = 100;
 
   private binPos(i: number) {
@@ -33,7 +33,7 @@ export class Sorter extends Node {
     this.n = props.n ?? 10;
     this.bins = createRef<Node>();
     this.funnel = createRef<Node>();
-    this.queue = createRef<Node>();
+    this.queuedNodes = [];
 
     this.add(
       <>
@@ -51,9 +51,6 @@ export class Sorter extends Node {
             stroke={Solarized.gray}
             lineWidth={3}
           />
-        </Node>
-        <Node x={this.binPos(0).x} y={-200}>
-          <Node ref={this.queue}></Node>
         </Node>
       </>,
     );
@@ -78,21 +75,18 @@ export class Sorter extends Node {
   }
 
   *queueUp(obj: Node) {
-    // Put the object into the queue coordinate system and animate it to the queue position.
     const logger = useLogger();
 
-    // First figure out its original position expressed in the queue's coordinate system.
-    const p = obj.position().transformAsPoint(this.queue().localToWorld());
-    // No idea why this offset is needed
-    // .add([-60, 60]);
-    logger.info(JSON.stringify(p));
-
-    this.queue().add(obj);
-    logger.info(JSON.stringify(obj.absolutePosition()));
-    obj.position(p);
-
-    // this.queue().
-
-    yield* obj.position([0 * this.queue().children().length, 0], 1.0);
+    const queueHeadPosition = this.funnel().position().add([0, -100]);
+    let targetPosition: Vector2;
+    if (this.queuedNodes.length > 0) {
+      const lastNode = this.queuedNodes[this.queuedNodes.length - 1];
+      const lastNodePosition = lastNode.position();
+      targetPosition = new Vector2(lastNodePosition.x + 50, lastNodePosition.y);
+    } else {
+      targetPosition = queueHeadPosition;
+    }
+    yield* obj.position(targetPosition, 1.0);
+    this.queuedNodes.push(obj);
   }
 }
