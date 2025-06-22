@@ -1,5 +1,5 @@
 import { Circle, makeScene2D } from '@motion-canvas/2d';
-import { createRef, waitFor } from '@motion-canvas/core';
+import { all, chain, createRef, sequence, waitFor } from '@motion-canvas/core';
 
 import { Sorter } from '../components/sorter';
 import { Solarized } from '../utilities';
@@ -35,8 +35,11 @@ export default makeScene2D(function* (view) {
   // Make sure the sorter's funnel is in front of the numbers
   sorter().moveToTop();
 
+  const consumeAnims = [];
   for (let i = 0; i < numbers.length; i++) {
-    yield* sorter().consume();
+    consumeAnims.push(chain(sorter().consume()));
   }
+  yield* sequence(0.5, ...consumeAnims);
+
   yield* waitFor(1);
 });

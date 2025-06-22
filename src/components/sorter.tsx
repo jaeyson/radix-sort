@@ -92,24 +92,22 @@ export class Sorter extends Node {
     const headSortedNode = this.queuedNodes.shift()!;
     const { node: headNode, sortKey } = headSortedNode;
 
-    const anims = [headNode.position.add([0, 100], 0.5)];
-    for (let i = 0; i < this.queuedNodes.length; i++) {
-      anims.push(this.queuedNodes[i].node.position(this.getNodePosition(i), 0.5));
-    }
-
-    yield* all(...anims);
-
     const timeToLast = 1.2;
     const distanceToLast = this.binPos(0).sub(this.binPos(this.n - 1)).magnitude;
     const timePerDistance = timeToLast / distanceToLast;
-
-    const yOffset = -50;
-    const heightPerNode = 70;
-
     const moveAtConstantSpeed = (pos: Vector2) => {
       const distance = pos.sub(headNode.position()).magnitude;
       return headNode.position(pos, distance * timePerDistance, linear);
     };
+
+    yield* headNode.position(this.getNodePosition(0), 0.5);
+
+    const anims = [headNode.position.add([0, 100], 0.5)];
+
+    yield* all(...anims);
+
+    const yOffset = -50;
+    const heightPerNode = 70;
 
     yield* moveAtConstantSpeed(this.binPos(0).addY(yOffset));
     yield* moveAtConstantSpeed(this.binPos(sortKey).addY(yOffset));
@@ -121,7 +119,6 @@ export class Sorter extends Node {
       0.5,
       easeOutBounce,
     );
-
     this.nodesInBuckets[sortKey].push(headSortedNode);
   }
 
