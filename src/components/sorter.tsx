@@ -1,5 +1,6 @@
 import { Circle, Line, Node, NodeProps } from '@motion-canvas/2d';
 import {
+  all,
   createRef,
   easeInBounce,
   easeInQuad,
@@ -69,24 +70,31 @@ export class Sorter extends Node {
     }
   }
 
-  *consume(obj: Node, bin: number) {
-    const abs = this.bins().localToWorld().transformPoint(this.binPos(bin).addY(-50));
-    yield* obj.absolutePosition(abs, 0.5, easeInQuad);
+  getNodePosition(i: number): Vector2 {
+    const queueHeadPosition = this.funnel().position().add([0, -100]);
+    return queueHeadPosition.add([80 * i, 0]);
+  }
+
+  *consume() {
+    if (this.queuedNodes.length === 0) {
+      throw new Error('No nodes to consume');
+    }
+    const headNode = this.queuedNodes.shift()!;
+
+    const anims = [headNode.position.add([0, 100], 0.5)];
+    for (let i = 0; i < this.queuedNodes.length; i++) {
+      anims.push(this.queuedNodes[i].position(this.getNodePosition(i), 0.5));
+    }
+
+    yield* all(...anims);
   }
 
   *queueUp(obj: Node) {
     const logger = useLogger();
 
     const queueHeadPosition = this.funnel().position().add([0, -100]);
-    let targetPosition: Vector2;
-    if (this.queuedNodes.length > 0) {
-      const lastNode = this.queuedNodes[this.queuedNodes.length - 1];
-      const lastNodePosition = lastNode.position();
-      targetPosition = new Vector2(lastNodePosition.x + 50, lastNodePosition.y);
-    } else {
-      targetPosition = queueHeadPosition;
-    }
-    yield* obj.position(targetPosition, 1.0);
+    const targetPosition = this.getNodePosition(this.queuedNodes.length);
+    yield* obj.position(targetPosition, 0.5);
     this.queuedNodes.push(obj);
   }
 }

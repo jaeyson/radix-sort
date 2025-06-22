@@ -31,4 +31,8 @@ export default makeScene2D(function* (view) {
 
   // yield* sorter().consume(num(), 0);
   yield* waitFor(1);
+
+  for (let i = 0; i < numbers.length; i++) {
+    yield* sorter().consume();
+  }
 });
