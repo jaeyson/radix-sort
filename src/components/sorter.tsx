@@ -4,7 +4,6 @@ import {
   any,
   chain,
   createRef,
-  delay,
   easeInQuad,
   easeOutBounce,
   linear,
@@ -13,12 +12,13 @@ import {
   sequence,
   useLogger,
   Vector2,
+  waitFor,
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
 
 export interface SorterProps extends NodeProps {
-  n?: number;
+  nBuckets?: number;
 }
 
 export interface SortedNode {
@@ -30,12 +30,12 @@ const makeFunnel = () => {
   return (
     <Line
       points={[
-        [-50, 100],
+        [-50, 50],
         [-50, 0],
-        [-100, -50],
-        [100, -50],
+        [-75, -50],
+        [75, -50],
         [50, -0],
-        [50, 100],
+        [50, 50],
       ]}
       lineWidth={3}
       fill={Solarized.green}
@@ -52,6 +52,7 @@ const moveAtConstantSpeed = (node: Node, pos: PossibleVector2) => {
 export class Sorter extends Node {
   nBuckets: number;
   buckets: Reference<Node>;
+  bucketFloors: Line[] = [];
   funnel: Reference<Node>;
   queuedNodes: SortedNode[];
   nodesInBuckets: SortedNode[][] = [];
@@ -64,8 +65,9 @@ export class Sorter extends Node {
 
   public constructor(props?: SorterProps) {
     super({ ...props });
-    this.nBuckets = props.n ?? 10;
+    this.nBuckets = props.nBuckets ?? 10;
     this.buckets = createRef<Node>();
+    this.bucketFloors = [];
     this.funnel = createRef<Node>();
     this.queuedNodes = [];
     this.nodesInBuckets = Array.from({ length: this.nBuckets }, () => []);
@@ -73,13 +75,20 @@ export class Sorter extends Node {
     this.add(
       <>
         <Node ref={this.buckets} y={200} />
-        <Node ref={this.funnel} x={this.bucketPos(0).x} y={-200}>
+        <Node ref={this.funnel} x={this.bucketPos(0).x} y={-150}>
           {makeFunnel()}
         </Node>
       </>,
     );
     for (let i = 0; i <= this.nBuckets; i++) {
       const pos = this.bucketPos(i - 0.5).x;
+      const bucketFloor = (
+        <Line
+          points={[this.bucketPos(i - 0.5), this.bucketPos(i + 0.5)]}
+          stroke={Solarized.gray}
+          lineWidth={3}
+        />
+      );
       this.buckets().add(
         <Line
           points={[
@@ -90,6 +99,10 @@ export class Sorter extends Node {
           lineWidth={3}
         />,
       );
+      if (i < this.nBuckets) {
+        this.buckets().add(bucketFloor);
+        this.bucketFloors.push(bucketFloor as Line);
+      }
     }
   }
 
@@ -127,25 +140,23 @@ export class Sorter extends Node {
     this.nodesInBuckets[sortKey].push(headSortedNode);
   }
 
-  *output() {
-    const outputFunnel = makeFunnel();
-    outputFunnel.opacity(0);
-    outputFunnel.position(this.bucketPos(0).addY(this.bucketHeight + 75));
-    this.view().add(outputFunnel);
-    yield* outputFunnel.opacity(1, 0.5);
+  *output(outputStartPosition?: Vector2) {
+    outputStartPosition =
+      outputStartPosition || this.bucketPos(0).add([-300, this.bucketHeight + 75]);
 
-    const outputStartPosition = outputFunnel.position().add([-300, 150]);
     let nOutputted = 0;
 
     for (let i = 0; i < this.nBuckets; i++) {
       const anims = [];
-      for (const sortedNode of this.nodesInBuckets[i]) {
+      const nInBucket = this.nodesInBuckets[i].length;
+      for (let j = 0; j < nInBucket; j++) {
+        const sortedNode = this.nodesInBuckets[i][j];
         const targetPosition = outputStartPosition.add([80 * nOutputted, 0]);
         anims.push(
           chain(
             sortedNode.node.position(
               [sortedNode.node.x(), outputStartPosition.y],
-              0.5,
+              0.3 + 0.1 * j,
               easeInQuad,
             ),
             sortedNode.node.position(targetPosition, 0.5, easeInQuad),
@@ -153,18 +164,19 @@ export class Sorter extends Node {
         );
         nOutputted++;
       }
-      const nInBucket = this.nodesInBuckets[i].length;
-      const moveFunnelToNextBucket = moveAtConstantSpeed(outputFunnel, [
-        this.bucketPos(i + 1).x,
-        outputFunnel.position.y(),
-      ]);
+
+      const delayPerNode = 0.3;
+      const openDoor = chain(
+        this.bucketFloors[i].end(0, 0.25),
+        // The waitFor() is here because below we use any(), which waits for the first animation to finish.
+        // This way we don't start emptying the next bucket too soon if there's a lot to do in this one.
+        waitFor(delayPerNode * nInBucket),
+      );
+
       if (nInBucket === 0) {
-        yield* moveFunnelToNextBucket;
+        yield* openDoor;
       } else {
-        yield* any(
-          sequence(0.3, ...anims),
-          delay(0.3 * nInBucket + 0.3, moveFunnelToNextBucket),
-        );
+        yield* any(openDoor, sequence(delayPerNode, ...anims));
       }
     }
   }
