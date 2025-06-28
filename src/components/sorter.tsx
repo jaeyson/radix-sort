@@ -139,17 +139,23 @@ export class Sorter extends Node {
       throw new Error(`Bucket index out of bounds: ${bucket}`);
     }
 
-    yield* moveAtConstantSpeed(headNode, this.bucketPos(0).addY(yOffset));
-    yield* moveAtConstantSpeed(headNode, this.bucketPos(bucket).addY(yOffset));
+    headNode.opacity(0);
+    headNode.position(this.bucketPos(bucket).addY(yOffset));
 
-    yield* headNode.position(
-      this.bucketPos(bucket).addY(
-        this.bucketHeight - heightPerNode * (this.nodesInBuckets[bucket].length + 0.5),
-      ),
-      0.5,
-      easeOutBounce,
-    );
+    const previousNNodes = this.nodesInBuckets[bucket].length
     this.nodesInBuckets[bucket].push(headSortableNode);
+
+    yield* all(
+      headNode.position(
+        this.bucketPos(bucket).addY(
+          this.bucketHeight -
+            heightPerNode * (previousNNodes + 0.5),
+        ),
+        0.6,
+        easeOutBounce,
+      ),
+      headNode.opacity(1, 0.3),
+    );
   }
 
   *output(outputStartPosition?: Vector2) {
