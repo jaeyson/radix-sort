@@ -11,7 +11,7 @@ export default makeScene2D(function* (view) {
   const sorter = createRef<Sorter>();
   view.add(<Sorter ref={sorter} />);
 
-  const numbers = [2, 4, 5, 2, 3, 1, 0, 9, 2, 5, 6, 4];
+  const numbers = [8, 4, 5, 8, 3, 1, 0, 9, 8, 5, 6, 4];
   const numbersRefs = [];
 
   for (let i = 0; i < numbers.length; i++) {
@@ -24,9 +24,7 @@ export default makeScene2D(function* (view) {
 
   const queueUpAnims = [];
   for (let i = 0; i < numbers.length; i++) {
-    queueUpAnims.push(
-      sorter().queueUp({ node: numbersRefs[i](), sortKey: numbers[i] }),
-    );
+    queueUpAnims.push(sorter().queueUp({ node: numbersRefs[i](), value: numbers[i] }));
   }
   yield* sequence(0.1, ...queueUpAnims);
 
@@ -37,7 +35,7 @@ export default makeScene2D(function* (view) {
 
   const consumeAnims = [];
   for (let i = 0; i < numbers.length; i++) {
-    consumeAnims.push(chain(sorter().consume()));
+    consumeAnims.push(chain(sorter().consume((x) => x)));
   }
   yield* sequence(0.5, ...consumeAnims);
 

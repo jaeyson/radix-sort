@@ -21,9 +21,9 @@ export interface SorterProps extends NodeProps {
   nBuckets?: number;
 }
 
-export interface SortedNode {
+export interface SortableNode {
   node: Node;
-  sortKey: number;
+  value: number;
 }
 
 const makeFunnel = () => {
@@ -54,10 +54,13 @@ export class Sorter extends Node {
   buckets: Reference<Node>;
   bucketFloors: Line[] = [];
   funnel: Reference<Node>;
-  queuedNodes: SortedNode[];
-  nodesInBuckets: SortedNode[][] = [];
+  queuedNodes: SortableNode[];
+  nodesInBuckets: SortableNode[][] = [];
+
+  // Layout parameters
   bucketWidth: number = 100;
   bucketHeight: number = 200;
+  queueOffset: number = 90;
 
   private bucketPos(i: number, absolute = true): Vector2 {
     const relative = new Vector2((i - this.nBuckets / 2 + 0.5) * this.bucketWidth, 0);
@@ -68,6 +71,11 @@ export class Sorter extends Node {
     }
   }
 
+  queuedNodePos(i: number): Vector2 {
+    const queueHeadPosition = this.position().add(this.funnel().position());
+    return queueHeadPosition.add([this.queueOffset * i + 100, 0]);
+  }
+
   public constructor(props?: SorterProps) {
     super({ ...props });
     this.nBuckets = props.nBuckets ?? 10;
@@ -75,7 +83,10 @@ export class Sorter extends Node {
     this.bucketFloors = [];
     this.funnel = createRef<Node>();
     this.queuedNodes = [];
-    this.nodesInBuckets = Array.from({ length: this.nBuckets }, () => []);
+    this.nodesInBuckets = Array.from(
+      { length: this.nBuckets },
+      () => [] as SortableNode[],
+    );
 
     this.add(
       <>
@@ -111,68 +122,65 @@ export class Sorter extends Node {
     }
   }
 
-  getNodePosition(i: number): Vector2 {
-    const queueHeadPosition = this.position()
-      .add(this.funnel().position())
-      .add([0, -100]);
-    return queueHeadPosition.add([80 * i, 0]);
-  }
-
-  *consume() {
+  *consume(sortKey: (x: number) => number) {
     if (this.queuedNodes.length === 0) {
       throw new Error('No nodes to consume');
     }
-    const headSortedNode = this.queuedNodes.shift()!;
-    const { node: headNode, sortKey } = headSortedNode;
+    const headSortableNode = this.queuedNodes.shift()!;
+    const { node: headNode, value } = headSortableNode;
 
-    yield* headNode.position(this.getNodePosition(0), 0.5);
-
-    const anims = [headNode.position.add([0, 100], 0.5)];
-
-    yield* all(...anims);
+    yield* headNode.position(this.position().add(this.funnel().position()), 0.5);
 
     const yOffset = -50;
     const heightPerNode = 70;
 
+    const bucket = sortKey(value);
+    if (bucket < 0 || bucket >= this.nBuckets) {
+      throw new Error(`Bucket index out of bounds: ${bucket}`);
+    }
+
     yield* moveAtConstantSpeed(headNode, this.bucketPos(0).addY(yOffset));
-    yield* moveAtConstantSpeed(headNode, this.bucketPos(sortKey).addY(yOffset));
+    yield* moveAtConstantSpeed(headNode, this.bucketPos(bucket).addY(yOffset));
 
     yield* headNode.position(
-      this.bucketPos(sortKey).addY(
-        this.bucketHeight - heightPerNode * (this.nodesInBuckets[sortKey].length + 0.5),
+      this.bucketPos(bucket).addY(
+        this.bucketHeight - heightPerNode * (this.nodesInBuckets[bucket].length + 0.5),
       ),
       0.5,
       easeOutBounce,
     );
-    this.nodesInBuckets[sortKey].push(headSortedNode);
+    this.nodesInBuckets[bucket].push(headSortableNode);
   }
 
   *output(outputStartPosition?: Vector2) {
     outputStartPosition =
-      outputStartPosition || this.bucketPos(0).add([-300, this.bucketHeight + 75]);
+      outputStartPosition || this.bucketPos(0).add([-250, this.bucketHeight + 75]);
 
-    let nOutputted = 0;
+    let outputArray: SortableNode[] = [];
 
     for (let i = 0; i < this.nBuckets; i++) {
       const anims = [];
       const nInBucket = this.nodesInBuckets[i].length;
       for (let j = 0; j < nInBucket; j++) {
-        const sortedNode = this.nodesInBuckets[i][j];
-        const targetPosition = outputStartPosition.add([80 * nOutputted, 0]);
+        const sortableNode = this.nodesInBuckets[i][j];
+        const targetPosition = outputStartPosition.add([
+          this.queueOffset * outputArray.length,
+          0,
+        ]);
         anims.push(
           chain(
-            sortedNode.node.position(
-              [sortedNode.node.x(), outputStartPosition.y],
+            sortableNode.node.position(
+              [sortableNode.node.x(), outputStartPosition.y],
               0.3 + 0.1 * j,
               easeInQuad,
             ),
-            sortedNode.node.position(targetPosition, 0.5, easeInQuad),
+            sortableNode.node.position(targetPosition, 0.5, easeInQuad),
           ),
         );
-        nOutputted++;
+        outputArray.push(sortableNode);
       }
 
-      const delayPerNode = 0.3;
+      const delayPerNode = 0.2;
       const openDoor = chain(
         this.bucketFloors[i].end(0, 0.25),
         // The waitFor() is here because below we use any(), which waits for the first animation to finish.
@@ -186,11 +194,20 @@ export class Sorter extends Node {
         yield* any(openDoor, sequence(delayPerNode, ...anims));
       }
     }
+
+    return outputArray;
   }
 
-  *queueUp(queuedNode: SortedNode) {
-    const targetPosition = this.getNodePosition(this.queuedNodes.length);
+  *queueUp(queuedNode: SortableNode) {
+    const targetPosition = this.queuedNodePos(this.queuedNodes.length);
     this.queuedNodes.push(queuedNode);
     yield* queuedNode.node.position(targetPosition, 0.5);
+  }
+
+  *queueUpAll(queuedNodes: SortableNode[], delay: number) {
+    yield* sequence(
+      delay,
+      ...queuedNodes.map((queuedNode) => this.queueUp(queuedNode)),
+    );
   }
 }
