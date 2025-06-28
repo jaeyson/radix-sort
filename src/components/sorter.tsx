@@ -91,7 +91,7 @@ export class Sorter extends Node {
     this.add(
       <>
         <Node ref={this.buckets} y={200} />
-        <Node ref={this.funnel} x={this.bucketPos(0, false).x} y={-150}>
+        <Node ref={this.funnel} x={this.bucketPos(-1, false).x} y={-150}>
           {makeFunnel()}
         </Node>
       </>,
@@ -139,17 +139,16 @@ export class Sorter extends Node {
       throw new Error(`Bucket index out of bounds: ${bucket}`);
     }
 
-    headNode.opacity(0);
-    headNode.position(this.bucketPos(bucket).addY(yOffset));
+    yield* moveAtConstantSpeed(headNode, this.bucketPos(-1).addY(yOffset));
+    yield* headNode.position(this.bucketPos(bucket).addY(yOffset), 0.5);
 
-    const previousNNodes = this.nodesInBuckets[bucket].length
+    const previousNNodes = this.nodesInBuckets[bucket].length;
     this.nodesInBuckets[bucket].push(headSortableNode);
 
     yield* all(
       headNode.position(
         this.bucketPos(bucket).addY(
-          this.bucketHeight -
-            heightPerNode * (previousNNodes + 0.5),
+          this.bucketHeight - heightPerNode * (previousNNodes + 0.5),
         ),
         0.6,
         easeOutBounce,
