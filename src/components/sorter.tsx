@@ -4,6 +4,7 @@ import {
   any,
   chain,
   createRef,
+  delay,
   easeInQuad,
   easeOutBounce,
   linear,
@@ -157,25 +158,37 @@ export class Sorter extends Node {
     );
   }
 
-  *output(outputStartPosition?: Vector2) {
+  *consumeAll(sortKey: (x: number) => number) {
+    const consumeAnims = [];
+    for (let i = 0; i < this.queuedNodes.length; i++) {
+      consumeAnims.push(this.consume(sortKey));
+    }
+    yield* sequence(0.5, ...consumeAnims);
+  }
+
+  *output(outputStartPosition?: PossibleVector2, delayPerStep: number = 0.2) {
     outputStartPosition =
       outputStartPosition || this.bucketPos(0).add([-250, this.bucketHeight + 75]);
+    const outputStartVec = new Vector2(outputStartPosition);
 
     let outputArray: SortableNode[] = [];
+
+    let animsPerBucket = [];
+    let delaySec = 0;
 
     for (let i = 0; i < this.nBuckets; i++) {
       const anims = [];
       const nInBucket = this.nodesInBuckets[i].length;
       for (let j = 0; j < nInBucket; j++) {
         const sortableNode = this.nodesInBuckets[i][j];
-        const targetPosition = outputStartPosition.add([
+        const targetPosition = outputStartVec.add([
           this.queueOffset * outputArray.length,
           0,
         ]);
         anims.push(
           chain(
             sortableNode.node.position(
-              [sortableNode.node.x(), outputStartPosition.y],
+              [sortableNode.node.x(), outputStartVec.y],
               0.3 + 0.1 * j,
               easeInQuad,
             ),
@@ -185,22 +198,30 @@ export class Sorter extends Node {
         outputArray.push(sortableNode);
       }
 
-      const delayPerNode = 0.2;
-      const openDoor = chain(
-        this.bucketFloors[i].end(0, 0.25),
-        // The waitFor() is here because below we use any(), which waits for the first animation to finish.
-        // This way we don't start emptying the next bucket too soon if there's a lot to do in this one.
-        waitFor(delayPerNode * nInBucket),
-      );
+      const openDoor = chain(this.bucketFloors[i].end(0, delayPerStep));
 
+      let animGroup;
       if (nInBucket === 0) {
-        yield* openDoor;
+        animGroup = openDoor;
       } else {
-        yield* any(openDoor, sequence(delayPerNode, ...anims));
+        animGroup = chain(openDoor, sequence(delayPerStep, ...anims));
       }
+
+      animsPerBucket.push(delay(delaySec, animGroup));
+      delaySec += delayPerStep * (1 + nInBucket);
+
+      // Reset the bucket for the next output
+      this.nodesInBuckets[i] = [];
     }
 
+    yield* all(...animsPerBucket);
+
     return outputArray;
+  }
+
+  *closeDoors() {
+    const closeAnims = this.bucketFloors.map((floor) => floor.end(1, 0.25));
+    yield* all(...closeAnims);
   }
 
   *queueUp(queuedNode: SortableNode) {
@@ -209,7 +230,7 @@ export class Sorter extends Node {
     yield* queuedNode.node.position(targetPosition, 0.5);
   }
 
-  *queueUpAll(queuedNodes: SortableNode[], delay: number) {
+  *queueUpAll(queuedNodes: SortableNode[], delay: number = 0.1) {
     yield* sequence(
       delay,
       ...queuedNodes.map((queuedNode) => this.queueUp(queuedNode)),

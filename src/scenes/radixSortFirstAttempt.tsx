@@ -1,0 +1,67 @@
+import { Circle, makeScene2D } from '@motion-canvas/2d';
+import {
+  all,
+  chain,
+  createRef,
+  Reference,
+  sequence,
+  ThreadGenerator,
+  waitFor,
+} from '@motion-canvas/core';
+
+import { Sorter } from '../components/sorter';
+import { Solarized } from '../utilities';
+import { MyTxt } from '../utilities_text';
+
+export default makeScene2D(function* (view) {
+  view.fill(Solarized.background);
+
+  const sorter = createRef<Sorter>();
+  view.add(<Sorter ref={sorter} />);
+
+  const numbers = [10, 3, 54, 88, 47, 17, 25, 79, 43, 12, 75, 64, 2, 87, 39];
+  const numbersRefs: Reference<MyTxt>[] = [];
+
+  for (let i = 0; i < numbers.length; i++) {
+    const num = createRef<MyTxt>();
+    view.add(
+      <MyTxt ref={num} text={`${numbers[i]}`} fontSize={64} x={1000} y={-140} />,
+    );
+    numbersRefs.push(num);
+  }
+
+  yield* waitFor(1);
+
+  const queuedNodes = numbers.map((num, i) => ({
+    node: numbersRefs[i](),
+    value: num,
+  }));
+  yield* sorter().queueUpAll(queuedNodes);
+
+  yield* waitFor(1);
+
+  // Make sure the sorter's funnel is in front of the numbers
+  sorter().moveToTop();
+
+  yield* sorter().consumeAll((x) => Math.floor(x / 10));
+
+  yield* waitFor(1);
+  yield* sorter().output();
+  yield* waitFor(1);
+  yield* all(...numbersRefs.map((x) => x().position(x().position().add([0, -700]), 1)));
+
+  let nSeen = 0;
+  for (let j = 0; j < 10; j++) {
+    const queuedNodes = numbers
+      .map((value, i) => ({ node: numbersRefs[i](), value }))
+      .filter(({ value }) => j * 10 <= value && value < (j + 1) * 10);
+
+    yield* all(sorter().closeDoors(), sorter().queueUpAll(queuedNodes));
+    yield* sorter().consumeAll((x) => Math.floor(x % 10));
+    yield* sorter().output([-800 + nSeen * sorter().queueOffset, 400]);
+
+    nSeen += queuedNodes.length;
+  }
+
+  yield* waitFor(5);
+});
