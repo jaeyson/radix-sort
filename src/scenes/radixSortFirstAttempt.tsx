@@ -19,7 +19,7 @@ export default makeScene2D(function* (view) {
   const sorter = createRef<Sorter>();
   view.add(<Sorter ref={sorter} />);
 
-  const numbers = [10, 3, 54, 75, 47, 17, 25, 78, 43, 12, 79, 64, 2, 87, 39];
+  const numbers = [10, 3, 75, 57, 17, 25, 78, 53, 12, 79, 64, 2, 87];
   const numbersRefs: Reference<MyTxt>[] = [];
 
   for (let i = 0; i < numbers.length; i++) {
@@ -67,6 +67,8 @@ export default makeScene2D(function* (view) {
     const queuedNodes = numbers
       .map((value, i) => ({ node: numbersRefs[i](), value }))
       .filter(({ value }) => j * 10 <= value && value < (j + 1) * 10);
+
+    if (queuedNodes.length === 0) continue;
 
     yield* all(sorter().closeDoors(), sorter().queueUpAll(queuedNodes));
     yield* sorter().consumeAll((x) => Math.floor(x % 10));

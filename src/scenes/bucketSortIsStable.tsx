@@ -3,8 +3,10 @@ import {
   all,
   chain,
   createRef,
+  delay,
   Reference,
   sequence,
+  useLogger,
   waitFor,
 } from '@motion-canvas/core';
 
@@ -12,10 +14,14 @@ import { Sorter } from '../components/sorter';
 import { Solarized } from '../utilities';
 import { MyTxt } from '../utilities_text';
 
+function zip<T, U>(a: T[], b: U[]): [T, U][] {
+  return a.map((k, i) => [k, b[i]]);
+}
+
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
 
-  const numbers = [2, 4, 5, 2, 3, 1, 0, 9, 2];
+  const numbers = [17, 3, 75, 57, 10, 25, 78, 53, 12, 79, 64, 2, 87];
   const numbersRefs: Reference<MyTxt>[] = [];
 
   const sorter = createRef<Sorter>();
@@ -29,9 +35,9 @@ export default makeScene2D(function* (view) {
     numbersRefs.push(num);
   }
   const highlights = [
-    { index: 0, color: Solarized.red },
-    { index: 3, color: Solarized.blue },
-    { index: 8, color: Solarized.green },
+    { index: 2, color: Solarized.red },
+    { index: 6, color: Solarized.blue },
+    { index: 9, color: Solarized.green },
   ];
   for (const { index, color } of highlights) {
     numbersRefs[index]().fill(color);
@@ -48,9 +54,7 @@ export default makeScene2D(function* (view) {
 
   const copiedNumbers = numbersRefs.map((ref) => ref().clone());
   view.add(<>{copiedNumbers}</>);
-  yield* all(
-    ...copiedNumbers.map((x, i) => x.position(x.position().add([0, -200]), 1)),
-  );
+  yield* all(...copiedNumbers.map((x, i) => x.position.add([0, -200], 1)));
 
   yield* waitFor(1);
   yield* all(sorter().opacity(1, 1));
@@ -58,7 +62,7 @@ export default makeScene2D(function* (view) {
   // Make sure the sorter's funnel is in front of the numbers
   sorter().moveToTop();
 
-  yield* sorter().consumeAll((x) => x);
+  yield* sorter().consumeAll((x) => Math.floor(x / 10));
 
   yield* waitFor(1);
   yield* sorter().output();
@@ -82,6 +86,63 @@ export default makeScene2D(function* (view) {
   });
 
   yield* waitFor(1);
+  // Arrows show that the sort is stable
   yield* all(...arrows.map((arrow, i) => arrow().end(0.94, 1)));
+  yield* waitFor(2);
+
+  yield* all(
+    ...arrows.map((arrow) => arrow().opacity(0, 1)),
+    ...highlights.map(({ index }) => numbersRefs[index]().fill(Solarized.gray, 1)),
+    ...highlights.map(({ index }) => copiedNumbers[index].fill(Solarized.gray, 1)),
+  );
+  yield* waitFor(1);
+
+  // If we had an input where the numbers are sorted within each bucket, bucket sort
+  // would output a fully sorted array
+  for (let j = 0; j < 10; j++) {
+    numbersRefs[0]().position.add(1, 1);
+
+    const indices = numbers
+      .map((num, idx) => ({ num, idx }))
+      .filter(({ num }) => Math.floor(num / 10) === j)
+      .map(({ idx }) => idx);
+
+    if (indices.length === 0) continue;
+
+    yield* all(
+      ...indices.map((i) => copiedNumbers[i].position.add([0, 100], 0.5)),
+      ...indices.map((i) => numbersRefs[i]().position.add([0, -100], 0.5)),
+    );
+
+    const sortedIndices = indices
+      .map((i) => ({ i, x: copiedNumbers[i].position().x }))
+      .sort((a, b) => numbers[a.i] - numbers[b.i])
+      .map(({ i }) => i);
+
+    useLogger().info(JSON.stringify([indices, sortedIndices]));
+
+    if (
+      indices.length === sortedIndices.length &&
+      indices.every((v, i) => v === sortedIndices[i])
+    ) {
+      yield* waitFor(0.5);
+      continue;
+    }
+
+    yield* all(
+      ...zip(indices, sortedIndices).map(([iFr, iTo]) =>
+        copiedNumbers[iTo].position.x(copiedNumbers[iFr].position().x, 1),
+      ),
+      delay(
+        0.3,
+        all(
+          ...zip(indices, sortedIndices).map(([iFr, iTo]) =>
+            numbersRefs[iTo]().position.x(numbersRefs[iFr]().position().x, 1),
+          ),
+        ),
+      ),
+    );
+  }
+
   yield* waitFor(5);
 });
