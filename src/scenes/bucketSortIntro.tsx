@@ -72,6 +72,6 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
   sorter().queueOffset = 70;
-  yield* sorter().output();
+  yield* sorter().outputAll();
   yield* waitFor(5);
 });

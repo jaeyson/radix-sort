@@ -63,7 +63,7 @@ export class Sorter extends Node {
   bucketHeight: number = 200;
   queueOffset: number = 90;
 
-  private bucketPos(i: number, absolute = true): Vector2 {
+  public bucketPos(i: number, absolute = true): Vector2 {
     const relative = new Vector2((i - this.nBuckets / 2 + 0.5) * this.bucketWidth, 0);
     if (absolute) {
       return this.position().add(relative);
@@ -166,13 +166,33 @@ export class Sorter extends Node {
     yield* sequence(0.5, ...consumeAnims);
   }
 
-  *output(outputStartPosition?: PossibleVector2, delayPerStep: number = 0.2) {
-    outputStartPosition =
-      outputStartPosition || this.bucketPos(0).add([-250, this.bucketHeight + 75]);
-    const outputStartVec = new Vector2(outputStartPosition);
+  /** setting outputPositionAbsolute to false means the vector will be added to
+   * the default output position */
+  *outputAll(outputStartPosition?: PossibleVector2, outputPositionAbsolute = true) {
+    const defaultOutputStartPosition = this.bucketPos(0).add([
+      -250,
+      this.bucketHeight + 75,
+    ]);
 
+    let outputStartVec: Vector2;
+    if (outputStartPosition) {
+      if (!outputPositionAbsolute) {
+        outputStartVec = defaultOutputStartPosition.add(outputStartPosition);
+      } else {
+        outputStartVec = new Vector2(outputStartPosition);
+      }
+    } else {
+      if (!outputPositionAbsolute) {
+        throw new Error(
+          'If outputPositionAbsolute is false, outputStartPosition must be provided',
+        );
+      } else {
+        outputStartVec = defaultOutputStartPosition;
+      }
+    }
+
+    const delayPerStep = 0.2;
     let outputArray: SortableNode[] = [];
-
     let animsPerBucket = [];
     let delaySec = 0;
 

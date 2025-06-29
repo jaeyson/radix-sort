@@ -65,7 +65,7 @@ export default makeScene2D(function* (view) {
   yield* sorter().consumeAll((x) => Math.floor(x / 10));
 
   yield* waitFor(1);
-  yield* sorter().output();
+  yield* sorter().outputAll();
   yield* waitFor(1);
   yield* sorter().opacity(0, 1);
 

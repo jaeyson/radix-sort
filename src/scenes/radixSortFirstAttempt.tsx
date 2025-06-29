@@ -46,7 +46,7 @@ export default makeScene2D(function* (view) {
   yield* sorter().consumeAll((x) => Math.floor(x / 10));
 
   yield* waitFor(1);
-  yield* sorter().output();
+  yield* sorter().outputAll();
   yield* waitFor(1);
   yield* all(...numbersRefs.map((x) => x().position(x().position().add([0, -700]), 1)));
 
@@ -72,7 +72,7 @@ export default makeScene2D(function* (view) {
 
     yield* all(sorter().closeDoors(), sorter().queueUpAll(queuedNodes));
     yield* sorter().consumeAll((x) => Math.floor(x % 10));
-    yield* sorter().output([-800 + nSeen * sorter().queueOffset, 400]);
+    yield* sorter().outputAll([-800 + nSeen * sorter().queueOffset, 400]);
 
     nSeen += queuedNodes.length;
   }

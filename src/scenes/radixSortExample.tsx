@@ -43,7 +43,7 @@ export default makeScene2D(function* (view) {
   yield* sequence(0.5, ...consumeAnims);
 
   yield* waitFor(1);
-  let sortableNodes2 = yield* sorter1().output(sorter2().queuedNodePos(0));
+  let sortableNodes2 = yield* sorter1().outputAll(sorter2().queuedNodePos(0));
 
   ///////////////////////////// Second pass /////////////////////////////
   yield* waitFor(1);
@@ -58,6 +58,6 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
 
   yield* waitFor(1);
-  yield* sorter2().output();
+  yield* sorter2().outputAll();
   yield* waitFor(3);
 });

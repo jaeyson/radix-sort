@@ -40,6 +40,6 @@ export default makeScene2D(function* (view) {
   yield* sequence(0.5, ...consumeAnims);
 
   yield* waitFor(1);
-  yield* sorter().output();
+  yield* sorter().outputAll();
   yield* waitFor(5);
 });
