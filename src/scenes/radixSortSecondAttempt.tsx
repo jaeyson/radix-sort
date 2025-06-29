@@ -59,6 +59,12 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
 
+  const copiedNumbers = numbersNodes.map((node) => node.clone());
+  cameraRef().add(<>{copiedNumbers}</>);
+  yield* all(...copiedNumbers.map((x, i) => x.position.add([0, -150], 1)));
+
+  yield* waitFor(1);
+
   // Make sure the sorter's funnel is in front of the numbers
   sorter1().moveToTop();
   sorter2().moveToTop();
@@ -73,9 +79,14 @@ export default makeScene2D(function* (view) {
   yield* all(cameraRef().position.add([0, -600], 1), sorter2().opacity(1, 1));
   yield* waitFor(1);
 
+  const copiedIntermediateNumbers = intermediateNumbers.map(({ node }) => node.clone());
+  cameraRef().add(<>{copiedIntermediateNumbers}</>);
+
   yield* sorter2().queueUpAll(intermediateNumbers);
   yield* sorter2().consumeAll((x) => Math.floor(x / 10));
   yield* sorter2().outputAll([0, 100], false);
 
-  yield* waitFor(5);
+  yield* waitFor(3);
+  yield* all(cameraRef().position([0, -150], 1), cameraRef().scale(0.6, 1));
+  yield* waitFor(3);
 });
