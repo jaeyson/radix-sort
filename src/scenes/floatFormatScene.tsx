@@ -253,14 +253,172 @@ export default makeScene2D(function* (view) {
     exponentLabel().opacity(0, 0.5),
   );
 
-  yield* waitFor(3);
+  yield* waitFor(2);
 
-  /* phase 7 – fade everything out ----------------------------------- */
+  /* phase 7 – IEEE 754 bit representation ---------------------------- */
+  // Create containers for the three groups: sign(1), exponent(8), mantissa(23)
+  const signGroup = createRef<Layout>();
+  const exponentGroup = createRef<Layout>();
+  const mantissaGroup = createRef<Layout>();
+  const bitGroupContainer = createRef<Layout>();
+  
+  // Refs for individual boxes to change colors later
+  const signBox = createRef<Rect>();
+  const exponentBoxes: Rect[] = [];
+  const mantissaBoxes: Rect[] = [];
+  
+  view.add(
+    <Layout 
+      ref={bitGroupContainer}
+      layout
+      direction={'row'}
+      gap={0}
+      x={view.size().x} // start off-screen right
+      y={view.size().y / 6} // original vertical offset
+    >
+      {/* Sign bit group (1 bit) */}
+      <Layout ref={signGroup} layout direction={'row'} gap={0}>
+        <Rect
+          ref={signBox}
+          width={30}
+          height={30}
+          radius={5}
+          stroke={Solarized.base01}
+          lineWidth={2}
+          fill={Solarized.base2}
+        />
+      </Layout>
+      
+      {/* Exponent group (8 bits) */}
+      <Layout ref={exponentGroup} layout direction={'row'} gap={0} />
+      
+      {/* Mantissa group (23 bits) */}
+      <Layout ref={mantissaGroup} layout direction={'row'} gap={0} />
+    </Layout>
+  );
+
+  // Create exponent boxes
+  for (let i = 0; i < 8; i++) {
+    const box = createRef<Rect>();
+    exponentGroup().add(
+      <Rect
+        ref={box}
+        width={30}
+        height={30}
+        radius={5}
+        stroke={Solarized.base01}
+        lineWidth={2}
+        fill={Solarized.base2}
+      />
+    );
+    exponentBoxes.push(box());
+  }
+
+  // Create mantissa boxes  
+  for (let i = 0; i < 23; i++) {
+    const box = createRef<Rect>();
+    mantissaGroup().add(
+      <Rect
+        ref={box}
+        width={30}
+        height={30}
+        radius={5}
+        stroke={Solarized.base01}
+        lineWidth={2}
+        fill={Solarized.base2}
+      />
+    );
+    mantissaBoxes.push(box());
+  }
+
+  // Animate boxes arriving from right
+  yield* bitGroupContainer().x(0, 1.2);
+
+  yield* waitFor(0.5);
+
+  // Add spacing between groups
+  yield* all(
+    signGroup().gap(0, 0.5),
+    exponentGroup().gap(0, 0.5),
+    mantissaGroup().gap(0, 0.5),
+    bitGroupContainer().gap(10, 0.5), // increase gap between groups
+  );
+
+  // Create braces and labels (create them earlier)
+  const signBitsBrace = createRef<Txt>();
+  const exponentBitsBrace = createRef<Txt>();
+  const mantissaBitsBrace = createRef<Txt>();
+  const signBitsLabel = createRef<Txt>();
+  const exponentBitsLabel = createRef<Txt>();
+  const mantissaBitsLabel = createRef<Txt>();
+
+  view.add(<Txt ref={signBitsBrace} text={'{'} fontSize={40} fill={Solarized.green} opacity={0} rotation={90} />);
+  view.add(<Txt ref={exponentBitsBrace} text={'{'} fontSize={40} fill={Solarized.red} opacity={0} rotation={90} />);
+  view.add(<Txt ref={mantissaBitsBrace} text={'{'} fontSize={40} fill={Solarized.yellow} opacity={0} rotation={90} />);
+
+  view.add(<Txt ref={signBitsLabel} text={'1 bit'} fontSize={28} fill={Solarized.green} opacity={0} />);
+  view.add(<Txt ref={exponentBitsLabel} text={'8 bits'} fontSize={28} fill={Solarized.red} opacity={0} />);
+  view.add(<Txt ref={mantissaBitsLabel} text={'23 bits'} fontSize={28} fill={Solarized.yellow} opacity={0} />);
+
+  // Position braces and labels using utilities_moving
+  nextTo(signBitsBrace(), signGroup(), 'down', 0, 0);
+  nextTo(signBitsLabel(), signBitsBrace(), 'down', 0, 0);
+
+  nextTo(exponentBitsBrace(), exponentGroup(), 'down', 0, 0);
+  nextTo(exponentBitsLabel(), exponentBitsBrace(), 'down', 0, 0);
+
+  nextTo(mantissaBitsBrace(), mantissaGroup(), 'down', 0, 0);
+  nextTo(mantissaBitsLabel(), mantissaBitsBrace(), 'down', 0, 0);
+
+  yield* waitFor(0.5);
+
+  // Show braces and labels
+  yield* all(
+    signBitsBrace().opacity(1, 0.5),
+    exponentBitsBrace().opacity(1, 0.5),
+    mantissaBitsBrace().opacity(1, 0.5),
+    signBitsLabel().opacity(1, 0.5),
+    exponentBitsLabel().opacity(1, 0.5),
+    mantissaBitsLabel().opacity(1, 0.5),
+  );
+
+  yield* waitFor(2);
+
+  // Hide braces and labels
+  yield* all(
+    signBitsBrace().opacity(0, 0.5),
+    exponentBitsBrace().opacity(0, 0.5),
+    mantissaBitsBrace().opacity(0, 0.5),
+    signBitsLabel().opacity(0, 0.5),
+    exponentBitsLabel().opacity(0, 0.5),
+    mantissaBitsLabel().opacity(0, 0.5),
+  );
+
+  yield* waitFor(0.5);
+
+  // Change box colors to their respective IEEE 754 colors
+  yield* all(
+    signBox().stroke(Solarized.green, 0.8),
+    signBox().fill('rgba(42,161,152,.2)', 0.8),
+    ...exponentBoxes.map(box => all(
+      box.stroke(Solarized.red, 0.8),
+      box.fill('rgba(220,50,47,.2)', 0.8)
+    )),
+    ...mantissaBoxes.map(box => all(
+      box.stroke(Solarized.yellow, 0.8),
+      box.fill('rgba(181,137,0,.2)', 0.8)
+    )),
+  );
+
+  yield* waitFor(1);
+
+  /* phase 8 – fade everything out ----------------------------------- */
   yield* all(
     sciBox().opacity(0, 1),
     signHighlight().opacity(0, 1),
     mantissaHi().opacity(0, 1),
     exponentHi().opacity(0, 1),
+    bitGroupContainer().opacity(0, 1),
     view.scale(1, 1),
   );
 });

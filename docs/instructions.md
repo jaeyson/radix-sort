@@ -108,6 +108,7 @@ I won’t explain all the details of this standard. It makes a lot of seemingly 
 
 ANIMATIONS: Continue with the scene floatFormatScene. 32 boxes next to each other arrive from the right, roughly in 2/3 of the screen vertically (on the top, we have the scientific notation box). They are logically split into three groups of size 1, 8, 23. after they arrive, we separate the three parts with a small space, below each part we add a brace and below the brace we add texts "1 bit" "8 bits" "23 bits". Use utilities_moving for that. Then the braces and texts disappear. 
 
+When the boxes appear, they have some neutral greyish color. Later on, they will assume the respective colors of what's stored there - green, red, yellow in this order. 
 
 -------------------------------------------------------------------------
 
