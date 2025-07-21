@@ -530,7 +530,68 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
 
-  /* phase 11 – fade everything out ---------------------------------- */
+  /* phase 11 – add biased format text and arrows -------------------- */
+  // Add "biased format" text below the red exponent boxes
+  const biasedFormatText = createRef<Txt>();
+  view.add(
+    <Txt 
+      ref={biasedFormatText}
+      text={'biased format'}
+      fontSize={32}
+      fill={Solarized.red}
+      opacity={0}
+    />
+  );
+  
+  // Position below the exponent group
+  nextTo(biasedFormatText(), duplicateExponentBox(), 'down', 30, 0);
+  
+  // Create arrows from top boxes to bottom boxes using proper coordinate transforms
+  const exponentArrow = createRef<Line>();
+  const mantissaArrow = createRef<Line>();
+  
+  view.add(
+    <Line
+      ref={exponentArrow}
+      stroke={Solarized.red}
+      lineWidth={3}
+      endArrow
+      arrowSize={15}
+      opacity={0}
+      points={() => {
+        const startPoint = view.worldToLocal().transformPoint(exponentHi().localToWorld().transformPoint([0, exponentHi().height()/2]));
+        const endPoint = view.worldToLocal().transformPoint(duplicateExponentBox().localToWorld().transformPoint([0, -duplicateExponentBox().height()/2]));
+        return [startPoint, endPoint];
+      }}
+    />
+  );
+  
+  view.add(
+    <Line
+      ref={mantissaArrow}
+      stroke={Solarized.yellow}
+      lineWidth={3}
+      endArrow
+      arrowSize={15}
+      opacity={0}
+      points={() => {
+        const startPoint = view.worldToLocal().transformPoint(mantissaHi().localToWorld().transformPoint([0, mantissaHi().height()/2]));
+        const endPoint = view.worldToLocal().transformPoint(duplicateMantissaBox().localToWorld().transformPoint([0, -duplicateMantissaBox().height()/2]));
+        return [startPoint, endPoint];
+      }}
+    />
+  );
+  
+  // Show all new elements
+  yield* all(
+    biasedFormatText().opacity(1, 0.8),
+    exponentArrow().opacity(1, 0.8),
+    mantissaArrow().opacity(1, 0.8),
+  );
+
+  yield* waitFor(2);
+
+  /* phase 12 – fade everything out ---------------------------------- */
   yield* all(
     sciBox().opacity(0, 1),
     signHighlight().opacity(0, 1),
@@ -540,6 +601,9 @@ export default makeScene2D(function* (view) {
     duplicateSignBox().opacity(0, 1),
     duplicateExponentBox().opacity(0, 1),
     duplicateMantissaBox().opacity(0, 1),
+    biasedFormatText().opacity(0, 1),
+    exponentArrow().opacity(0, 1),
+    mantissaArrow().opacity(0, 1),
     view.scale(1, 1),
   );
 });
