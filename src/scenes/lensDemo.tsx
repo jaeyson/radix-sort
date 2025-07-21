@@ -11,6 +11,7 @@ import { Solarized } from '../utilities';
  * position after a brief pause.  No masking / magnification yet –
  * that will come next iterations.
  */
+
 export default makeScene2D(function* (view) {
   // Use the same background colour as the rest of the project.
   view.fill(Solarized.background);

@@ -106,10 +106,10 @@ export function alignTo(
       finalPos = new Vector2(o.right - buff - n.width / 2, finalPos.y);
       break;
     case 'up':
-      finalPos = new Vector2(finalPos.x, o.top + buff + n.height / 2);
+      finalPos = new Vector2(finalPos.x, o.top + buff - n.height / 2);
       break;
     case 'down':
-      finalPos = new Vector2(finalPos.x, o.bottom - buff - n.height / 2);
+      finalPos = new Vector2(finalPos.x, o.bottom - buff + n.height / 2);
       break;
   }
 

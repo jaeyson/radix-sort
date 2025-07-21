@@ -88,6 +88,9 @@ DEBUG:
 
 Make the animation last perhaps 30s. First half, there's a blue lens. Then they go away and the second half there's red lens - behind red lens, we see bit strings interpreted as floats. encode it like this: 0.B2B3B4B5 * 2^-{B0B1}; write it in standard decimal notation. 
 
+When the three small rectangles, at appropriate positions, we also write "sign", "mantissa", "exponent". Then, we erase this text and after that we darken the main box. 
+
+
 
 -------------------------------------------------------------------------
 
@@ -102,6 +105,14 @@ It was developed by researchers in 1980’s, including William Kahan, who later 
 
 I won’t explain all the details of this standard. It makes a lot of seemingly arbitrary decisions, like that we should first store the sign, then the exponent, and only then the mantissa. Also, the mantissa is stored in a nonstandard, so-called biased format. When I first heard about all this, these details seemed unimportant, and I quickly forgot them. But little did I know. 
 
+
+ANIMATIONS: Continue with the scene floatFormatScene. 32 boxes next to each other arrive from the right, roughly in 2/3 of the screen vertically (on the top, we have the scientific notation box). They are logically split into three groups of size 1, 8, 23. after they arrive, we separate the three parts with a small space, below each part we add a brace and below the brace we add texts "1 bit" "8 bits" "23 bits". Use utilities_moving for that. Then the braces and texts disappear. 
+
+
+-------------------------------------------------------------------------
+
+
+
 [head]
 
 Let me show you something: take two positive real numbers such that the left number is smaller than the right one. Let’s store them using the floating point format – so 32 bits for each. Now, let’s use our integer looking glass and see the bit strings as integers. Although the new numbers look very different from the original two, it is still true that the left integer is smaller than the right one. 
@@ -114,6 +125,31 @@ dát mezery mezi číslice]
 
 The float format was designed so that this is always the case for positive numbers. 
 
+
+ANIMATION: 
+
+First, pi is written: 3.1415 and so on, perhaps 8 digits. 
+Then, an arrow down is drawn
+Then we write the same in scientific notation: + 0.31415... x 10^1
+
+There is a nice rounded rectangle around both numbers. (it has the same background as the rectangle in comparisonSortFlexibility)
+
+Then we zoom on the second number, the first one and the arrow disappears. 
+
+Then the rectangle behind the text darkens and three new rectangles appear - one behind sign, one behind mantissa (without "0."), one behind exponent (just the number "1"). These have light background so the three parts of the number are clearly visible. 
+
+DEBUG: 
+The scientific notation should appear in its own box after the arrow. After both boxes appear, the whole configuration should be roughly centered. 
+
+The "1" in the exponent should have the same font as other text. It should not be written as 10^1, but 1 should really be in the exponent. 
+
+
+
+your zoom is a bit weird - you start by moving the texts closer. Drop that part. The final three boxes again think their size is 0. 
+
+
+
+-------------------------------------------------------
 [head]
 
 Why is this so important? Because if you want to sort n positive floating-point numbers, you can simply run the same Radix Sort algorithm used for integers. There is literally zero computing work to be done. As long as you can convince your compiler that your float array is actually an integer array, the same algorithm works. 

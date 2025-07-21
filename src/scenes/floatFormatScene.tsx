@@ -1,0 +1,266 @@
+import {
+  Layout,
+  makeScene2D,
+  Rect,
+  Line,
+  Txt, // using standard Txt component
+} from '@motion-canvas/2d';
+import {
+  all,
+  createRef,
+  easeOutBack,
+  sequence,
+  tween,
+  waitFor,
+} from '@motion-canvas/core';
+
+import { Solarized } from '../utilities';
+import { nextTo, alignTo } from '../utilities_moving';
+
+export default makeScene2D(function* (view) {
+  // Background
+  view.fill(Solarized.background);
+  
+  //--------------------------------------------------------------------
+  // 1.  BASIC STYLES ---------------------------------------------------
+  //--------------------------------------------------------------------
+  const FONT = { fontSize: 72, fill: Solarized.text };
+
+  //--------------------------------------------------------------------
+  // 2.  π  BOX  --------------------------------------------------------
+  //--------------------------------------------------------------------
+  const piBox = createRef<Rect>();
+  const piLayout = createRef<Layout>();
+  
+  view.add(
+    <Rect
+      ref={piBox}
+      radius={30}
+      stroke={Solarized.blue}
+      lineWidth={5}
+      fill={Solarized.base3}
+      width={() => piLayout().width() + 120}
+      height={() => piLayout().height() + 80}
+      y={-200}
+      opacity={0}
+    >
+      <Layout ref={piLayout} layout alignItems={'center'} justifyContent={'center'}>
+        <Txt text={'3.14159265'} {...FONT} />
+      </Layout>
+    </Rect>,
+  );
+
+  //--------------------------------------------------------------------
+  // 3.  SCI-NOTATION BOX  (each part wrapped in its own Rect) ----------
+  //--------------------------------------------------------------------
+  const sciBox = createRef<Rect>();
+  const sciLayout = createRef<Layout>();
+  const signHighlight = createRef<Rect>();
+  const mantissaHi = createRef<Rect>();
+  const exponentHi = createRef<Rect>();
+
+  const signTxt = createRef<Txt>();
+  const mantissaTxt = createRef<Txt>();
+  const exponentTxt = createRef<Txt>();
+  const signLabel = createRef<Txt>();
+  const mantissaLabel = createRef<Txt>();
+  const exponentLabel = createRef<Txt>();
+
+  view.add(
+    <Rect
+      ref={sciBox}
+      radius={30}
+      stroke={Solarized.blue}
+      lineWidth={5}
+      fill={Solarized.base3}
+      width={() => sciLayout().width() + 120}
+      height={() => sciLayout().height() + 80}
+      y={200}
+      opacity={0}
+    >
+      <Layout ref={sciLayout} layout direction={'row'} alignItems={'baseline'} gap={6}>
+        {/* sign group */}
+        <Layout>
+          <Txt ref={signTxt} text={'+'} {...FONT} />
+          <Rect
+            ref={signHighlight}
+            layout={false}
+            radius={15}
+            stroke={Solarized.green}
+            fill={'rgba(42,161,152,.3)'}
+            lineWidth={5}
+            width={() => signTxt().width() + 10}
+            height={() => signTxt().height() + 10}
+            position={() => signTxt().position()}
+            opacity={0}
+            scale={0}
+          />
+        </Layout>
+
+        {/* 0. ---------------------------------------------------------- */}
+        <Txt text={'0.'} {...FONT} />
+
+        {/* mantissa group */}
+        <Layout>
+          <Txt ref={mantissaTxt} text={'314159265'} {...FONT} />
+          <Rect
+            ref={mantissaHi}
+            layout={false}
+            radius={15}
+            stroke={Solarized.yellow}
+            fill={'rgba(181,137,0,.3)'}
+            lineWidth={5}
+            width={() => mantissaTxt().width() + 10}
+            height={() => mantissaTxt().height() + 10}
+            position={() => mantissaTxt().position()}
+            opacity={0}
+            scale={0}
+          />
+        </Layout>
+
+        {/* × 10 -------------------------------------------------------- */}
+        <Txt text={' × 10'} {...FONT} />
+
+        {/* exponent group */}
+        <Layout>
+          <Txt ref={exponentTxt} text={'¹'} {...FONT} />
+          <Rect
+            ref={exponentHi}
+            layout={false}
+            radius={15}
+            stroke={Solarized.red}
+            fill={'rgba(220,50,47,.3)'}
+            lineWidth={5}
+            width={() => exponentTxt().width() + 10}
+            height={() => exponentTxt().height() + 10}
+            position={() => exponentTxt().position()}
+            opacity={0}
+            scale={0}
+          />
+        </Layout>
+      </Layout>
+    </Rect>,
+  );
+
+  // Labels for the three parts
+  view.add(
+    <Txt
+      ref={signLabel}
+      text={'sign'}
+      fontSize={40}
+      fill={Solarized.green}
+      opacity={0}
+    />
+  );
+
+  view.add(
+    <Txt
+      ref={mantissaLabel}
+      text={'mantissa'}
+      fontSize={40}
+      fill={Solarized.yellow}
+      opacity={0}
+    />
+  );
+
+  view.add(
+    <Txt
+      ref={exponentLabel}
+      text={'exponent'}
+      fontSize={40}
+      fill={Solarized.red}
+      opacity={0}
+    />
+  );
+
+
+  //--------------------------------------------------------------------
+  // 4.  ARROW BETWEEN THE TWO BOXES ------------------------------------
+  //--------------------------------------------------------------------
+  const arrow = createRef<Line>();
+  view.add(
+    <Line
+      ref={arrow}
+      points={[
+        [0, -50],
+        [0, 50],
+      ]}
+      stroke={Solarized.text}
+      lineWidth={8}
+      endArrow
+      arrowSize={20}
+      opacity={0}
+    />,
+  );
+
+  //--------------------------------------------------------------------
+  // 5.  ANIMATION ------------------------------------------------------
+  //--------------------------------------------------------------------
+  /* phase 1 – show π ----------------------------------------------- */
+  yield* piBox().opacity(1, 0.8);
+  yield* waitFor(1.2);
+
+  /* phase 2 – arrow -------------------------------------------------- */
+  yield* arrow().opacity(1, 0.6);
+  yield* waitFor(0.6);
+
+  /* phase 3 – scientific notation box ------------------------------ */
+  yield* sciBox().opacity(1, 0.8);
+  yield* waitFor(1.5);
+
+  /* phase 4 – focus and move to upper third ------------------------- */
+  yield* all(
+    piBox().opacity(0, 0.6),
+    arrow().opacity(0, 0.6),
+    view.scale(1.5, 1.2), // zoom in
+    sciBox().position.y(-view.size().y / 6, 0.6), // move to upper third (height/6 from center)
+  );
+
+  /* phase 5 – pop highlights with labels --------------------------- */
+  // Position labels now that sciBox is in its final position
+  nextTo(signLabel(), signTxt(), 'down', 0, 0);
+  alignTo(signLabel(), sciBox(), 'down', 0, 0);
+  nextTo(mantissaLabel(), mantissaTxt(), 'down', 0, 0);
+  alignTo(mantissaLabel(), sciBox(), 'down', 0, 0);
+  nextTo(exponentLabel(), exponentTxt(), 'down', 0, 0);
+  alignTo(exponentLabel(), sciBox(), 'down', 0, 0);
+  
+  yield* sequence(
+     0.2,
+    all(
+      signHighlight().opacity(1, 0),
+      signHighlight().scale(1, 0.4, easeOutBack),
+      signLabel().opacity(1, 0.4)
+    ),
+    all(
+      mantissaHi().opacity(1, 0),
+      mantissaHi().scale(1, 0.4, easeOutBack),
+      mantissaLabel().opacity(1, 0.4)
+    ),
+    all(
+      exponentHi().opacity(1, 0),
+      exponentHi().scale(1, 0.4, easeOutBack),
+      exponentLabel().opacity(1, 0.4)
+    ),
+  );
+
+  yield* waitFor(1.5);
+
+  /* phase 6 – erase labels ------------------------------------------ */
+  yield* all(
+    signLabel().opacity(0, 0.5),
+    mantissaLabel().opacity(0, 0.5),
+    exponentLabel().opacity(0, 0.5),
+  );
+
+  yield* waitFor(3);
+
+  /* phase 7 – fade everything out ----------------------------------- */
+  yield* all(
+    sciBox().opacity(0, 1),
+    signHighlight().opacity(0, 1),
+    mantissaHi().opacity(0, 1),
+    exponentHi().opacity(0, 1),
+    view.scale(1, 1),
+  );
+});

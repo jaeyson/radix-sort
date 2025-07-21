@@ -62,22 +62,34 @@ export default makeScene2D(function* (view) {
   const maskCircle = createRef<Circle>();
   const floatsMaskCircle = createRef<Circle>();
 
-  // Layer 1: Bit strings with holes cut out for lens
+  // Layer 1: Bit strings (removed cache to fix composite operations)
   view.add(
-    <Node ref={bitsContainer} cache>
+    <Node ref={bitsContainer}>
       {/* All bit strings will be added here */}
-      {/* Hole cutter - removes bits inside lens area */}
-      <Circle
-        ref={eraseCircle}
-        size={LENS_RADIUS * 2}
-        fill={'#000000'} // black will cut a hole
-        compositeOperation={'destination-out'}
-        position={() => lens().position()}
-      />
     </Node>
   );
 
-  // Layer 2: Lens area with integers and bluish background (Phase 1)
+  // Layer 2: Hole cutter as separate node to ensure proper compositing
+  view.add(
+    <Circle
+      ref={eraseCircle}
+      size={LENS_RADIUS * 2}
+      fill={'#000000'} // black will cut a hole
+      compositeOperation={'destination-out'}
+      position={() => lens().position()}
+    />
+  );
+
+  // Layer 3: Opaque background to block any bleed-through
+  view.add(
+    <Circle
+      size={LENS_RADIUS * 2}
+      fill={Solarized.background} // Opaque background color
+      position={() => lens().position()}
+    />
+  );
+
+  // Layer 4: Lens area with integers and bluish background (Phase 1)
   view.add(
     <Node ref={intsMaskGroup} cache>
       {/* Bluish background circle */}
@@ -99,7 +111,7 @@ export default makeScene2D(function* (view) {
     </Node>
   );
 
-  // Layer 3: Lens area with floats and reddish background (Phase 2)
+  // Layer 5: Lens area with floats and reddish background (Phase 2)
   view.add(
     <Node ref={floatsMaskGroup} cache opacity={0}>
       {/* Reddish background circle */}
