@@ -582,9 +582,12 @@ export default makeScene2D(function* (view) {
     />
   );
   
-  // Show all new elements
+  // Show "biased format" text first
+  yield* biasedFormatText().opacity(1, 0.8);
+  yield* waitFor(1);
+  
+  // Then show the arrows
   yield* all(
-    biasedFormatText().opacity(1, 0.8),
     exponentArrow().opacity(1, 0.8),
     mantissaArrow().opacity(1, 0.8),
   );
