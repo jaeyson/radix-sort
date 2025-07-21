@@ -15,7 +15,7 @@ import {
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
-import { nextTo, alignTo } from '../utilities_moving';
+import { nextTo, alignTo, moveTo } from '../utilities_moving';
 
 export default makeScene2D(function* (view) {
   // Background
@@ -280,8 +280,8 @@ export default makeScene2D(function* (view) {
       <Layout ref={signGroup} layout direction={'row'} gap={0}>
         <Rect
           ref={signBox}
-          width={30}
-          height={30}
+          width={35}
+          height={35}
           radius={5}
           stroke={Solarized.base01}
           lineWidth={2}
@@ -303,8 +303,8 @@ export default makeScene2D(function* (view) {
     exponentGroup().add(
       <Rect
         ref={box}
-        width={30}
-        height={30}
+        width={35}
+        height={35}
         radius={5}
         stroke={Solarized.base01}
         lineWidth={2}
@@ -320,8 +320,8 @@ export default makeScene2D(function* (view) {
     mantissaGroup().add(
       <Rect
         ref={box}
-        width={30}
-        height={30}
+        width={35}
+        height={35}
         radius={5}
         stroke={Solarized.base01}
         lineWidth={2}
@@ -341,7 +341,7 @@ export default makeScene2D(function* (view) {
     signGroup().gap(0, 0.5),
     exponentGroup().gap(0, 0.5),
     mantissaGroup().gap(0, 0.5),
-    bitGroupContainer().gap(10, 0.5), // increase gap between groups
+    bitGroupContainer().gap(40, 0.5), // increase gap between groups
   );
 
   // Create braces and labels (create them earlier)
@@ -394,31 +394,152 @@ export default makeScene2D(function* (view) {
     mantissaBitsLabel().opacity(0, 0.5),
   );
 
-  yield* waitFor(0.5);
+  yield* waitFor(1);
 
-  // Change box colors to their respective IEEE 754 colors
+  /* phase 8 – duplicate green box animation -------------------------- */
+  // Create a duplicate of the green highlight box around the "+" sign
+  const duplicateSignBox = createRef<Rect>();
+  const duplicateText = createRef<Txt>();
+  
+  view.add(
+    <Rect
+      ref={duplicateSignBox}
+      radius={15}
+      stroke={Solarized.green}
+      fill={'rgba(42,161,152,.3)'}
+      lineWidth={5}
+      width={() => signHighlight().width()}
+      height={() => signHighlight().height()}
+      position={() => view.worldToLocal().transformPoint(signHighlight().localToWorld().transformPoint([0, 0]))}
+      scale={() => signHighlight().scale()}
+    >
+      <Txt ref={duplicateText} text={'0'} fontSize={72} fill={Solarized.text} opacity={0} />
+    </Rect>
+  );
+
+  // Animate the duplicate box to the sign-bit position while transforming
   yield* all(
-    signBox().stroke(Solarized.green, 0.8),
-    signBox().fill('rgba(42,161,152,.2)', 0.8),
-    ...exponentBoxes.map(box => all(
-      box.stroke(Solarized.red, 0.8),
-      box.fill('rgba(220,50,47,.2)', 0.8)
-    )),
-    ...mantissaBoxes.map(box => all(
-      box.stroke(Solarized.yellow, 0.8),
-      box.fill('rgba(181,137,0,.2)', 0.8)
-    )),
+    moveTo(duplicateSignBox(), signGroup(), 1.2),
+    duplicateSignBox().width(35, 1.2), // match the bit box size
+    duplicateSignBox().height(35, 1.2), // match the bit box size
+    duplicateSignBox().radius(5, 1.2),
+    duplicateSignBox().lineWidth(2, 1.2),
+    duplicateText().opacity(1, 1.2),
+    duplicateText().fontSize(24, 1.2), // smaller text to fit in the 35x35 box
   );
 
   yield* waitFor(1);
 
-  /* phase 8 – fade everything out ----------------------------------- */
+  /* phase 9 – duplicate exponent box animation ---------------------- */
+  // Create a duplicate of the yellow highlight box around the "¹" 
+  const duplicateExponentBox = createRef<Rect>();
+  const duplicateExponentTexts: Txt[] = [];
+  
+  view.add(
+    <Rect
+      ref={duplicateExponentBox}
+      radius={15}
+      stroke={Solarized.red}
+      fill={'rgba(220,50,47,.3)'}
+      lineWidth={5}
+      width={() => exponentHi().width()}
+      height={() => exponentHi().height()}
+      position={() => view.worldToLocal().transformPoint(exponentHi().localToWorld().transformPoint([0, 0]))}
+      scale={() => exponentHi().scale()}
+    />
+  );
+
+  // Create 8 individual text elements for the bits "10000000"
+  const exponentBits = "10000000";
+  for (let i = 0; i < 8; i++) {
+    const textRef = createRef<Txt>();
+    duplicateExponentBox().add(
+      <Txt ref={textRef} text={exponentBits[i]} fontSize={24} fill={Solarized.text} opacity={0} />
+    );
+    duplicateExponentTexts.push(textRef());
+  }
+
+  // Animate the duplicate box to the exponent group position while transforming into 8 boxes
+  const exponentWidth = exponentGroup().width();
+  const exponentHeight = 35;
+  
+  yield* all(
+    moveTo(duplicateExponentBox(), exponentGroup(), 1.2),
+    duplicateExponentBox().width(exponentWidth, 1.2),
+    duplicateExponentBox().height(exponentHeight, 1.2),
+    duplicateExponentBox().radius(5, 1.2),
+    duplicateExponentBox().lineWidth(2, 1.2),
+    ...duplicateExponentTexts.map((text, i) => all(
+      text.opacity(1, 1.2),
+      text.position([
+        -exponentWidth/2 + (i + 0.5) * (exponentWidth/8), // spread across width
+        0
+      ], 1.2)
+    ))
+  );
+
+  yield* waitFor(1);
+
+  /* phase 10 – duplicate mantissa box animation --------------------- */
+  // Create a duplicate of the yellow highlight box around "314159265"
+  const duplicateMantissaBox = createRef<Rect>();
+  const duplicateMantissaTexts: Txt[] = [];
+  
+  view.add(
+    <Rect
+      ref={duplicateMantissaBox}
+      radius={15}
+      stroke={Solarized.yellow}
+      fill={'rgba(181,137,0,.3)'}
+      lineWidth={5}
+      width={() => mantissaHi().width()}
+      height={() => mantissaHi().height()}
+      position={() => view.worldToLocal().transformPoint(mantissaHi().localToWorld().transformPoint([0, 0]))}
+      scale={() => mantissaHi().scale()}
+    />
+  );
+
+  // Create 23 individual text elements for the bits "10010010000111111011011"
+  const mantissaBits = "10010010000111111011011";
+  for (let i = 0; i < 23; i++) {
+    const textRef = createRef<Txt>();
+    duplicateMantissaBox().add(
+      <Txt ref={textRef} text={mantissaBits[i]} fontSize={24} fill={Solarized.text} opacity={0} />
+    );
+    duplicateMantissaTexts.push(textRef());
+  }
+
+  // Animate the duplicate box to the mantissa group position while transforming into 23 boxes
+  const mantissaWidth = mantissaGroup().width();
+  const mantissaHeight = 35;
+  
+  yield* all(
+    moveTo(duplicateMantissaBox(), mantissaGroup(), 1.2),
+    duplicateMantissaBox().width(mantissaWidth, 1.2),
+    duplicateMantissaBox().height(mantissaHeight, 1.2),
+    duplicateMantissaBox().radius(5, 1.2),
+    duplicateMantissaBox().lineWidth(2, 1.2),
+    ...duplicateMantissaTexts.map((text, i) => all(
+      text.opacity(1, 1.2),
+      text.position([
+        -mantissaWidth/2 + (i + 0.5) * (mantissaWidth/23), // spread across width
+        0
+      ], 1.2)
+    ))
+  );
+
+  yield* waitFor(1);
+
+  /* phase 11 – fade everything out ---------------------------------- */
   yield* all(
     sciBox().opacity(0, 1),
     signHighlight().opacity(0, 1),
     mantissaHi().opacity(0, 1),
     exponentHi().opacity(0, 1),
     bitGroupContainer().opacity(0, 1),
+    duplicateSignBox().opacity(0, 1),
+    duplicateExponentBox().opacity(0, 1),
+    duplicateMantissaBox().opacity(0, 1),
     view.scale(1, 1),
   );
 });

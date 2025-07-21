@@ -110,6 +110,15 @@ ANIMATIONS: Continue with the scene floatFormatScene. 32 boxes next to each othe
 
 When the boxes appear, they have some neutral greyish color. Later on, they will assume the respective colors of what's stored there - green, red, yellow in this order. 
 
+
+Next, create a duplicate box for the green box around "+". The box is shifted to the sign-bit box. On the way it changes proportions so that when it arrives, it looks like the sign-bit box, except for the color and that it has bit "0" inside. 
+
+Next, we do the same for "1" in the exponent. The box gets transformed into 8 bit-boxes that are red and have bits "10000000" inside them. 
+
+Finally, do the same for the manissa and bits "10010010000111111011011". 
+
+Then, write "biased format" below the red boxes. Finally, create two arrows that point from the top red box to the bottom red box and from the top yellow box to the bottom yellow box. 
+
 -------------------------------------------------------------------------
 
 
