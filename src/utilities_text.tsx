@@ -1,7 +1,7 @@
 import { Latex, LatexProps, Shape, Txt, TxtProps } from '@motion-canvas/2d';
 import { Color, tween } from '@motion-canvas/core';
 import chroma from 'chroma-js';
-import { diffChars } from 'diff';
+import { diffChars, Change } from 'diff';
 
 import timedGradientShader from './shaders/timedgradient.glsl';
 import { FONT_FAMILY, Solarized } from './utilities';
@@ -41,8 +41,8 @@ export function customTextLerp(fromString: string, toString: string, value: numb
   const changes = diffChars(fromString, toString);
 
   const totalChanges = changes
-    .map((change) => (change.added || change.removed ? change.count : 0))
-    .reduce((acc, change) => acc + change);
+    .map((change: Change) => (change.added || change.removed ? change.count! : 0))
+    .reduce((acc: number, change: number) => acc + change);
 
   let text = '';
   let changesToDo = value * totalChanges; // Note that this is a float

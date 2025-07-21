@@ -1,0 +1,143 @@
+We are now going to work on this part of the script. We will create motion canvas animations for it. 
+
+
+SCRIPT
+
+The second drawback of Radix Sort is that it only works for integers. In contrast, comparison-based algorithms like Quicksort, Mergesort, etc. are much more flexible. They don’t care if you’re sorting integers, floats, strings, or even arbitrary objects. They work by comparing two elements at a time, so if you have a function that can tell you which of two given elements is smaller, you’re good to go. 
+
+Radix Sort is more picky. It relies on the assumption that we’re sorting unsigned integers. If you want to sort, say, floating-point numbers, you can’t use radixsort. 
+
+Or can you? 
+
+[Vsauce moment]
+
+
+ANIMATION
+
+First, Radixsort/Mergesort floats to the middle from the right. It's on two lines. Then, four texts start floating from the right to left, slightly above. There is an "orbit" around R/Msort text -- once each text is directly above, it starts circling around it in counterclockwise order. first texts ends up at 3 hours, second at 6 hours, third at 9 hours, the last ends up at 12 (so no circling for that one). 
+
+More detailed: the text first arrives above. Then it gets green checkmark next to it. Then it starts circling. 
+
+Texts:
+1 - integers
+2 - floats
+3 - strings
+4 - objects
+
+Each of the four texts also has an example below it - like 42, 3.14, "Hi" and maybe {x: 5}. 
+
+Then, we start doing the same animation as before, but this times, once floats arrive, we put a red cross next to them instead of checkmark. Then, the text goes left outside of the screen, as if we want to discard it. But then it goes back from left to the place where it got the red cross. 
+
+More details: When a text starts circling, the new one arrives from the right. Both finish their trajectory at the same time. It's like in baseball, each "circle" is rotation 90 degrees. 
+
+There's a bug now that when text starts circling, it starts a trajectory a bit above its current position. Another bug: the checkmark is over the text, it should not be interfering with the text and be to the right bottom. It should also be a bit larger. 
+
+The part after that is seriously bugged now. There should no longer be any Q/Msort, instead there is "Radixsort" in the center. Also only integers and floats arrive at the screen, no strings. 
+
+Also, put a round rectangle around Q/Msort & Radixsort to distinguish them. 
+
+
+Fix this: 
+
+The border around main text in the middle is bugged, has wrong size. "as in baseball" means that each time, each text turns by 90 degrees, so the first text rotates three times. The radius of rotation is too small, compute it based on the size of the text in the middle. When floats go left in the end, the cross goes with it and integers take just 90 degree rotation. 
+
+
+-------------------------------------------------------------------------
+
+
+Float trick
+Surprisingly, Radix Sort works not only for integers, but also floating point numbers, so we can actually use it in many practical scenarios. To see why, we need to understand one super important concept. 
+
+[head]
+
+When you look into computer memory, you see only a bunch of zeros and ones. It is always up to us, programmers, how we interpret them.
+
+[objeví se bit stringy]
+
+Bit strings can be interpreted as a bunch of integers written in binary. 
+
+[objeví se první lupa, pod ní jsou to čísla]
+
+But, using different lenses, we may see a bunch of floating-point numbers. The choice is ours.
+
+[objeví se druhá lupa (asi jiná barva?), pod ní to jsou floaty]
+
+
+ANIMATIONS:
+
+Bunch of six-bit strings are travelling right-to-left, matrix-style. 
+
+Then, a blue lens start travelling kind of semirandomly around the screen. Behind the lens, we see integers instead of bit strings. Use filter to do that. I.e., there are two screens, one with bit strings and one with ints, and we seen the screen with ints behind the lens. Each integer is just what the bit string says if we implement it as unsigned binary number from 0 to 2^6 - 1. 
+
+DETAILS/DEBUG:
+
+It should be a long animation - bit strings are travelling right-to-left with constant speed. Each second, you generate perhaps 3 strings in total. Behind the glass, we should see the integers, not bit strings. 
+
+There should be no bits visible behind the glass, just integers. Also, the default movement logic is that it starts slower and ends slower. But I want constant speed throughout the animation. All bit strings are created to the right of the screen and hence not visible at time of creation. 
+
+The vertical spread of the strings should be over the whole screen. 
+
+DEBUG:
+
+the strings currently finish their movement and are still visible. Push the endpoint a bit to the left. Behind looking glass, we see empty background. It should be bluish instead (normal background + 20% opacity blue). Also, behind the glass, we currently see bit strings. But only the ints should be visible. 
+
+The magnifying glass appears only after the animation is running for a few seconds. It moves perhaps once every 1 second to a new random location - the movement also takes one second (so 1 second move, 1 second stay). The strings appear semirandomly -- split the screen into appropriate number of lines; if a string appears on a line, the next 3 are not from that line. 
+
+
+DEBUG:
+
+Make the animation last perhaps 30s. First half, there's a blue lens. Then they go away and the second half there's red lens - behind red lens, we see bit strings interpreted as floats. encode it like this: 0.B2B3B4B5 * 2^-{B0B1}; write it in standard decimal notation. 
+
+
+-------------------------------------------------------------------------
+
+
+So, let’s talk a bit more about the floating point format. When we write down real numbers, we sometimes use scientific notation, where we first write the sign, then the mantissa, and then the exponent. The IEEE 754 floating-point standard defines how to store all this information in a single block of bits. 
+
+[zobrazí se číslo, pod ním obdélníček a šipky to na sebe mapují]
+
+It was developed by researchers in 1980’s, including William Kahan, who later got Turing Award for his work. 
+
+[fotka kahana]
+
+I won’t explain all the details of this standard. It makes a lot of seemingly arbitrary decisions, like that we should first store the sign, then the exponent, and only then the mantissa. Also, the mantissa is stored in a nonstandard, so-called biased format. When I first heard about all this, these details seemed unimportant, and I quickly forgot them. But little did I know. 
+
+[head]
+
+Let me show you something: take two positive real numbers such that the left number is smaller than the right one. Let’s store them using the floating point format – so 32 bits for each. Now, let’s use our integer looking glass and see the bit strings as integers. Although the new numbers look very different from the original two, it is still true that the left integer is smaller than the right one. 
+
+[ukázka pro e < pi 
+je tam float lupa a uvnitř ní e a pi
+odjede float lupa a vidíme bity
+přijede int lupa a vidíme inty 
+dát mezery mezi číslice]
+
+The float format was designed so that this is always the case for positive numbers. 
+
+[head]
+
+Why is this so important? Because if you want to sort n positive floating-point numbers, you can simply run the same Radix Sort algorithm used for integers. There is literally zero computing work to be done. As long as you can convince your compiler that your float array is actually an integer array, the same algorithm works. 
+
+[head]
+[možná v C++ píšeme reinterpret_cast a do komentáře 🔥🐷🔥🐷🔥🐷]
+
+Frankly, I am mentioning this hack mostly to drive the comment section for this video – you either love it or hate it, there is nothing in between. So radixsort does work both for integers and floats, but there is no similar cute trick that’d allow us to use it to sort strings or even general objects implementing a comparison function. 
+
+[na “sort strings” dát poznámku pod čarou (you can sort strings, but it will be less efficient)]
+
+[head]
+
+Outro
+So, if there is one thing to take from this video, it’s probably this:
+
+[hlava]
+
+[I think bubblesort is not the way to go]
+
+Ok, but the second thing is that if you understand your problem well, you can often solve it much faster than by using the standard approach. 
+
+That’s not because people who wrote standard libraries were dumb, but they had to juggle many more constraints - the standard libraries are often very generic and support functionality you don’t need, and that trades off with speed. 
+
+There are many more examples of this that I’ve encountered. Take hash tables in C++, an incredibly important and fast data structure. Yet, there are slightly less general hash tables that are 5 times faster than the standard implementation.
+
+Or take data structures used in routers to handle IP addresses. They implement the map data structure using a so-called radix tree. Those trees are quite analogous to radix sort - they can only store integers, but are incredibly fast, perhaps 10 times faster on relevant data. This is really important in backbone routers that get hundreds of millions of requests per second.
