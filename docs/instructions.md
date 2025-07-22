@@ -90,7 +90,16 @@ Make the animation last perhaps 30s. First half, there's a blue lens. Then they 
 
 When the three small rectangles, at appropriate positions, we also write "sign", "mantissa", "exponent". Then, we erase this text and after that we darken the main box. 
 
+CHANGE OF PLAN:
+Instead of matrix-style animation where bit go continuously from right to left, make it just initially arrive to random places at the screen. Then, when the lens are moving, the bit strings stay where they are. 
 
+The bit strings should not overlap. When you sample a position and the y coordinate is the same and x coordinate similar as some other position, just resample.     
+
+First, all the strings arrive (from the right, they travel only in the x direction), only then the lens appear and start moving. There will be about 20 bit strings. 
+
+Make the sampling even less "random" and more uniform -- always sample say three strings and pick the one with furthest closest bit-string. (I mean three strings out of those that are not colliding with existing string position - collision = the same y and similar x)
+
+The y positions should not be entirely random -- split the y-space into ~12 lines and keep bit strings aligned to those lines. 
 
 -------------------------------------------------------------------------
 
@@ -118,6 +127,22 @@ Next, we do the same for "1" in the exponent. The box gets transformed into 8 bi
 Finally, do the same for the manissa and bits "10010010000111111011011". 
 
 Then, write "biased format" below the red boxes. Finally, create two arrows that point from the top red box to the bottom red box and from the top yellow box to the bottom yellow box. 
+
+ANIMATIONS
+
+Lets create a new animation for the biased format. 
+
+There will be a square in the middle of the screen with a bit different background (see other animations for a good color). This square generally has space for two columns - the left columns has 8-bit bit strings and the right squares has numbers from -126 to 127.
+
+First, all numbers are shown - 0 is in the middle. Then, we show three vertical dots below the square (x position is the position of the number column) and below them "-126". Wait a bit, and the analogous thing for "127" above. Wait a bit and hide both. 
+
+Write "Standard format". After it is written, we first show all bit strings from 0 to 127 at once. Then we rotate until 127 is in the middle. Then we again show all strings from -126 to -1 at once. Then again rotate until 0 is in the middle again. 
+
+Then, change "standard format" to "Biased format" and erase all bit strings. Shift all numbers so that -126 is at the very bottom. Then show "00000000" for it. Then show "00000001" for the next number. Then show all the rest. Then iterate all the way up to 127. 
+
+DEBUG: add cyclicity: after you add numbers from 0 to 127 and go to 127, wait a bit. Then , the numbers -126 up to 127 appear above 127. Then wait a bit and add bit strings to all of them. Then, scroll up (-126, -125, ...) up to 0 being in the middle. 
+
+also: the last animation should finish with 127 at the top, it now finishes sooner. 
 
 -------------------------------------------------------------------------
 

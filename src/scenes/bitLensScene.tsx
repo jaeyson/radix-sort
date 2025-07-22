@@ -8,7 +8,6 @@ import {
   Vector2,
   waitFor,
   ThreadGenerator,
-  linear,
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
@@ -17,11 +16,12 @@ import { MyTxt } from '../utilities_text';
 // Scene constants
 const LENS_RADIUS = 300;
 const LENS_STROKE = 12;
-const TOTAL_DURATION = 30; // scene length for spawning bits - extended to 30s
-const SPAWN_INTERVAL = 0.33; // every 0.33s = 3 per second
-const BIT_SPEED = 180; // pixels per second (constant speed) - slightly slower
-const BIT_COUNT = Math.floor(TOTAL_DURATION / SPAWN_INTERVAL); // 90 strings total
-const PHASE_DURATION = 15; // each phase lasts 15 seconds
+const SPAWN_INTERVAL = 0.1; // spawn quickly
+const BIT_COUNT = 20; // about 20 bit strings as requested
+const ARRIVAL_DURATION = 0.8; // time for bit strings to arrive at their positions
+const ARRIVAL_PHASE_DURATION = 5; // time for all strings to arrive
+const LENS_PHASE_DURATION = 25; // remaining time for lens movement
+const PHASE_DURATION = 12.5; // each lens phase (blue/red) lasts 12.5 seconds
 
 // Float encoding function: 0.B2B3B4B5 * 2^-(B0B1)
 function encodeAsFloat(bits: string): string {
@@ -77,21 +77,25 @@ export default makeScene2D(function* (view) {
       fill={'#000000'} // black will cut a hole
       compositeOperation={'destination-out'}
       position={() => lens().position()}
+      opacity={0}
     />
   );
 
   // Layer 3: Opaque background to block any bleed-through
+  const opaqueBackground = createRef<Circle>();
   view.add(
     <Circle
+      ref={opaqueBackground}
       size={LENS_RADIUS * 2}
       fill={Solarized.background} // Opaque background color
       position={() => lens().position()}
+      opacity={0}
     />
   );
 
   // Layer 4: Lens area with integers and bluish background (Phase 1)
   view.add(
-    <Node ref={intsMaskGroup} cache>
+    <Node ref={intsMaskGroup} cache opacity={0}>
       {/* Bluish background circle */}
       <Circle
         size={LENS_RADIUS * 2}
@@ -138,7 +142,7 @@ export default makeScene2D(function* (view) {
   const lensHandle = createRef<Line>();
   
   view.add(
-    <Layout ref={lens} cache>
+    <Layout ref={lens} cache opacity={0}>
       <Circle
         ref={lensCircle}
         size={LENS_RADIUS * 2}
@@ -161,33 +165,90 @@ export default makeScene2D(function* (view) {
 
   // ---- Bit strings & corresponding integers ------------------------------
   const bitAnims: ThreadGenerator[] = [];
-
-  // Semi-random line distribution system
-  const NUM_LINES = 12; // split screen into 12 horizontal lines
-  const LINE_HEIGHT = 800 / NUM_LINES; // screen height divided by lines
-  const LINE_POSITIONS = Array.from({length: NUM_LINES}, (_, i) => 
-    -400 + (i * LINE_HEIGHT) + (LINE_HEIGHT / 2) // center of each line
-  );
+  const occupiedPositions: Vector2[] = [];
+  const MIN_X_DISTANCE = 150; // Minimum x distance between bit strings on same line
   
-  // Track recently used lines to avoid repetition
-  const recentLines: number[] = [];
+  // Define 12 horizontal lines
+  const NUM_LINES = 12;
+  const Y_MIN = -400;
+  const Y_MAX = 400;
+  const Y_SPACING = (Y_MAX - Y_MIN) / (NUM_LINES - 1);
+  const Y_LINES: number[] = [];
   
-  function getRandomLine(): number {
+  for (let i = 0; i < NUM_LINES; i++) {
+    Y_LINES.push(Y_MIN + i * Y_SPACING);
+  }
+  
+  function isColliding(candidate: Vector2): boolean {
+    // Check if this position collides with any existing position
+    // Collision = same Y line and X positions too close
+    for (const pos of occupiedPositions) {
+      if (Math.abs(pos.y - candidate.y) < 1) { // Same Y line
+        if (Math.abs(pos.x - candidate.x) < MIN_X_DISTANCE) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  
+  function findUniformPosition(): Vector2 {
+    // Sample up to 3 valid (non-colliding) candidate positions
+    const candidates: Vector2[] = [];
+    const candidateDistances: number[] = [];
+    const MAX_ATTEMPTS = 50; // Max attempts to find non-colliding positions
     let attempts = 0;
-    let lineIndex: number;
     
-    do {
-      lineIndex = rand.nextInt(0, NUM_LINES);
+    while (candidates.length < 3 && attempts < MAX_ATTEMPTS) {
       attempts++;
-    } while (recentLines.includes(lineIndex) && attempts < 20);
-    
-    // Add to recent lines and maintain max size of 3
-    recentLines.push(lineIndex);
-    if (recentLines.length > 3) {
-      recentLines.shift(); // remove oldest
+      const x = rand.nextInt(-800, 800);
+      const yIndex = rand.nextInt(0, NUM_LINES);
+      const y = Y_LINES[yIndex];
+      const candidate = new Vector2(x, y);
+      
+      // Skip if this position collides
+      if (isColliding(candidate)) {
+        continue;
+      }
+      
+      // Calculate minimum distance to any existing position
+      let minDistance = Infinity;
+      if (occupiedPositions.length === 0) {
+        minDistance = 1000; // Large value for first position
+      } else {
+        for (const pos of occupiedPositions) {
+          const distance = candidate.sub(pos).magnitude;
+          minDistance = Math.min(minDistance, distance);
+        }
+      }
+      
+      candidates.push(candidate);
+      candidateDistances.push(minDistance);
     }
     
-    return lineIndex;
+    // If we couldn't find any valid candidates, fall back to a random position
+    if (candidates.length === 0) {
+      const x = rand.nextInt(-800, 800);
+      const yIndex = rand.nextInt(0, NUM_LINES);
+      const y = Y_LINES[yIndex];
+      const fallback = new Vector2(x, y);
+      occupiedPositions.push(fallback);
+      return fallback;
+    }
+    
+    // Pick the candidate with the largest minimum distance
+    let bestIndex = 0;
+    let bestDistance = candidateDistances[0];
+    for (let i = 1; i < candidateDistances.length; i++) {
+      if (candidateDistances[i] > bestDistance) {
+        bestDistance = candidateDistances[i];
+        bestIndex = i;
+      }
+    }
+    
+    const chosen = candidates[bestIndex];
+    occupiedPositions.push(chosen);
+    return chosen;
   }
 
   for (let i = 0; i < BIT_COUNT; i++) {
@@ -196,18 +257,18 @@ export default makeScene2D(function* (view) {
     const value = rand.nextInt(0, 64);
     const bits = value.toString(2).padStart(6, '0');
 
-    const startX = 1100; // consistent entry point off-screen right (not visible)
-    const endX = -1400; // exit off-screen left - push even further to fully disappear
-    const distance = startX - endX;
-    const duration = distance / BIT_SPEED; // ensures constant speed
+    // Find uniform position
+    const targetPos = findUniformPosition();
+    const targetX = targetPos.x;
+    const targetY = targetPos.y;
     
-    // Use semi-random line positioning
-    const lineIndex = getRandomLine();
-    const y = LINE_POSITIONS[lineIndex];
+    // Start position - from the right edge with same Y as target
+    const startX = 1100;
+    const startY = targetY; // Same Y coordinate - only horizontal movement
 
     const bitRef = createRef<MyTxt>();
     bitsContainer().add(
-      <MyTxt ref={bitRef} text={bits} fontSize={60} position={[startX, y]} />,
+      <MyTxt ref={bitRef} text={bits} fontSize={60} position={[startX, startY]} opacity={0} />,
     );
 
     // Add integer representation
@@ -216,6 +277,7 @@ export default makeScene2D(function* (view) {
         text={`${value}`}
         fontSize={60}
         position={() => bitRef().position()}
+        opacity={() => bitRef().opacity()}
       />,
     );
 
@@ -226,32 +288,43 @@ export default makeScene2D(function* (view) {
         text={floatValue}
         fontSize={60}
         position={() => bitRef().position()}
+        opacity={() => bitRef().opacity()}
       />,
     );
 
-    // Animate with delay so that spawning is staggered without blocking
+    // Animate arrival with fade-in effect
     bitAnims.push(
-      delay(spawnDelay, bitRef().position([endX, y], duration, linear)),
+      delay(spawnDelay, all(
+        bitRef().position([targetX, targetY], ARRIVAL_DURATION, easeInOutCubic),
+        bitRef().opacity(1, ARRIVAL_DURATION * 0.5),
+      )),
     );
   }
 
   // ---- Launch animations --------------------------------------------------
 
-  // Parallel thread: all bit-string movements
-  const bitsThread = all(...bitAnims);
+  // First, animate all bit strings arriving
+  yield* all(...bitAnims);
+  
+  // Wait a moment after all strings have arrived
+  yield* waitFor(1);
 
   // Lens wandering path with phase transition
-  function* wander(): ThreadGenerator {
-    // PHASE 1: Blue lens with integers (0-15s)
-    yield* waitFor(3); // Wait before lens appears
-    
-    // Move to initial position
+  function* lensAnimation(): ThreadGenerator {
+    // First, position the lens at initial location (off-screen or centered)
     const initialTarget = new Vector2(rand.nextInt(-500, 500), rand.nextInt(-300, 300));
-    yield* lens().position(initialTarget, 1.0, easeInOutCubic);
+    lens().position(initialTarget);
     
-    // Phase 1 movement pattern (until 15s mark)
-    const phase1Duration = PHASE_DURATION - 3; // remaining time in phase 1
-    const phase1Cycles = Math.floor(phase1Duration / 2);
+    // Fade in all lens-related elements
+    yield* all(
+      lens().opacity(1, 0.8),
+      eraseCircle().opacity(1, 0.8),
+      opaqueBackground().opacity(1, 0.8),
+      intsMaskGroup().opacity(1, 0.8),
+    );
+    
+    // PHASE 1: Blue lens with integers
+    const phase1Cycles = Math.floor(PHASE_DURATION / 2);
     
     for (let i = 0; i < phase1Cycles; i++) {
       yield* waitFor(1.0); // 1 second stay
@@ -268,7 +341,7 @@ export default makeScene2D(function* (view) {
       floatsMaskGroup().opacity(1, 1.0), // fade in floats
     );
     
-    // PHASE 2: Red lens with floats (15-30s)
+    // PHASE 2: Red lens with floats
     const phase2Cycles = Math.floor(PHASE_DURATION / 2);
     
     for (let i = 0; i < phase2Cycles; i++) {
@@ -277,13 +350,13 @@ export default makeScene2D(function* (view) {
       yield* lens().position(target, 1.0, easeInOutCubic); // 1 second move
     }
     
-    // Hold at last position until animation ends
+    // Hold at last position
     yield* waitFor(2);
   }
 
-  // Run bit movements and lens wander concurrently – scene ends when both complete
-  yield* all(bitsThread, wander());
+  // Run lens animation
+  yield* lensAnimation();
 
-  // Final pause for a beat
-  yield* waitFor(2);
+  // Final pause
+  yield* waitFor(1);
 }); 

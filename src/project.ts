@@ -7,8 +7,9 @@ import comparisonSortFlexibility from './scenes/comparisonSortFlexibility?scene'
 import lensDemo from './scenes/lensDemo?scene';
 import bitLensScene from './scenes/bitLensScene?scene';
 import floatFormatScene from './scenes/floatFormatScene?scene';
+import biasedFormatScene from './scenes/biasedFormatScene?scene';
 
 export default makeProject({
   experimentalFeatures: true,
-  scenes: [comparisonSortFlexibility, radixSortSecondAttempt, lensDemo, bitLensScene, floatFormatScene],
+  scenes: [comparisonSortFlexibility, radixSortSecondAttempt, lensDemo, bitLensScene, floatFormatScene, biasedFormatScene],
 });
