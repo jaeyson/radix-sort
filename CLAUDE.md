@@ -35,3 +35,6 @@
 
 ## Code Development Best Practices
 - Whenever you do complicated change or write substantial new code, you should check that it compiles
+
+## Naming Conventions
+- You should always use MyTxt, never Txt

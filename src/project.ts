@@ -10,8 +10,9 @@ import floatFormatScene from './scenes/floatFormatScene?scene';
 import biasedFormatScene from './scenes/biasedFormatScene?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import lensSystemDemo from './scenes/lensSystemDemo?scene';
+import bit32BlockDemo from './scenes/bit32BlockDemo?scene';
 
 export default makeProject({
   experimentalFeatures: true,
-  scenes: [comparisonSortFlexibility, radixSortSecondAttempt, bitLensScene, floatFormatScene, biasedFormatScene, radixSortFloatsScene, lensSystemDemo],
+  scenes: [comparisonSortFlexibility, radixSortSecondAttempt, bitLensScene, floatFormatScene, biasedFormatScene, radixSortFloatsScene, lensSystemDemo, bit32BlockDemo],
 });
