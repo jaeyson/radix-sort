@@ -19,6 +19,6 @@
     "@motion-canvas/vite-plugin": "file:./motion-canvas/packages/vite-plugin",
     "@types/diff": "^7.0.2",
     "typescript": "^5.2.2",
-    "vite": "^4.0.0"
+    "vite": "^7.0.6"
   }
 }
