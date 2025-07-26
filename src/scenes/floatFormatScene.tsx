@@ -45,7 +45,7 @@ export default makeScene2D(function* (view) {
       opacity={0}
     >
       <Layout ref={piLayout} layout alignItems={'center'} justifyContent={'center'}>
-        <Txt text={'3.14159265'} {...FONT} />
+        <Txt text={'31.4159265'} {...FONT} />
       </Layout>
     </Rect>,
   );
@@ -123,7 +123,7 @@ export default makeScene2D(function* (view) {
 
         {/* exponent group */}
         <Layout>
-          <Txt ref={exponentTxt} text={'¹'} {...FONT} />
+          <Txt ref={exponentTxt} text={'²'} {...FONT} />
           <Rect
             ref={exponentHi}
             layout={false}
@@ -449,8 +449,8 @@ export default makeScene2D(function* (view) {
     />
   );
 
-  // Create 8 individual text elements for the bits "10000000"
-  const exponentBits = "10000000";
+  // Create 8 individual text elements for the bits "10000011"
+  const exponentBits = "10000011";
   for (let i = 0; i < 8; i++) {
     const textRef = createRef<Txt>();
     duplicateExponentBox().add(
@@ -499,8 +499,8 @@ export default makeScene2D(function* (view) {
     />
   );
 
-  // Create 23 individual text elements for the bits "10010010000111111011011"
-  const mantissaBits = "10010010000111111011011";
+  // Create 23 individual text elements for the bits "11110110100100111110000"
+  const mantissaBits = "11110110100100111110000";
   for (let i = 0; i < 23; i++) {
     const textRef = createRef<Txt>();
     duplicateMantissaBox().add(

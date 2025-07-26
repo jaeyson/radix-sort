@@ -108,7 +108,6 @@ So, let’s talk a bit more about the floating point format. When we write down 
 
 [zobrazí se číslo, pod ním obdélníček a šipky to na sebe mapují]
 
-It was developed by researchers in 1980’s, including William Kahan, who later got Turing Award for his work. 
 
 [fotka kahana]
 
@@ -147,7 +146,6 @@ also: the last animation should finish with 127 at the top, it now finishes soon
 -------------------------------------------------------------------------
 
 
-
 [head]
 
 Let me show you something: take two positive real numbers such that the left number is smaller than the right one. Let’s store them using the floating point format – so 32 bits for each. Now, let’s use our integer looking glass and see the bit strings as integers. Although the new numbers look very different from the original two, it is still true that the left integer is smaller than the right one. 
@@ -159,30 +157,18 @@ přijede int lupa a vidíme inty
 dát mezery mezi číslice]
 
 The float format was designed so that this is always the case for positive numbers. 
+This is the beauty of the float format. In fact, one of its architects, William Kahan, later got Turing Award for his work on floating point arithmetic. 
 
 
 ANIMATION: 
 
-First, pi is written: 3.1415 and so on, perhaps 8 digits. 
-Then, an arrow down is drawn
-Then we write the same in scientific notation: + 0.31415... x 10^1
+lets do this animation as continuation of floatFormatscene. 
 
-There is a nice rounded rectangle around both numbers. (it has the same background as the rectangle in comparisonSortFlexibility)
+First, we erase everything in that scene except of the 32 bit-blocks. Make them all gray. Then, a new 32-bit-blocks arrive above them. 
 
-Then we zoom on the second number, the first one and the arrow disappears. 
+Then, a big red lens (see bitLensScene) arrive from the left -- behind them, the 32-bit block is no longer gray, but the 1-8-23 blocks get their respective colors again. Moreover, above the lower block and below the upper block we write down the floating point number represented by those 32 bits (in the lower number, its 10pi). We write a big "<" sign in between since the above number is smaller than the number below. 
 
-Then the rectangle behind the text darkens and three new rectangles appear - one behind sign, one behind mantissa (without "0."), one behind exponent (just the number "1"). These have light background so the three parts of the number are clearly visible. 
-
-DEBUG: 
-The scientific notation should appear in its own box after the arrow. After both boxes appear, the whole configuration should be roughly centered. 
-
-The "1" in the exponent should have the same font as other text. It should not be written as 10^1, but 1 should really be in the exponent. 
-
-
-
-your zoom is a bit weird - you start by moving the texts closer. Drop that part. The final three boxes again think their size is 0. 
-
-
+Then, the red lens go away to the right - behind them we again see plain 32 gray bit-blocks. Then, blue lens arrive from the left. We now interpret the numbers as integers. again we write those integers and write "<" in between. 
 
 -------------------------------------------------------
 [head]
@@ -191,6 +177,16 @@ Why is this so important? Because if you want to sort n positive floating-point 
 
 [head]
 [možná v C++ píšeme reinterpret_cast a do komentáře 🔥🐷🔥🐷🔥🐷]
+
+ANIMATION: 
+
+Create a short scene that shows implementation of radix_sort_floats() using reinterpret_cast. 
+
+
+
+
+-------------------------------------------------------
+
 
 Frankly, I am mentioning this hack mostly to drive the comment section for this video – you either love it or hate it, there is nothing in between. So radixsort does work both for integers and floats, but there is no similar cute trick that’d allow us to use it to sort strings or even general objects implementing a comparison function. 
 
