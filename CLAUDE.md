@@ -74,3 +74,11 @@
 
 ## Bugs and Limitations
 - `alignTo` does not have option center, this is bug:  `alignTo(mantissaLabel(), mantissaHi(), 'center', 0, 0);`
+
+## Logging Syntax
+- Logging works using the `useLogger()` hook 
+  - Example: 
+    ```typescript
+    const logger = useLogger();
+    logger.info('=== Float Format Scene 2 Starting ===');
+    ```

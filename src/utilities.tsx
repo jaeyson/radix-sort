@@ -137,3 +137,33 @@ export function bentArcPoints(
   const third = mid.add(perp.scale(deviation));
   return [start, third, end];
 }
+
+/**
+ * Debug utility to dump the scene tree with draw order, z-index, and compositing info
+ * Useful for debugging draw order and masking issues
+ */
+export function dumpTree(n: Node, logger: ReturnType<typeof useLogger>, depth = 0) {
+  const pad = '  '.repeat(depth);
+  const name = n.constructor.name;
+  const z = (n as any).zIndex?.() ?? 0;
+  const vis = (n as any).visible?.() ?? true;
+  const op = (n as any).opacity?.() ?? 1;
+  logger.info(`${pad}${name} z=${z} vis=${vis} op=${op}`);
+  // show composite mode if present (lens may use it)
+  const comp = (n as any).compositeOperation?.();
+  if (comp) logger.info(`${pad}  compositeOperation=${comp}`);
+  for (const c of (n.children?.() ?? [])) dumpTree(c as Node, logger, depth + 1);
+}
+
+/**
+ * Get world edges and bounds for a node - useful for debugging positioning
+ */
+export function edgesInWorld(n: Node) {
+  const w = (n as any).width?.() ?? 0;
+  const h = (n as any).height?.() ?? 0;
+  const toWorld = n.localToWorld();
+  const tl = toWorld.transformPoint({x: -w/2, y: -h/2});
+  const br = toWorld.transformPoint({x:  w/2, y:  h/2});
+  const c  = toWorld.transformPoint({x: 0,   y: 0});
+  return {tl, br, c, w, h};
+}

@@ -30,8 +30,8 @@ export default makeScene2D(function* (view) {
   const START_X = -SCREEN_WIDTH / 2 + SPACING_X; // Starting X position
   
   // Visual parameters
-  const FONT_SIZE_EXPONENT = 36;
-  const FONT_SIZE_BITS = 32;
+  const FONT_SIZE_EXPONENT = 48; // Made larger as requested
+  const FONT_SIZE_BITS = 40; // Made larger as requested
   const BIT_STRING_ROTATION_ANGLE = 30; // Degrees - configurable parameter for bit string rotation
   
   // Color scheme
@@ -55,15 +55,24 @@ export default makeScene2D(function* (view) {
   // 16 exponent values: -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8
   const exponentValues = Array.from({ length: 16 }, (_, i) => i - 7);
   
-  // 16 bit strings: initially positioned so 0000 is below 0
+  // 32 bit strings: first 16 are the main sequence, next 16 are duplicates for cyclical shifting
   // Standard representation: 0000 below 0, 0001 below 1, etc.
   const bitStrings = Array.from({ length: 16 }, (_, i) => 
     i.toString(2).padStart(4, '0') // 0000, 0001, 0010, ... 1111 in sequence
   );
   
-  // Rearrange so 0000 is at position 7 (below exponent value 0)
-  // We need to rotate the array so that 0000 (index 0) moves to position 7
-  const rotatedBitStrings = [...bitStrings.slice(7), ...bitStrings.slice(0, 7)];
+  // Rotate RIGHT by 7 so that "0000" aligns under exponent value 0 (index 7)
+  const rotateRightBy = 7;
+  const rotatedBitStrings = [
+    ...bitStrings.slice(bitStrings.length - rotateRightBy),
+    ...bitStrings.slice(0, bitStrings.length - rotateRightBy),
+  ];
+  
+  // Create 32 bit strings: 16 visible + 16 duplicates to the right
+  const allBitStrings = [
+    ...rotatedBitStrings,     // visible set (indices 0‒15)
+    ...rotatedBitStrings,     // duplicate set (indices 16‒31)
+  ];
   
   // Find index of "0000" for highlighting in the rotated array
   const zeroStringIndex = rotatedBitStrings.findIndex(str => str === '0000');
@@ -76,43 +85,17 @@ export default makeScene2D(function* (view) {
   const mainContainer = createRef<Node>();
   view.add(<Node ref={mainContainer} />);
   
-  // Add title and description
-  const titleRef = createRef<MyTxt>();
-  const subtitleRef = createRef<MyTxt>();
+  // Add representation type text (no initial title/subtitle with IEEE)
   const representationTypeRef = createRef<MyTxt>();
-  
-  mainContainer().add(
-    <MyTxt
-      ref={titleRef}
-      text="IEEE 754 Exponent Bias Representation"
-      fontSize={48}
-      fill={Solarized.text}
-      x={0}
-      y={-300}
-      opacity={0}
-    />
-  );
-  
-  mainContainer().add(
-    <MyTxt
-      ref={subtitleRef}
-      text="4-bit Exponent Values: Biased (-7 to +8) ↔ Binary (0000 to 1111)"
-      fontSize={28}
-      fill={Solarized.base01}
-      x={0}
-      y={-250}
-      opacity={0}
-    />
-  );
   
   mainContainer().add(
     <MyTxt
       ref={representationTypeRef}
       text="Standard representation"
-      fontSize={36}
+      fontSize={72} // enlarged header font size
       fill={Solarized.green}
       x={0}
-      y={-180}
+      y={-220}
       opacity={0}
     />
   );
@@ -122,7 +105,7 @@ export default makeScene2D(function* (view) {
   exponentValues.forEach((value, index) => {
     const ref = createRef<MyTxt>();
     exponentRefs.push(ref);
-    
+
     mainContainer().add(
       <MyTxt
         ref={ref}
@@ -131,15 +114,19 @@ export default makeScene2D(function* (view) {
         fill={EXPONENT_COLOR}
         x={START_X + index * SPACING_X}
         y={EXPONENT_Y}
+        opacity={0} // start invisible so we can fade in one-after-another
       />
     );
   });
   
-  // Create bit string displays with rotation
+  // Create bit string displays with rotation - now 32 strings total
   const bitStringRefs: Array<() => MyTxt> = [];
-  rotatedBitStrings.forEach((bitString, index) => {
+  allBitStrings.forEach((bitString, index) => {
     const ref = createRef<MyTxt>();
     bitStringRefs.push(ref);
+    
+    // Position: first 16 are visible, next 16 are off-screen to the right
+    const xPosition = START_X + index * SPACING_X;
     
     mainContainer().add(
       <MyTxt
@@ -147,7 +134,7 @@ export default makeScene2D(function* (view) {
         text={bitString}
         fontSize={FONT_SIZE_BITS}
         fill={BIT_STRING_COLOR}
-        x={START_X + index * SPACING_X}
+        x={xPosition}
         y={BIT_STRING_Y}
         rotation={BIT_STRING_ROTATION_ANGLE}
         opacity={0}
@@ -175,95 +162,26 @@ export default makeScene2D(function* (view) {
   // ─────────────────────────────────────────────────────────
   
   /**
-   * Performs cyclical rotation by specified number of positions
-   * @param clockwise - true for clockwise, false for counterclockwise
-   * @param positions - number of positions to shift (default 1)
+   * Performs cyclical shift by moving all 32 bit strings left by specified positions
+   * @param positions - number of positions to shift left (default 1)
    * @param duration - animation duration
    */
-  function* cyclicalRotate(clockwise: boolean = true, positions: number = 1, duration: number = ROTATION_DURATION) {
-    const direction = clockwise ? 1 : -1;
+  function* cyclicalShift(positions: number = 1, duration: number = ROTATION_DURATION) {
+    // Move all 32 bit strings left by positions * SPACING_X
+    const shiftDistance = -positions * SPACING_X;
     
-    // Calculate off-screen positions with extra distance for wrapping elements
-    const leftOffScreen = START_X - SPACING_X * 2;
-    const rightOffScreen = START_X + (16 + 1) * SPACING_X;
-    
-    if (clockwise) {
-      // Move all bit strings to the left by 'positions' steps
-      
-      // Get the elements that will wrap around (rightmost 'positions' elements)
-      const wrappingElements = bitStringRefs.slice(-positions);
-      const remainingElements = bitStringRefs.slice(0, -positions);
-      
-      // First, move wrapping elements off-screen to the left (spread them out)
-      yield* all(
-        ...wrappingElements.map((ref, index) => 
-          ref().x(leftOffScreen - index * SPACING_X, 0) // Spread them out off-screen
-        )
-      );
-      
-      // Animate all elements moving to their new positions
-      yield* all(
-        // Remaining elements move left by 'positions' slots
-        ...remainingElements.map((ref, index) => 
-          ref().x(START_X + index * SPACING_X, duration, easeInOutCubic)
-        ),
-        // Wrapping elements move from left off-screen to the end
-        ...wrappingElements.map((ref, index) => 
-          ref().x(START_X + (remainingElements.length + index) * SPACING_X, duration, easeInOutCubic)
-        )
-      );
-      
-      // Update the refs array to reflect new positions
-      for (let i = 0; i < positions; i++) {
-        const temp = bitStringRefs.pop()!;
-        bitStringRefs.unshift(temp);
-      }
-      
-    } else {
-      // Move all bit strings to the right by 'positions' steps
-      
-      // Get the elements that will wrap around (leftmost 'positions' elements)
-      const wrappingElements = bitStringRefs.slice(0, positions);
-      const remainingElements = bitStringRefs.slice(positions);
-      
-      // First, move wrapping elements off-screen to the right (spread them out)
-      yield* all(
-        ...wrappingElements.map((ref, index) => 
-          ref().x(rightOffScreen + index * SPACING_X, 0) // Spread them out off-screen
-        )
-      );
-      
-      // Animate all elements moving to their new positions
-      yield* all(
-        // Remaining elements move right by 'positions' slots
-        ...remainingElements.map((ref, index) => 
-          ref().x(START_X + (index + positions) * SPACING_X, duration, easeInOutCubic)
-        ),
-        // Wrapping elements move from right off-screen to the beginning
-        ...wrappingElements.map((ref, index) => 
-          ref().x(START_X + index * SPACING_X, duration, easeInOutCubic)
-        )
-      );
-      
-      // Update the refs array to reflect new positions
-      for (let i = 0; i < positions; i++) {
-        const temp = bitStringRefs.shift()!;
-        bitStringRefs.push(temp);
-      }
-    }
+    yield* all(
+      ...bitStringRefs.map(ref => 
+        ref().x(ref().x() + shiftDistance, duration, easeInOutCubic)
+      )
+    );
   }
   
   // ─────────────────────────────────────────────────────────
   // Animation Sequence
   // ─────────────────────────────────────────────────────────
   
-  // Initial display - fade in title first
-  yield* titleRef().opacity(1, 1.0);
-  yield* waitFor(0.5);
-  yield* subtitleRef().opacity(1, 1.0);
-  yield* waitFor(1.0);
-  
-  // Fade in exponent numbers with small delays, one after each other
+  // Fade in exponent numbers with small delays, one after each other (no heading at first)
   yield* sequence(
     INITIAL_DELAY,
     ...exponentRefs.map(ref => ref().opacity(1, 0.3))
@@ -271,10 +189,10 @@ export default makeScene2D(function* (view) {
   
   yield* waitFor(1.0);
   
-  // Fade in bit strings with small delays
+  // Fade in only the first 16 visible bit strings. The duplicate set stays hidden for now.
   yield* sequence(
     INITIAL_DELAY,
-    ...bitStringRefs.map(ref => ref().opacity(1, 0.3))
+    ...bitStringRefs.slice(0, 16).map(ref => ref().opacity(1, 0.3))
   );
   
   yield* waitFor(0.5);
@@ -292,24 +210,37 @@ export default makeScene2D(function* (view) {
   yield* representationTypeRef().fill(Solarized.red, 0.5);
   
   yield* waitFor(1);
-  
-  // Rotate 0000 left 7 times to position it below -7
-  yield* cyclicalRotate(true, 7, 2.0); // clockwise, 7 positions, 2 seconds duration
-  
-  yield* waitFor(2);
-  
-  // Demonstrate a few more shifts
-  for (let i = 0; i < 3; i++) {
-    yield* cyclicalRotate(true, 1, ROTATION_DURATION);
-    yield* waitFor(PAUSE_DURATION);
-  }
+
+  // ─────────────────────────────────────────────────────────
+  // Reveal duplicate set just before shift
+  // ─────────────────────────────────────────────────────────
+  yield* all(
+    ...bitStringRefs.slice(16, 32).map(ref => ref().opacity(1, 0.1))
+  );
+
+  // Shift 0000 left 7 times to position it below -7
+  yield* cyclicalShift(7, 2.0); // 7 positions left, 2 seconds duration
+
+  // ─────────────────────────────────────────────────────────
+  // Hide any bit strings now sitting to the left of 0000
+  // ─────────────────────────────────────────────────────────
+  const zeroX = bitStringRefs[zeroStringIndex]().x();
+  // After the 7-step shift, 1111 sits 15 positions to the right of 0000
+  const onesX = zeroX + 15 * SPACING_X;
+
+  yield* all(
+    ...bitStringRefs
+      .filter(ref => {
+        const x = ref().x();
+        return x < zeroX - SPACING_X / 2 || x > onesX + SPACING_X / 2;
+      })
+      .map(ref => ref().opacity(0, 0.1))
+  );
   
   yield* waitFor(2);
   
   // Fade out
   yield* all(
-    titleRef().opacity(0, 1.0),
-    subtitleRef().opacity(0, 1.0),
     representationTypeRef().opacity(0, 1.0),
     highlightRect().opacity(0, 1.0),
     ...exponentRefs.map(ref => ref().opacity(0, 1.0)),

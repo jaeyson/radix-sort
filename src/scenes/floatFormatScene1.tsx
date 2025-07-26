@@ -233,8 +233,8 @@ export default makeScene2D(function* (view) {
             fontSize={FONT_SIZES.MEDIUM} 
             color={Solarized.text}
           />
-          {/* Wrap the superscript and its highlight in the same (non-layout) container */}
-          <Layout layout={false}>
+          {/* Wrap the superscript and its highlight - let superscript participate in layout */}
+          <Layout>
             <Superscript 
               ref={exponentLatex}
               tex={`^{${TEXT_CONTENT.EXPONENT_1}}`}

@@ -15,30 +15,35 @@ export interface LensConfig {
   initialPosition?: Vector2;
 }
 
-export interface LensLayer {
-  name: string;
-  backgroundColor?: string;
-  content: Node;
-  opacity?: number;
+export interface LensLayerOpts {
+  backgroundInside?: string;
+  buildInside?: (container: Node) => void;
+  buildOutside?: (container: Node) => void;
+  initialOpacity?: number;
 }
 
 export class LensSystem {
   private view: View2D;
-  private backgroundContent: Node;
   private config: Required<LensConfig>;
-  private layers: Map<string, LensLayer> = new Map();
+  private layers: Map<string, {inside: Node, outside: Node}> = new Map();
   
-  // Core lens components
-  private lens = createRef<Layout>();
-  private lensCircle = createRef<Circle>();
-  private lensHandle = createRef<Line>();
-  private eraseCircle = createRef<Circle>();
-  private opaqueBackground = createRef<Circle>();
-  private layerNodes: Map<string, Node> = new Map();
+  // Shared lens state
+  private center = createRef<Layout>();
+  private ring = createRef<Circle>();
+  private handle = createRef<Line>();
+
+  // INSIDE subtree: clipped by the circle
+  private insideClip = createRef<Circle>();
+  private insideStatic = createRef<Layout>();   // NEW: lens-local, not compensated
+  private insideRoot = createRef<Layout>();
+
+  // OUTSIDE subtree: cached; we erase the circle area from it
+  private outsideRoot = createRef<Layout>();
+  private outsideHole = createRef<Circle>();
+  private outsideLayers = createRef<Layout>();
   
-  constructor(view: View2D, backgroundContent: Node, config: LensConfig = {}) {
+  constructor(view: View2D, config: LensConfig = {}) {
     this.view = view;
-    this.backgroundContent = backgroundContent;
     
     // Set defaults
     this.config = {
@@ -52,46 +57,48 @@ export class LensSystem {
   }
   
   private initializeLensSystem() {
-    // Layer 1: Background content is already added by user
-    
-    // Layer 2: Hole cutter - creates transparency in background
-    this.view.add(
-      <Circle
-        ref={this.eraseCircle}
-        size={this.config.radius * 2}
-        fill={'#000000'}
-        compositeOperation={'destination-out'}
-        position={() => this.lens().position()}
-        opacity={0}
-      />
-    );
-    
-    // Layer 3: Opaque background to block bleed-through
-    this.view.add(
-      <Circle
-        ref={this.opaqueBackground}
-        size={this.config.radius * 2}
-        fill={Solarized.background}
-        position={() => this.lens().position()}
-        opacity={0}
-      />
-    );
-    
-    // Visual lens (circle + handle) - added last so it's on top
     const color = this.getColor(this.config.color);
     const fillColor = this.getFillColor(this.config.color);
     
     this.view.add(
-      <Layout ref={this.lens} cache opacity={0} position={this.config.initialPosition}>
+      <Layout ref={this.center} opacity={0} position={this.config.initialPosition} zIndex={1000}>
+        {/* --- INSIDE: clip to the lens --- */}
+        <Circle ref={this.insideClip} size={this.config.radius * 2} clip>
+          {/* lens-local stuff (tints, guides) */}
+          <Layout ref={this.insideStatic} />
+          {/* world-compensated content */}
+          <Layout
+            ref={this.insideRoot}
+            position={() => this.center().position().scale(-1)}
+          />
+        </Circle>
+
+        {/* --- OUTSIDE: cached layer, punch a hole with destination-out --- */}
+        <Layout ref={this.outsideRoot} cache>
+          {/* compensate content so it remains in world space */}
+          <Layout
+            ref={this.outsideLayers}
+            position={() => this.center().position().scale(-1)}
+          />
+          {/* hole MUST be at lens local (0,0); it's a child of 'center' via 'outsideRoot' */}
+          <Circle
+            ref={this.outsideHole}
+            size={this.config.radius * 2}
+            fill={'#000'}
+            compositeOperation={'destination-out'}
+          />
+        </Layout>
+
+        {/* ring + handle at lens local (0,0). Do NOT add center().position() here */}
         <Circle
-          ref={this.lensCircle}
+          ref={this.ring}
           size={this.config.radius * 2}
           stroke={color}
           lineWidth={this.config.stroke}
           fill={fillColor}
         />
         <Line
-          ref={this.lensHandle}
+          ref={this.handle}
           points={[
             [this.config.radius * 0.7, this.config.radius * 0.7],
             [this.config.radius * 1.7, this.config.radius * 1.7],
@@ -104,83 +111,64 @@ export class LensSystem {
     );
   }
   
-  addLayer(layer: LensLayer): void {
-    this.layers.set(layer.name, layer);
-    
-    // Create masked node for this layer
-    const layerNode = createRef<Node>();
-    
-    this.view.add(
-      <Node ref={layerNode} cache opacity={0}>
-        {/* Colored background circle */}
-        {layer.backgroundColor && (
-          <Circle
-            size={this.config.radius * 2}
-            fill={layer.backgroundColor}
-            position={() => this.lens().position()}
-          />
-        )}
-        
-        {/* Layer content */}
-        {layer.content}
-        
-        {/* Circular mask - clips everything to lens shape */}
-        <Circle
-          size={this.config.radius * 2}
-          fill={'#ffffff'}
-          compositeOperation={'destination-in'}
-          position={() => this.lens().position()}
-        />
-      </Node>
-    );
-    
-    // Store the node reference after adding it to the view
-    this.layerNodes.set(layer.name, layerNode());
+  // Add a layer: supply two builders so you can add DIFFERENT nodes to inside/outside
+  addLayer(name: string, opts: LensLayerOpts): void {
+    // INSIDE
+    const inside = createRef<Node>();
+    this.insideRoot().add(<Node ref={inside} opacity={opts.initialOpacity ?? 0} />);
+    opts.buildInside?.(inside());
+
+    // Put the inside background under insideStatic so it is centered in the lens
+    if (opts.backgroundInside) {
+      this.insideStatic().add(
+        <Circle size={() => this.insideClip().size()} fill={opts.backgroundInside} opacity={opts.initialOpacity ?? 0} />
+      );
+    }
+
+    // OUTSIDE
+    const outside = createRef<Node>();
+    this.outsideLayers().add(<Node ref={outside} opacity={opts.initialOpacity ?? 0} />);
+    opts.buildOutside?.(outside());
+
+    // Store refs for switchToLayer, etc.
+    this.layers.set(name, {inside: inside(), outside: outside()});
   }
   
   *show(duration: number = 0.8): ThreadGenerator {
-    yield* all(
-      this.lens().opacity(1, duration),
-      this.eraseCircle().opacity(1, duration),
-      this.opaqueBackground().opacity(1, duration),
-    );
+    yield* this.center().opacity(1, duration);
   }
   
   *hide(duration: number = 0.8): ThreadGenerator {
     yield* all(
-      this.lens().opacity(0, duration),
-      this.eraseCircle().opacity(0, duration),
-      this.opaqueBackground().opacity(0, duration),
-      ...Array.from(this.layerNodes.values()).map(node => node.opacity(0, duration))
+      this.center().opacity(0, duration),
+      ...Array.from(this.layers.values()).flatMap(layer => [
+        layer.inside.opacity(0, duration),
+        layer.outside.opacity(0, duration)
+      ])
     );
   }
   
   *moveTo(position: Vector2, duration: number = 1.5): ThreadGenerator {
-    yield* this.lens().position(position, duration, easeInOutCubic);
+    yield* this.center().position(position, duration, easeInOutCubic);
   }
   
   *switchToLayer(layerName: string, duration: number = 1.0): ThreadGenerator {
-    const layer = this.layers.get(layerName);
-    if (!layer) {
+    const targetLayer = this.layers.get(layerName);
+    if (!targetLayer) {
       throw new Error(`Layer "${layerName}" not found`);
     }
     
-    const layerNode = this.layerNodes.get(layerName);
-    if (!layerNode) {
-      throw new Error(`Layer node "${layerName}" not found`);
-    }
-    
     // Hide all other layers and show this one
-    const otherLayers = Array.from(this.layerNodes.entries())
+    const otherLayers = Array.from(this.layers.entries())
       .filter(([name]) => name !== layerName)
-      .map(([, node]) => node.opacity(0, duration));
-    
-    // Also update lens color if needed
-    const color = this.getColor(this.config.color);
-    const fillColor = this.getFillColor(this.config.color);
+      .flatMap(([, layer]) => [
+        layer.inside.opacity(0, duration),
+        layer.outside.opacity(0, duration)
+      ]);
     
     yield* all(
-      layerNode.opacity(layer.opacity ?? 1, duration),
+      targetLayer.inside.opacity(1, duration),
+      targetLayer.outside.opacity(1, duration),
       ...otherLayers
     );
   }
@@ -191,9 +179,9 @@ export class LensSystem {
     const newFillColor = this.getFillColor(color);
     
     yield* all(
-      this.lensCircle().stroke(newColor, duration),
-      this.lensHandle().stroke(newColor, duration),
-      this.lensCircle().fill(newFillColor, duration),
+      this.ring().stroke(newColor, duration),
+      this.handle().stroke(newColor, duration),
+      this.ring().fill(newFillColor, duration),
     );
   }
   
@@ -215,11 +203,11 @@ export class LensSystem {
   
   // Get lens position for external use
   getPosition(): Vector2 {
-    return this.lens().position();
+    return this.center().position();
   }
   
   // Get lens reference for advanced usage
   getLensRef() {
-    return this.lens;
+    return this.center;
   }
 }

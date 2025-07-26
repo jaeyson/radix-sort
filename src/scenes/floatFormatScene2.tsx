@@ -19,7 +19,7 @@ import {
   useLogger,
 } from '@motion-canvas/core';
 
-import { Solarized, TIMING, FONT_SIZES } from '../utilities';
+import { Solarized, TIMING, FONT_SIZES, dumpTree, edgesInWorld } from '../utilities';
 import { LensSystem } from '../utilities_lens';
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { MyTxt, MyLatex } from '../utilities_text';
@@ -29,7 +29,6 @@ import { EXAMPLE_1_BITS, EXAMPLE_2_BITS, FLOAT_8BIT_EXAMPLES, TEXT_CONTENT } fro
 
 export default makeScene2D(function* (view) {
   const logger = useLogger();
-  logger.info('=== Float Format Scene 2 Starting ===');
   
   // Add solarized background
   view.fill(Solarized.background);
@@ -50,14 +49,12 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.MEDIUM);
 
   // Continue from where scene 1 left off - move to left edge and upper area in single movement
-  logger.info('About to call toEdge for mainBitBlock to LEFT edge with position');
-  yield* toEdge(mainBitBlock.getLayout(), 'left', 200, TIMING.SLOW, {
+  yield* toEdge(mainBitBlock.getLayout(), 'left', 300, TIMING.SLOW, {
     container: null, 
     viewForWorldEdges: view, 
     gapMode: 'screen',
     position: 0.35  // Position at 35% from top (upper area)
   });
-  logger.info('Finished toEdge animation for mainBitBlock');
 
   yield* waitFor(TIMING.MEDIUM);
 
@@ -75,7 +72,7 @@ export default makeScene2D(function* (view) {
   const rightBitContainer = () => rightBitBlock.getNode();
   
   // First position the block at its final edge location
-  toEdge(rightBitBlock.getLayout(), 'right', 200, 0, {
+  toEdge(rightBitBlock.getLayout(), 'right', 300, 0, {
     container: null, 
     viewForWorldEdges: view, 
     gapMode: 'screen',
@@ -86,28 +83,16 @@ export default makeScene2D(function* (view) {
   shift(rightBitBlock.getLayout(), new Vector2(view.size().x, 0), 0, {container: null});
   
   // Then animate it sliding left to the final position
-  logger.info('About to animate rightBitBlock sliding from right to final edge position');
   yield* shift(rightBitBlock.getLayout(), new Vector2(-view.size().x, 0), 1.2, {container: null});
-  logger.info('Finished slide animation for rightBitBlock');
-  
-  // Debug: Print positions of both bit blocks
-  const mainPos = mainBitBlock.getLayout().absolutePosition();
-  const rightPos = rightBitBlock.getLayout().absolutePosition();
-  logger.info(`mainBitBlock position: (${mainPos.x}, ${mainPos.y})`);
-  logger.info(`rightBitBlock position: (${rightPos.x}, ${rightPos.y})`);
 
   yield* waitFor(1);
 
-  // Create empty background container for the lens system (keep original blocks as direct view children)
-  const lensBackgroundContainer = createRef<Node>();
-  view.add(<Node ref={lensBackgroundContainer} />);
-
-  // Create the new lens system
-  const lensSystem = new LensSystem(view, lensBackgroundContainer(), {
+  // Create the new lens system with improved inside/outside architecture
+  const lensSystem = new LensSystem(view, {
     radius: 800,
     stroke: 12,
     color: 'red',
-    initialPosition: new Vector2(-1200, 0)
+    initialPosition: new Vector2(-2000, 0)
   });
 
   // Create float interpretation content using Bit32Block - positioned exactly like the original blocks
@@ -193,27 +178,64 @@ export default makeScene2D(function* (view) {
     </Node>
   );
   
-  // Position integer labels below the bit blocks
-  nextTo(intLeftLabel(), intLeftBlock.getLayout(), 'down', 20, 0);
-  nextTo(intRightLabel(), intRightBlock.getLayout(), 'down', 20, 0);
+  // Position integer labels at y=0 aligned to block edges (same as float labels)
+  alignTo(intLeftLabel(), intLeftBlock.getLayout(), 'right', 0, 0);
+  intLeftLabel().position.y(0);
+  alignTo(intRightLabel(), intRightBlock.getLayout(), 'left', 0, 0);
+  intRightLabel().position.y(0);
 
-  // Add layers to the lens system
-  lensSystem.addLayer({
-    name: 'floats',
-    backgroundColor: 'rgba(211, 54, 130, 0.2)', // magenta tint
-    content: floatContentContainer(),
-    opacity: 1
+  // Add layers to the new lens system using the inside/outside approach
+  lensSystem.addLayer('floats', {
+    backgroundInside: 'rgba(211, 54, 130, 0.2)', // magenta tint
+    buildInside: (container) => {
+      container.add(floatLeftBlock.getNode());
+      container.add(floatRightBlock.getNode());
+      container.add(floatContentContainer());
+    },
+    buildOutside: () => {
+      // Float blocks should only appear inside the lens
+    },
+    initialOpacity: 0
   });
 
-  lensSystem.addLayer({
-    name: 'integers',
-    backgroundColor: 'rgba(38, 139, 210, 0.2)', // blue tint  
-    content: intContentContainer(),
-    opacity: 1
+  lensSystem.addLayer('integers', {
+    backgroundInside: 'rgba(38, 139, 210, 0.2)', // blue tint  
+    buildInside: (container) => {
+      container.add(intLeftBlock.getNode());
+      container.add(intRightBlock.getNode());
+      container.add(intContentContainer());
+    },
+    buildOutside: () => {
+      // Integer blocks should only appear inside the lens
+    },
+    initialOpacity: 0
   });
+
+  // Debug probe to test if rightBitBlock is just under the overlay
+  const probe = createRef<Rect>();
+  view.add(
+    <Rect
+      ref={probe}
+      size={16}
+      fill={'lime'}
+      position={() => rightBitBlock.getLayout().absolutePosition()}
+    />
+  );
+
+  // Add topmost crosshair probe (guaranteed on top)
+  const cross = createRef<Node>();
+  view.add(
+    <Node ref={cross} zIndex={1e6}>
+      <Line points={[[-30,0],[30,0]]} stroke={'#00ff00'} lineWidth={4} />
+      <Line points={[[0,-30],[0,30]]} stroke={'#00ff00'} lineWidth={4} />
+    </Node>
+  );
+  // stick it to the right block center in WORLD space
+  cross().absolutePosition(() => rightBitBlock.getLayout().absolutePosition());
+
+  // No special z-index needed - lens now uses clipping instead of global composites
 
   // Red lens moves from left and shows float interpretation
-  logger.info('About to show red lens and float blocks');
   yield* all(
     lensSystem.show(TIMING.MEDIUM),
     lensSystem.moveTo(new Vector2(0, 0), TIMING.SLOW),
@@ -222,16 +244,39 @@ export default makeScene2D(function* (view) {
     floatLeftBlock.setOpacity(1, TIMING.MEDIUM),
     floatRightBlock.setOpacity(1, TIMING.MEDIUM)
   );
-  logger.info('Red lens and float blocks should now be visible');
+
+  // No compositing fix needed - lens now clips only its own content
+
+  // Debug: Dump tree structure and positioning
+  logger.info('=== SCENE TREE DUMP AFTER LENS SHOWN ===');
+  dumpTree(view as unknown as Node, logger);
+  
+  // Debug: Log exact world positions and bounds
+  const rLay = rightBitBlock.getLayout();
+  const rPos = rLay.absolutePosition();
+  logger.info(`RIGHT absPos=(${rPos.x}, ${rPos.y})`);
+  logger.info(`RIGHT worldEdges=` + JSON.stringify(edgesInWorld(rLay)));
+  
+  // Log the view's frame edges
+  const sz = view.size();
+  logger.info(`VIEW frame: left=${-sz.x/2}, right=${sz.x/2}, top=${-sz.y/2}, bottom=${sz.y/2}`);
+  
+  // Log lens overlay compositeOperation if available
+  const overlay = (lensSystem as any).overlay || (lensSystem as any).eraseCircle;
+  if (overlay?.compositeOperation) {
+    logger.info('Lens overlay compositeOperation = ' + overlay.compositeOperation());
+  }
 
   yield* waitFor(TIMING.MEDIUM);
 
-  // Position float labels below the bit blocks
-  nextTo(floatLeftLabel(), floatLeftBlock.getLayout(), 'down', 20, 0);
-  nextTo(floatRightLabel(), floatRightBlock.getLayout(), 'down', 20, 0);
-  
   // Position comparison symbol at center
   comparisonSymbol().position([0, 0]);
+  
+  // Position float labels at y=0 (same as "<") aligned to block edges
+  alignTo(floatLeftLabel(), floatLeftBlock.getLayout(), 'right', 0, 0);
+  floatLeftLabel().position.y(0);
+  alignTo(floatRightLabel(), floatRightBlock.getLayout(), 'left', 0, 0);
+  floatRightLabel().position.y(0);
 
   // Show the floating point values
   yield* all(
@@ -244,7 +289,7 @@ export default makeScene2D(function* (view) {
 
   // Move lens off-screen and switch to blue for integer interpretation
   yield* all(
-    lensSystem.moveTo(new Vector2(1400, 0), TIMING.SLOW),
+    lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW),
     // Hide floating point labels and blocks
     floatLeftLabel().opacity(0, TIMING.MEDIUM),
     floatRightLabel().opacity(0, TIMING.MEDIUM),
@@ -258,11 +303,12 @@ export default makeScene2D(function* (view) {
   // Change to blue lens and move from left for integer interpretation
   yield* all(
     lensSystem.changeColor('blue', TIMING.FAST),
-    lensSystem.moveTo(new Vector2(-1400, 0), 0) // instantly move to left
+    lensSystem.moveTo(new Vector2(-2000, 0), 0) // instantly move to left
   );
 
+  // No z-index management needed with clipping-based lens
+
   // Blue lens moves in and shows integer interpretation
-  logger.info('About to show blue lens and integer blocks');
   yield* all(
     lensSystem.moveTo(new Vector2(0, 0), TIMING.SLOW),
     lensSystem.switchToLayer('integers', 0), // instant switch to show background immediately
@@ -270,13 +316,12 @@ export default makeScene2D(function* (view) {
     intLeftBlock.setOpacity(1, TIMING.MEDIUM),
     intRightBlock.setOpacity(1, TIMING.MEDIUM)
   );
-  logger.info('Blue lens and integer blocks should now be visible');
 
   yield* waitFor(TIMING.SLOW);
 
   // Blue lens moves away  
   yield* all(
-    lensSystem.moveTo(new Vector2(1400, 0), TIMING.SLOW),
+    lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW),
     // Hide integer blocks when lens moves away
     intLeftBlock.setOpacity(0, TIMING.MEDIUM),
     intRightBlock.setOpacity(0, TIMING.MEDIUM)
@@ -290,7 +335,7 @@ export default makeScene2D(function* (view) {
   const asFloatsLabel = createRef<MyTxt>();
   const asIntegersLabel = createRef<MyTxt>();
 
-  view.add(<MyTxt ref={finalComparison} text={'<'} fontSize={72} fill={Solarized.text} rotation={90} position={[0, 0]} opacity={0} />);
+  view.add(<MyTxt ref={finalComparison} text={'<'} fontSize={72} fill={Solarized.text} position={[0, 0]} opacity={0} />);
   view.add(<MyTxt ref={asFloatsLabel} text={'As floats'} fontSize={40} fill={Solarized.red} opacity={0} />);
   view.add(<MyTxt ref={asIntegersLabel} text={'As integers'} fontSize={40} fill={Solarized.blue} opacity={0} />);
 
