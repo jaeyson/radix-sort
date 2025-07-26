@@ -211,11 +211,17 @@ in later part of the scene, have the two strings be in left-right opposition ins
 in floatFormatScene, the integer/float assigned to the left/right bit-string should appear with 0 y-coordinate. The "<" too. 
 
 
+Debug: currently, the older 8-bit string goes right, it should go left instead. 
+
+
+
 We will cahnge biasedFormatScene substantially. We will have all possible exponents -7, -6, ..., 7, 8 written down left-right across the screen vertically in the middle. Below these 16 numbers we have 16 bit strings 0000, ..., 1111 written. These strings are slightly rotated so as we read, the next bits continue not just to the right, but also down. The angle is a parameter. For those 16 bit-strings, we implement "cyclical rotation". We have a function that does "one move" in clockwise or counterclockwise order. This function moves each bit string one to the left or to the right, while one string goes beyond one edge of the screen and shows up from the other edge. 
 
 in biasedFormatScene, the numbers -7 to 8 are initially written with a small delay. The angle of bits is 30 degrees. At the beginning, the bit string 0000 is below 0. We have heading "Standard representation". Then, we change to "Biased representation" and rotate 0000 left 7 times until it ends up below -7. The 0000 string is highlighted by having rounded rec behind it (we have custom rectangles for that). Make the cyclicyl shift function also support shift by more than 1 (we will use shift by 7). Currently theres a bug that the element that should go outside and the come from the other side actually goes to the location via straight line. 
 
 in biasedFormatScene, the numbers -7 to 8 are initially written ONE AFTER EACH OTHER, with a small delay. there is no heading at first. Then we add bit strings and only then write "standard representation". 
+
+in biasedFormatScene, make all numbers a bit larger. Also dont show the text starting with "IEEE". Also, implement the cyclical shift like this: Instead of 16 bit strings, write 32 of them, the next 16 = the first 16. The next 16 are to the right of the canvas and can't be seen. The animation simply shifts all 32 bit strings the same amount. At the beginning, 0000 is under "0", at the end it's under "-7". 
 
 -------------------------------------------------------
 

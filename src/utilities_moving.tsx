@@ -13,7 +13,7 @@
 // -----------------------------------------------------------------------------
 
 import {Layout, Node, View2D} from '@motion-canvas/2d';
-import {all, Vector2} from '@motion-canvas/core';
+import {all, Vector2, useLogger} from '@motion-canvas/core';
 
 // -----------------------------------------------------------------------------
 // Public options and auxiliary types
@@ -68,11 +68,20 @@ type PlaceOpts = {
 };
 
 // Normalize options with sensible defaults.
-const defaultOpts = (node: Node, opts?: PlaceOpts): Required<PlaceOpts> => ({
-  container: opts?.container ?? (node.parent() as Layout | View2D | null),
-  live: opts?.live ?? false,
-  viewForWorldEdges: opts?.viewForWorldEdges ?? node.view(),
-});
+const defaultOpts = (node: Node, opts?: PlaceOpts): Required<PlaceOpts> => {
+  const hasContainer = !!opts && Object.prototype.hasOwnProperty.call(opts, 'container');
+  const container = hasContainer ? (opts!.container ?? null) : (node.parent() as Layout | View2D | null);
+  
+  const logger = useLogger();
+  logger.info(`opts.container is: ${opts && ('container' in opts) ? String(opts.container) : 'not provided'}`);
+  logger.info(`resolved container: ${container === null ? 'null (world)' : container?.constructor.name}`);
+  
+  return {
+    container,
+    live: opts?.live ?? false,
+    viewForWorldEdges: opts?.viewForWorldEdges ?? node.view(),
+  };
+};
 
 // -----------------------------------------------------------------------------
 // Coordinate-space helpers
@@ -100,6 +109,12 @@ const edgesInRef = (node: Layout | Node, ref: Layout | View2D | null) => {
   let w = 0, h = 0;
   if ('width' in node && typeof node.width === 'function') w = node.width();
   if ('height' in node && typeof node.height === 'function') h = node.height();
+  
+  // Debug only when called from toEdge (check stack trace)
+  const isFromToEdge = new Error().stack?.includes('toEdge');
+  if (isFromToEdge) {
+    console.log('  edgesInRef - node width/height:', w, h);
+  }
 
   const tl = pointInRef(node, ref, {x: -w / 2, y: -h / 2});
   const br = pointInRef(node, ref, {x:  w / 2, y:  h / 2});
@@ -271,8 +286,9 @@ export function alignTo(
       switch (direction) {
         case 'left':  return new Vector2(t.left  + gap + halfW, frozenY);
         case 'right': return new Vector2(t.right - gap - halfW, frozenY);
-        case 'up':    return new Vector2(frozenX, t.top    + gap - halfH);
-        case 'down':  return new Vector2(frozenX, t.bottom - gap + halfH);
+        case 'up':    return new Vector2(frozenX, t.top    + gap + halfH);
+        case 'down':  return new Vector2(frozenX, t.bottom - gap - halfH);
+        default: throw new Error(`Invalid direction '${direction}' for alignTo. Must be 'left', 'right', 'up', or 'down'.`);
       }
     }, useWorld);
     return (function* () {})();
@@ -285,8 +301,9 @@ export function alignTo(
   switch (direction) {
     case 'left':  pos = new Vector2(t.left  + gap + n.width / 2, n.cy); break;
     case 'right': pos = new Vector2(t.right - gap - n.width / 2, n.cy); break;
-    case 'up':    pos = new Vector2(n.cx, t.top    + gap - n.height / 2); break;
-    case 'down':  pos = new Vector2(n.cx, t.bottom - gap + n.height / 2); break;
+    case 'up':    pos = new Vector2(n.cx, t.top    + gap + n.height / 2); break;
+    case 'down':  pos = new Vector2(n.cx, t.bottom - gap - n.height / 2); break;
+    default: throw new Error(`Invalid direction '${direction}' for alignTo. Must be 'left', 'right', 'up', or 'down'.`);
   }
   if (duration <= 0) { setPos(node, pos!, useWorld); return (function* () {})(); }
   return (function* () {
@@ -323,6 +340,7 @@ export function nextTo(
         case 'right': return new Vector2(t.right + gap + halfW, t.cy);
         case 'up':    return new Vector2(t.cx, t.top    - gap - halfH);
         case 'down':  return new Vector2(t.cx, t.bottom + gap + halfH);
+        default: throw new Error(`Invalid direction '${direction}' for nextTo. Must be 'left', 'right', 'up', or 'down'.`);
       }
     }, useWorld);
     return (function* () {})();
@@ -337,6 +355,7 @@ export function nextTo(
     case 'right': pos = new Vector2(t.right + gap + n.width / 2, t.cy); break;
     case 'up':    pos = new Vector2(t.cx, t.top    - gap - n.height / 2); break;
     case 'down':  pos = new Vector2(t.cx, t.bottom + gap + n.height / 2); break;
+    default: throw new Error(`Invalid direction '${direction}' for nextTo. Must be 'left', 'right', 'up', or 'down'.`);
   }
   if (duration <= 0) { setPos(node, pos!, useWorld); return (function* () {})(); }
   return (function* () {
@@ -398,20 +417,52 @@ export function toEdge(
   direction: Direction,
   gap = 0,
   duration = 0,
-  opts?: PlaceOpts & {gapMode?: GapMode},
+  opts?: PlaceOpts & {gapMode?: GapMode; position?: number},
 ) {
+  const logger = useLogger();
+  logger.info('*** toEdge called! ***', {direction, gap, duration});
+  
+  if (duration > 0) {
+    logger.warn('ANIMATED toEdge with duration:', duration);
+  } else {
+    logger.info('INSTANT toEdge positioning');
+  }
   const o = defaultOpts(node, opts);
   const useWorld = o.container === null;
   const ref = o.container ?? o.viewForWorldEdges;         // reference for frame edges
   const gapMode = (opts?.gapMode ?? 'local') as GapMode;
+  const position = opts?.position ?? 0.5; // default to center (50%)
+  
+  // Debug logging
+  logger.info('=== toEdge DEBUG START ===');
+  logger.info(`Direction: ${direction}, Gap: ${gap}, Duration: ${duration}, Position: ${position}`);
+  logger.info(`Node type: ${node.constructor.name}`);
+  logger.info(`Use world space: ${useWorld}`);
 
   // get ref frame in ref LOCAL space
   const frame = containerEdges(ref);
+  logger.info(`Frame edges: left=${frame.left}, right=${frame.right}, top=${frame.top}, bottom=${frame.bottom}`);
+  logger.info(`Ref type: ${ref.constructor.name}`);
+  if ('size' in ref && typeof ref.size === 'function') {
+    const size = ref.size();
+    if (typeof size === 'object' && 'x' in size && 'y' in size) {
+      logger.info(`Ref size: ${size.x} x ${size.y}`);
+    } else {
+      logger.info(`Ref size: ${size}`);
+    }
+  } else {
+    logger.info('Ref has no size() method');
+  }
 
   // compute the node size in the SAME ref space we're building the snap point in
   // - local mode: ref === container; we'll set node.position (container space)
   // - world mode: ref === view; we'll convert to world after computing the point
   const n = edgesInRef(node, ref);
+  logger.info(`Node edges: left=${n.left}, right=${n.right}, top=${n.top}, bottom=${n.bottom}, width=${n.width}, height=${n.height}`);
+  const nodePos = node.position();
+  const nodeAbsPos = node.absolutePosition();
+  logger.info(`Node position: (${nodePos.x}, ${nodePos.y})`);
+  logger.info(`Node absolute position: (${nodeAbsPos.x}, ${nodeAbsPos.y})`);
 
   // convert a visual gap in screen pixels to ref-local units if requested
   const scaleX = ref.absoluteScale().x || 1;
@@ -420,12 +471,35 @@ export function toEdge(
   const gapY = gapMode === 'screen' ? gap / scaleY : gap;
 
   const computeLocalSnap = (): Vector2 => {
+    let result: Vector2;
+    // Calculate position along the perpendicular axis based on the position parameter (0-1)
+    const frameHeight = frame.bottom - frame.top;
+    const frameWidth = frame.right - frame.left;
+    
     switch (direction) {
-      case 'left':  return new Vector2(frame.left  + gapX + n.width / 2, n.cy);
-      case 'right': return new Vector2(frame.right - gapX - n.width / 2, n.cy);
-      case 'up':    return new Vector2(n.cx, frame.top    + gapY + n.height / 2);
-      case 'down':  return new Vector2(n.cx, frame.bottom - gapY - n.height / 2);
+      case 'left':  
+        const leftY = frame.top + position * frameHeight;
+        result = new Vector2(frame.left + gapX + n.width / 2, leftY); 
+        break;
+      case 'right': 
+        const rightY = frame.top + position * frameHeight;
+        result = new Vector2(frame.right - gapX - n.width / 2, rightY); 
+        break;
+      case 'up':    
+        const upX = frame.left + position * frameWidth;
+        result = new Vector2(upX, frame.top + gapY + n.height / 2); 
+        break;
+      case 'down':  
+        const downX = frame.left + position * frameWidth;
+        result = new Vector2(downX, frame.bottom - gapY - n.height / 2); 
+        break;
+      default: throw new Error(`Invalid direction '${direction}' for toEdge. Must be 'left', 'right', 'up', or 'down'.`);
     }
+    logger.info(`Computed local snap position: (${result.x}, ${result.y})`);
+    logger.info(`  - frame.${direction}: ${direction === 'left' || direction === 'right' ? (direction === 'left' ? frame.left : frame.right) : (direction === 'up' ? frame.top : frame.bottom)}`);
+    logger.info(`  - gap (adjusted): ${direction === 'left' || direction === 'right' ? gapX : gapY}`);
+    logger.info(`  - node half size: ${direction === 'left' || direction === 'right' ? n.width / 2 : n.height / 2}`);
+    return result;
   };
 
   const computeWorldSnap = (): Vector2 => {
@@ -449,8 +523,15 @@ export function toEdge(
 
   // --- one-off / animated ---
   const target = useWorld ? computeWorldSnap() : computeLocalSnap();
+  logger.info(`Final target position: (${target.x}, ${target.y})`);
+  logger.info(`Setting position in ${useWorld ? 'world' : 'local'} space`);
   if (duration <= 0) {
     useWorld ? node.absolutePosition(target) : node.position(target);
+    const finalPos = node.position();
+    const finalAbsPos = node.absolutePosition();
+    logger.info(`Node position after snap: (${finalPos.x}, ${finalPos.y})`);
+    logger.info(`Node absolute position after snap: (${finalAbsPos.x}, ${finalAbsPos.y})`);
+    logger.info('=== toEdge DEBUG END ===');
     return (function* () {})();
   }
   return (function* () {

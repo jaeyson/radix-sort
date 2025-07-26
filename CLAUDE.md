@@ -68,3 +68,9 @@
     ```
   - This approach reduces code duplication and makes the intention clearer
   - Use consistent timing constants like `TIMING.MEDIUM` and `TIMING.SLOW` instead of hardcoded values
+
+## Positioning Techniques
+- nextTo always centers the element in the other coordinate. 
+
+## Bugs and Limitations
+- `alignTo` does not have option center, this is bug:  `alignTo(mantissaLabel(), mantissaHi(), 'center', 0, 0);`

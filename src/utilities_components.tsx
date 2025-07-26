@@ -41,8 +41,16 @@ export const BoundingRect = ({
     stroke={stroke}
     lineWidth={lineWidth}
     fill={fill}
-    width={() => contentRef().width() + paddingWidth}
-    height={() => contentRef().height() + paddingHeight}
+    width={() => {
+      const wLocal = contentRef().width();
+      const sx = Math.abs(contentRef().absoluteScale().x);
+      return wLocal * sx + paddingWidth;
+    }}
+    height={() => {
+      const hLocal = contentRef().height();
+      const sy = Math.abs(contentRef().absoluteScale().y);
+      return hLocal * sy + paddingHeight;
+    }}
     {...props}
   >
     {children}

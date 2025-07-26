@@ -11,7 +11,7 @@ cd motion-canvas
 npm install
 
 # Fix TypeScript configuration for core package
-sed -i '' 's/"target": "es2020",/"target": "es2020",\n    "lib": ["es2020", "dom", "es2022.intl"],/' packages/core/tsconfig.json
+sed -i 's/"target": "es2020",/"target": "es2020",\n    "lib": ["es2020", "dom", "es2022.intl"],/' packages/core/tsconfig.json
 
 # Build all packages
 npx lerna run build

@@ -48,7 +48,6 @@ export const solarizedPalette = [
   '#3ecea0', // We've run out of solarized :(
 ];
 
-export const fontSize = 50;
 export const FONT_FAMILY = 'Computer Modern Serif, Noto Color Emoji, sans-serif';
 // sans-serif so that it's visible CMU hasn't loaded
 // (if this has happened to you, just force a HMR update by touching a file)
@@ -64,6 +63,16 @@ export const TIMING = {
   DELAY_MEDIUM: 0.2,
   DELAY_SLOW: 0.5,
 } as const;
+
+// Typography constants
+export const FONT_SIZES = {
+  LARGE: 72,
+  MEDIUM: 50,
+  SMALL: 40,
+  EXTRA_SMALL: 32,
+  TINY: 28,
+} as const;
+export const fontSize = FONT_SIZES.MEDIUM;
 
 export interface IconProps extends LayoutProps {
   path: string;
