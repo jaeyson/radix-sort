@@ -1,5 +1,9 @@
 # The hidden beauty of radix sort
 
+First run `./get_local_motion_canvas.sh` to install Motion Canvas from source.
+This is needed because audio support is not yet in the npm package.
+
+
 Run `npm install` to install dependencies and then `npm run start` to start the preview server.
 It'll be available on http://localhost:9000/.
 

@@ -1,4 +1,8 @@
 #!/bin/bash
+# Set up Motion Canvas by cloning the repo locally.
+# This is needed because audio support is not yet in the npm package.
+
+set -ex # exit on error, print commands
 
 # Clone motion-canvas repository
 if [ ! -d "motion-canvas" ]; then
@@ -11,7 +15,10 @@ cd motion-canvas
 npm install
 
 # Fix TypeScript configuration for core package
-sed -i '' 's/"target": "es2020",/"target": "es2020",\n    "lib": ["es2020", "dom", "es2022.intl"],/' packages/core/tsconfig.json
+# Set sed in-place flag based on OS
+SED_INPLACE=(-i)
+[[ "$OSTYPE" == "darwin"* ]] && SED_INPLACE=(-i '')
+sed "${SED_INPLACE[@]}" 's/"target": "es2020",/"target": "es2020",\n    "lib": ["es2020", "dom", "es2022.intl"],/' packages/core/tsconfig.json
 
 # Build all packages
 npx lerna run build
