@@ -9,12 +9,12 @@ import {
 import { Solarized } from './utilities';
 import { MyTxt } from './utilities_text';
 
-// IEEE 754 field size constants
+// IEEE 754 8-bit float field size constants
 export const IEEE754_FIELDS = {
   SIGN: 1,
-  EXPONENT: 8,
-  MANTISSA: 23,
-  TOTAL: 32,
+  EXPONENT: 4,
+  MANTISSA: 3,
+  TOTAL: 8,
 } as const;
 
 // Global IEEE 754 color scheme
@@ -27,8 +27,8 @@ export const IEEE754_COLORS = {
 export interface Bit32BlockConfig {
   // Data
   signBit?: string;
-  exponentBits?: string; // 8 bits
-  mantissaBits?: string; // 23 bits
+  exponentBits?: string; // 4 bits
+  mantissaBits?: string; // 3 bits
   
   // Visual styling
   boxSize?: number;
@@ -80,10 +80,10 @@ export class Bit32Block {
     // Set defaults
     this.config = {
       signBit: config.signBit ?? '0',
-      exponentBits: config.exponentBits ?? '01111111', // 8 bits
-      mantissaBits: config.mantissaBits ?? '00000000000000000000000', // 23 bits
-      boxSize: config.boxSize ?? 35,
-      fontSize: config.fontSize ?? 24,
+      exponentBits: config.exponentBits ?? '0111', // 4 bits
+      mantissaBits: config.mantissaBits ?? '000', // 3 bits
+      boxSize: config.boxSize ?? 70,
+      fontSize: config.fontSize ?? 48,
       radius: config.radius ?? 5,
       lineWidth: config.lineWidth ?? 2,
       position: config.position ?? new Vector2(0, 0),
@@ -239,27 +239,56 @@ export class Bit32Block {
   }
   
   setFromFloat(value: number): void {
-    // Convert float to IEEE 754 binary representation (big-endian)
-    const buffer = new ArrayBuffer(4);
-    const view = new DataView(buffer);
-    view.setFloat32(0, value, false); // false = big-endian
-    const bits = view.getUint32(0, false); // false = big-endian
+    // Convert to 8-bit float representation manually since there's no native 8-bit float
+    // This is a simplified conversion for demonstration purposes
+    const sign = value < 0 ? 1 : 0;
+    const absValue = Math.abs(value);
     
-    const signBit = (bits >>> 31).toString();
-    const exponentBits = ((bits >>> 23) & 0xFF).toString(2).padStart(IEEE754_FIELDS.EXPONENT, '0');
-    const mantissaBits = (bits & 0x7FFFFF).toString(2).padStart(IEEE754_FIELDS.MANTISSA, '0');
+    if (absValue === 0) {
+      this.setBits('0', '0000', '000');
+      return;
+    }
+    
+    // Simple encoding for 8-bit float (bias = 7 for 4-bit exponent)
+    const bias = 7;
+    let exponent = Math.floor(Math.log2(absValue));
+    let mantissa = absValue / Math.pow(2, exponent) - 1; // Remove implicit 1
+    
+    // Clamp exponent to 4-bit range
+    exponent = Math.max(-7, Math.min(8, exponent));
+    const biasedExponent = exponent + bias;
+    
+    // Convert mantissa to 3-bit representation
+    const mantissaBits = Math.floor(mantissa * 8).toString(2).padStart(3, '0').substring(0, 3);
+    
+    this.setBits(
+      sign.toString(),
+      biasedExponent.toString(2).padStart(4, '0'),
+      mantissaBits
+    );
+  }
+  
+  setFrom8BitBinary(bits8: string): void {
+    // Set from 8-bit binary string directly
+    if (bits8.length !== 8) {
+      throw new Error(`8-bit binary string must be exactly 8 bits, got ${bits8.length}`);
+    }
+    
+    const signBit = bits8.substring(0, 1);
+    const exponentBits = bits8.substring(1, 5);
+    const mantissaBits = bits8.substring(5, 8);
     
     this.setBits(signBit, exponentBits, mantissaBits);
   }
   
   setFromInteger(value: number): void {
-    // Convert integer to binary (32-bit)
-    const bits = value >>> 0; // Ensure unsigned 32-bit
-    const binaryString = bits.toString(2).padStart(32, '0');
+    // Convert integer to binary (8-bit)
+    const bits = value & 0xFF; // Ensure unsigned 8-bit
+    const binaryString = bits.toString(2).padStart(8, '0');
     
     const signBit = binaryString.substring(0, 1);
-    const exponentBits = binaryString.substring(1, 9);
-    const mantissaBits = binaryString.substring(9, 32);
+    const exponentBits = binaryString.substring(1, 5);
+    const mantissaBits = binaryString.substring(5, 8);
     
     this.setBits(signBit, exponentBits, mantissaBits);
   }

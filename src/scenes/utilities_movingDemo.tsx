@@ -13,7 +13,7 @@ export default makeScene2D(function* (view) {
   // A local container so we can use LOCAL positioning (container space).
   const layer = createRef<Layout>();
   view.add(
-    <Layout ref={layer} width={900} height={560} stroke={Solarized.base01} lineWidth={2} radius={12} />
+    <Layout ref={layer} width={900} height={560} />
   );
 
   // Main block (the one everything else will "snap" to)

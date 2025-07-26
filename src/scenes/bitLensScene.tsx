@@ -12,6 +12,7 @@ import {
 
 import { Solarized } from '../utilities';
 import { MyTxt } from '../utilities_text';
+import { IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 
 // Scene constants
 const LENS_RADIUS = 300;
@@ -21,33 +22,58 @@ const BIT_COUNT = 20; // about 20 bit strings as requested
 const ARRIVAL_DURATION = 0.8; // time for bit strings to arrive at their positions
 const ARRIVAL_PHASE_DURATION = 5; // time for all strings to arrive
 const LENS_PHASE_DURATION = 25; // remaining time for lens movement
-const PHASE_DURATION = 12.5; // each lens phase (blue/red) lasts 12.5 seconds
+const PHASE_DURATION = 12.5; // each lens phase (blue=integers/red=floats) lasts 12.5 seconds
 
-// Float encoding function: 0.B2B3B4B5 * 2^-(B0B1)
+// 8-bit minifloat encoding: S.EEEE.MMM (1 sign + 4 exponent + 3 mantissa)
+// Simplified version without NaNs and infinities
 function encodeAsFloat(bits: string): string {
-  const B0 = parseInt(bits[0]);
-  const B1 = parseInt(bits[1]);
-  const B2 = parseInt(bits[2]);
-  const B3 = parseInt(bits[3]);
-  const B4 = parseInt(bits[4]);
-  const B5 = parseInt(bits[5]);
+  if (bits.length !== 8) {
+    return "0.000";
+  }
   
-  // Exponent: -(B0B1) in binary = -(B0*2 + B1)
-  const exponent = -(B0 * 2 + B1);
+  const sign = parseInt(bits[0]);
+  const exponentBits = bits.substring(1, 5);
+  const mantissaBits = bits.substring(5, 8);
   
-  // Mantissa: 0.B2B3B4B5 in binary
-  const mantissa = (B2 * 0.5) + (B3 * 0.25) + (B4 * 0.125) + (B5 * 0.0625);
+  // Parse exponent (4 bits, bias = 7)
+  const exponentValue = parseInt(exponentBits, 2);
+  const bias = 7;
+  const actualExponent = exponentValue - bias; // Range: -7 to +8
   
-  // Final value: mantissa * 2^exponent
-  const floatValue = mantissa * Math.pow(2, exponent);
+  // Parse mantissa (3 bits)
+  const mantissaValue = parseInt(mantissaBits, 2) / 8.0; // 3 bits = 2^3 = 8
+  
+  let floatValue: number;
+  
+  if (exponentValue === 0) {
+    // Treat as subnormal: no implicit 1, exponent = -6 (bias-1)
+    if (parseInt(mantissaBits, 2) === 0) {
+      return sign === 1 ? "-0.000" : "0.000";
+    }
+    floatValue = (sign === 1 ? -1 : 1) * mantissaValue * Math.pow(2, -6);
+  } else {
+    // Normal numbers: (-1)^sign * (1 + mantissa) * 2^(exponent - bias)
+    const mantissa = 1.0 + mantissaValue; // Add implicit 1
+    floatValue = (sign === 1 ? -1 : 1) * mantissa * Math.pow(2, actualExponent);
+  }
   
   // Format to reasonable decimal places
-  return floatValue.toFixed(4);
+  if (Math.abs(floatValue) < 0.0001) {
+    return floatValue.toExponential(2);
+  } else if (Math.abs(floatValue) >= 1000) {
+    return floatValue.toExponential(1);
+  } else {
+    return floatValue.toFixed(3);
+  }
 }
 
 export default makeScene2D(function* (view) {
   // Background
   view.fill(Solarized.background);
+  
+  // This scene demonstrates how the same 8-bit patterns can be interpreted as:
+  // - Blue lens: signed integers (-128 to 127) 
+  // - Red lens: 8-bit minifloats (1 sign + 4 exponent + 3 mantissa, no NaN/infinity)
 
   const rand = useRandom();
 
@@ -166,7 +192,7 @@ export default makeScene2D(function* (view) {
   // ---- Bit strings & corresponding integers ------------------------------
   const bitAnims: ThreadGenerator[] = [];
   const occupiedPositions: Vector2[] = [];
-  const MIN_X_DISTANCE = 150; // Minimum x distance between bit strings on same line
+  const MIN_X_DISTANCE = 250; // Minimum x distance between bit strings on same line (increased for better separation)
   
   // Define 12 horizontal lines
   const NUM_LINES = 12;
@@ -201,7 +227,7 @@ export default makeScene2D(function* (view) {
     
     while (candidates.length < 3 && attempts < MAX_ATTEMPTS) {
       attempts++;
-      const x = rand.nextInt(-800, 800);
+      const x = rand.nextInt(-900, 900);
       const yIndex = rand.nextInt(0, NUM_LINES);
       const y = Y_LINES[yIndex];
       const candidate = new Vector2(x, y);
@@ -228,7 +254,7 @@ export default makeScene2D(function* (view) {
     
     // If we couldn't find any valid candidates, fall back to a random position
     if (candidates.length === 0) {
-      const x = rand.nextInt(-800, 800);
+      const x = rand.nextInt(-900, 900);
       const yIndex = rand.nextInt(0, NUM_LINES);
       const y = Y_LINES[yIndex];
       const fallback = new Vector2(x, y);
@@ -254,8 +280,22 @@ export default makeScene2D(function* (view) {
   for (let i = 0; i < BIT_COUNT; i++) {
     const spawnDelay = i * SPAWN_INTERVAL;
 
-    const value = rand.nextInt(0, 64);
-    const bits = value.toString(2).padStart(6, '0');
+    let signedValue: number;
+    let unsignedValue: number;
+    let bits: string;
+
+    // Ensure the first bit string is all-zeros (represents 0)
+    if (i === 0) {
+      signedValue = 0;
+      unsignedValue = 0;
+      bits = '00000000';
+    } else {
+      // Generate signed 8-bit value (-128 to 127)
+      signedValue = rand.nextInt(-128, 128);
+      // Convert to unsigned for binary representation (add 256 if negative)
+      unsignedValue = signedValue < 0 ? signedValue + 256 : signedValue;
+      bits = unsignedValue.toString(2).padStart(8, '0');
+    }
 
     // Find uniform position
     const targetPos = findUniformPosition();
@@ -271,10 +311,10 @@ export default makeScene2D(function* (view) {
       <MyTxt ref={bitRef} text={bits} fontSize={60} position={[startX, startY]} opacity={0} />,
     );
 
-    // Add integer representation
+    // Add integer representation (signed)
     intsContainer().add(
       <MyTxt
-        text={`${value}`}
+        text={`${signedValue}`}
         fontSize={60}
         position={() => bitRef().position()}
         opacity={() => bitRef().opacity()}

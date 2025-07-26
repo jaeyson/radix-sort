@@ -5,6 +5,9 @@ import {
   linear,
   waitFor,
   easeInOutCubic,
+  Vector2,
+  tween,
+  sequence,
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
@@ -15,350 +18,301 @@ export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
 
   // ─────────────────────────────────────────────────────────
-  // 1.  Constants & helpers
+  // Constants & Configuration
   // ─────────────────────────────────────────────────────────
-  const SQUARE_SIZE = 600;
-  const COLUMN_WIDTH = SQUARE_SIZE / 2;
-  const ROW_HEIGHT = 60;
-  const FONT_SIZE = 42;
   
-  const TOTAL_HEIGHT = 256 * ROW_HEIGHT;   // 256 rows: 128 … –127
+  // Layout parameters
+  const SCREEN_WIDTH = view.size().x;
+  const SCREEN_HEIGHT = view.size().y;
+  const EXPONENT_Y = 0; // Vertical center for exponent values
+  const BIT_STRING_Y = 150; // Below exponents
+  const SPACING_X = SCREEN_WIDTH / 17; // 16 positions plus margins
+  const START_X = -SCREEN_WIDTH / 2 + SPACING_X; // Starting X position
   
-  // helper: centre‑of‑row‑in‑container (y ↑ is negative)
-  const rowCentre = (index: number) =>
-    -TOTAL_HEIGHT / 2 + (index + 0.5) * ROW_HEIGHT;
+  // Visual parameters
+  const FONT_SIZE_EXPONENT = 36;
+  const FONT_SIZE_BITS = 32;
+  const BIT_STRING_ROTATION_ANGLE = 30; // Degrees - configurable parameter for bit string rotation
   
-  // index of the number we want centred at the very start (the value 0)
-  const ZERO_INDEX = 128;
+  // Color scheme
+  const EXPONENT_COLOR = Solarized.blue;
+  const BIT_STRING_COLOR = Solarized.cyan;
+  const HIGHLIGHT_COLOR = Solarized.yellow;
   
-  // *** FIX ***  initial offset so "0" is centred, not –126
-  const INITIAL_Y = -rowCentre(ZERO_INDEX);   // –30 with the current sizes
-
-  // Main square container
-  const mainSquare = createRef<Rect>();
-  const maskGroup = createRef<Node>();
-  const columnsContainer = createRef<Layout>();
-  const leftColumn = createRef<Layout>();
-  const rightColumn = createRef<Layout>();
-
-  view.add(
-    <Node ref={maskGroup} cache>
-      {/* Background square */}
-      <Rect
-        ref={mainSquare}
-        size={SQUARE_SIZE}
-        radius={20}
-        stroke={Solarized.blue}
-        lineWidth={4}
-        fill={Solarized.base3}
-      />
-      
-      {/* Columns container */}
-      <Layout
-        ref={columnsContainer}
-        layout
-        direction={'row'}
-        width={SQUARE_SIZE}
-        height={TOTAL_HEIGHT}
-        y={INITIAL_Y}
-      >
-        {/* Left column - 8-bit strings */}
-        <Layout
-          ref={leftColumn}
-          layout
-          direction={'column'}
-          width={COLUMN_WIDTH}
-          height={TOTAL_HEIGHT}
-          alignItems={'center'}
-          gap={0}
-        />
-        
-        {/* Right column - numbers */}
-        <Layout
-          ref={rightColumn}
-          layout
-          direction={'column'}
-          width={COLUMN_WIDTH}
-          height={TOTAL_HEIGHT}
-          alignItems={'center'}
-          gap={0}
-        />
-      </Layout>
-      
-      {/* Mask to clip content to square bounds */}
-      <Rect
-        size={SQUARE_SIZE}
-        radius={20}
-        fill={'#ffffff'}
-        compositeOperation={'destination-in'}
-      />
-    </Node>
+  // Animation parameters
+  const ROTATION_DURATION = 1.0; // Duration for one cyclical move
+  const PAUSE_DURATION = 0.5; // Pause between moves
+  const INITIAL_DELAY = 0.1; // Delay between individual number appearances
+  
+  // Highlight parameters
+  const HIGHLIGHT_RADIUS = 8;
+  const HIGHLIGHT_PADDING = 12;
+  
+  // ─────────────────────────────────────────────────────────
+  // Data Setup
+  // ─────────────────────────────────────────────────────────
+  
+  // 16 exponent values: -7, -6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 8
+  const exponentValues = Array.from({ length: 16 }, (_, i) => i - 7);
+  
+  // 16 bit strings: initially positioned so 0000 is below 0
+  // Standard representation: 0000 below 0, 0001 below 1, etc.
+  const bitStrings = Array.from({ length: 16 }, (_, i) => 
+    i.toString(2).padStart(4, '0') // 0000, 0001, 0010, ... 1111 in sequence
   );
-
-  // References for text elements
-  const bitStringRefs: ReturnType<typeof createRef<MyTxt>>[] = [];
-  const numberRefs: ReturnType<typeof createRef<MyTxt>>[] = [];
-
-  // Generate content - numbers from 128 to -127
-  // Let's verify: index 0 = 128, index 1 = 127, ..., index 128 = 0, ..., index 255 = -127
-  for (let i = 128; i >= -127; i--) {
-    const currentIndex = 128 - i; // So when i=0, currentIndex=128
-    
-    const bitRef = createRef<MyTxt>();
-    const numRef = createRef<MyTxt>();
-    
-    bitStringRefs.push(bitRef);
-    numberRefs.push(numRef);
-    
-    // Left column - bit strings (initially empty)
-    leftColumn().add(
-      <MyTxt
-        ref={bitRef}
-        text={''}
-        fontSize={FONT_SIZE}
-        fill={Solarized.text}
-        height={ROW_HEIGHT}
-        opacity={0}
-      />
-    );
-    
-    // Right column - numbers (initially hidden)
-    rightColumn().add(
-      <MyTxt
-        ref={numRef}
-        text={i.toString()}
-        fontSize={FONT_SIZE}
-        fill={Solarized.text}
-        height={ROW_HEIGHT}
-        opacity={0}
-      />
-    );
-  }
-
-  // Format label above the square
-  const formatLabel = createRef<MyTxt>();
-  view.add(
+  
+  // Rearrange so 0000 is at position 7 (below exponent value 0)
+  // We need to rotate the array so that 0000 (index 0) moves to position 7
+  const rotatedBitStrings = [...bitStrings.slice(7), ...bitStrings.slice(0, 7)];
+  
+  // Find index of "0000" for highlighting in the rotated array
+  const zeroStringIndex = rotatedBitStrings.findIndex(str => str === '0000');
+  
+  // ─────────────────────────────────────────────────────────
+  // Create Visual Elements
+  // ─────────────────────────────────────────────────────────
+  
+  // Container for all elements
+  const mainContainer = createRef<Node>();
+  view.add(<Node ref={mainContainer} />);
+  
+  // Add title and description
+  const titleRef = createRef<MyTxt>();
+  const subtitleRef = createRef<MyTxt>();
+  const representationTypeRef = createRef<MyTxt>();
+  
+  mainContainer().add(
     <MyTxt
-      ref={formatLabel}
-      text={''}
+      ref={titleRef}
+      text="IEEE 754 Exponent Bias Representation"
       fontSize={48}
-      fill={Solarized.blue}
-      y={-SQUARE_SIZE / 2 - 60}
+      fill={Solarized.text}
+      x={0}
+      y={-300}
       opacity={0}
     />
   );
-
-  // Dots and boundary indicators
-  const dotsTop = createRef<MyTxt>();
-  const dotsBottom = createRef<MyTxt>();
-  const number127 = createRef<MyTxt>();
-  const numberMinus126 = createRef<MyTxt>();
-
-  view.add(
-    <>
-      <MyTxt
-        ref={dotsTop}
-        text={'⋮'}
-        fontSize={FONT_SIZE}
-        fill={Solarized.text}
-        x={COLUMN_WIDTH / 2}
-        y={-SQUARE_SIZE / 2 - 40}
-        opacity={0}
-      />
-      <MyTxt
-        ref={number127}
-        text={'128'}
-        fontSize={FONT_SIZE}
-        fill={Solarized.text}
-        x={COLUMN_WIDTH / 2}
-        y={-SQUARE_SIZE / 2 - 80}
-        opacity={0}
-      />
-      <MyTxt
-        ref={dotsBottom}
-        text={'⋮'}
-        fontSize={FONT_SIZE}
-        fill={Solarized.text}
-        x={COLUMN_WIDTH / 2}
-        y={SQUARE_SIZE / 2 + 40}
-        opacity={0}
-      />
-      <MyTxt
-        ref={numberMinus126}
-        text={'-127'}
-        fontSize={FONT_SIZE}
-        fill={Solarized.text}
-        x={COLUMN_WIDTH / 2}
-        y={SQUARE_SIZE / 2 + 80}
-        opacity={0}
-      />
-    </>
+  
+  mainContainer().add(
+    <MyTxt
+      ref={subtitleRef}
+      text="4-bit Exponent Values: Biased (-7 to +8) ↔ Binary (0000 to 1111)"
+      fontSize={28}
+      fill={Solarized.base01}
+      x={0}
+      y={-250}
+      opacity={0}
+    />
   );
-
-  // Helper function for two's complement
-  function toTwosComplement(num: number): string {
-    if (num >= 0) return num.toString(2).padStart(8, '0');
-    const positive = Math.abs(num);
-    const binary = positive.toString(2).padStart(8, '0');
-    let inverted = '';
-    for (let bit of binary) {
-      inverted += bit === '0' ? '1' : '0';
+  
+  mainContainer().add(
+    <MyTxt
+      ref={representationTypeRef}
+      text="Standard representation"
+      fontSize={36}
+      fill={Solarized.green}
+      x={0}
+      y={-180}
+      opacity={0}
+    />
+  );
+  
+  // Create exponent number displays
+  const exponentRefs: Array<() => MyTxt> = [];
+  exponentValues.forEach((value, index) => {
+    const ref = createRef<MyTxt>();
+    exponentRefs.push(ref);
+    
+    mainContainer().add(
+      <MyTxt
+        ref={ref}
+        text={value.toString()}
+        fontSize={FONT_SIZE_EXPONENT}
+        fill={EXPONENT_COLOR}
+        x={START_X + index * SPACING_X}
+        y={EXPONENT_Y}
+      />
+    );
+  });
+  
+  // Create bit string displays with rotation
+  const bitStringRefs: Array<() => MyTxt> = [];
+  rotatedBitStrings.forEach((bitString, index) => {
+    const ref = createRef<MyTxt>();
+    bitStringRefs.push(ref);
+    
+    mainContainer().add(
+      <MyTxt
+        ref={ref}
+        text={bitString}
+        fontSize={FONT_SIZE_BITS}
+        fill={BIT_STRING_COLOR}
+        x={START_X + index * SPACING_X}
+        y={BIT_STRING_Y}
+        rotation={BIT_STRING_ROTATION_ANGLE}
+        opacity={0}
+      />
+    );
+  });
+  
+  // Create highlight rectangle for 0000 string
+  const highlightRect = createRef<Rect>();
+  mainContainer().add(
+    <Rect
+      ref={highlightRect}
+      width={() => bitStringRefs[zeroStringIndex]().width() + HIGHLIGHT_PADDING}
+      height={() => bitStringRefs[zeroStringIndex]().height() + HIGHLIGHT_PADDING}
+      radius={HIGHLIGHT_RADIUS}
+      fill={HIGHLIGHT_COLOR}
+      position={() => bitStringRefs[zeroStringIndex]().position()}
+      rotation={BIT_STRING_ROTATION_ANGLE}
+      opacity={0}
+    />
+  );
+  
+  // ─────────────────────────────────────────────────────────
+  // Cyclical Rotation Functions
+  // ─────────────────────────────────────────────────────────
+  
+  /**
+   * Performs cyclical rotation by specified number of positions
+   * @param clockwise - true for clockwise, false for counterclockwise
+   * @param positions - number of positions to shift (default 1)
+   * @param duration - animation duration
+   */
+  function* cyclicalRotate(clockwise: boolean = true, positions: number = 1, duration: number = ROTATION_DURATION) {
+    const direction = clockwise ? 1 : -1;
+    
+    // Calculate off-screen positions with extra distance for wrapping elements
+    const leftOffScreen = START_X - SPACING_X * 2;
+    const rightOffScreen = START_X + (16 + 1) * SPACING_X;
+    
+    if (clockwise) {
+      // Move all bit strings to the left by 'positions' steps
+      
+      // Get the elements that will wrap around (rightmost 'positions' elements)
+      const wrappingElements = bitStringRefs.slice(-positions);
+      const remainingElements = bitStringRefs.slice(0, -positions);
+      
+      // First, move wrapping elements off-screen to the left (spread them out)
+      yield* all(
+        ...wrappingElements.map((ref, index) => 
+          ref().x(leftOffScreen - index * SPACING_X, 0) // Spread them out off-screen
+        )
+      );
+      
+      // Animate all elements moving to their new positions
+      yield* all(
+        // Remaining elements move left by 'positions' slots
+        ...remainingElements.map((ref, index) => 
+          ref().x(START_X + index * SPACING_X, duration, easeInOutCubic)
+        ),
+        // Wrapping elements move from left off-screen to the end
+        ...wrappingElements.map((ref, index) => 
+          ref().x(START_X + (remainingElements.length + index) * SPACING_X, duration, easeInOutCubic)
+        )
+      );
+      
+      // Update the refs array to reflect new positions
+      for (let i = 0; i < positions; i++) {
+        const temp = bitStringRefs.pop()!;
+        bitStringRefs.unshift(temp);
+      }
+      
+    } else {
+      // Move all bit strings to the right by 'positions' steps
+      
+      // Get the elements that will wrap around (leftmost 'positions' elements)
+      const wrappingElements = bitStringRefs.slice(0, positions);
+      const remainingElements = bitStringRefs.slice(positions);
+      
+      // First, move wrapping elements off-screen to the right (spread them out)
+      yield* all(
+        ...wrappingElements.map((ref, index) => 
+          ref().x(rightOffScreen + index * SPACING_X, 0) // Spread them out off-screen
+        )
+      );
+      
+      // Animate all elements moving to their new positions
+      yield* all(
+        // Remaining elements move right by 'positions' slots
+        ...remainingElements.map((ref, index) => 
+          ref().x(START_X + (index + positions) * SPACING_X, duration, easeInOutCubic)
+        ),
+        // Wrapping elements move from right off-screen to the beginning
+        ...wrappingElements.map((ref, index) => 
+          ref().x(START_X + index * SPACING_X, duration, easeInOutCubic)
+        )
+      );
+      
+      // Update the refs array to reflect new positions
+      for (let i = 0; i < positions; i++) {
+        const temp = bitStringRefs.shift()!;
+        bitStringRefs.push(temp);
+      }
     }
-    let carry = 1;
-    let result = '';
-    for (let i = 7; i >= 0; i--) {
-      const bit = parseInt(inverted[i]);
-      const sum = bit + carry;
-      result = (sum % 2) + result;
-      carry = Math.floor(sum / 2);
-    }
-    return result;
-  }
-
-  // Animation sequence
-  yield* waitFor(0.5);
-  
-  // Phase 1: Show all numbers with 0 centered
-  yield* all(
-    ...numberRefs.map(ref => ref().opacity(1, 0.8))
-  );
-  
-  yield* waitFor(0.5);
-  
-  // Phase 2: Show dots and -127 below
-  yield* all(
-    dotsBottom().opacity(1, 0.5),
-    numberMinus126().opacity(1, 0.5),
-  );
-  
-  yield* waitFor(1);
-  
-  // Phase 3: Show dots and 128 above
-  yield* all(
-    dotsTop().opacity(1, 0.5),
-    number127().opacity(1, 0.5),
-  );
-  
-  yield* waitFor(1);
-  
-  // Phase 4: Hide boundary indicators
-  yield* all(
-    dotsTop().opacity(0, 0.5),
-    dotsBottom().opacity(0, 0.5),
-    number127().opacity(0, 0.5),
-    numberMinus126().opacity(0, 0.5),
-  );
-  
-  yield* waitFor(0.5);
-  
-  // Phase 5: Show "Standard format" label
-  formatLabel().text('Standard format');
-  yield* formatLabel().opacity(1, 0.8);
-  
-  yield* waitFor(1);
-  
-  // Phase 6: Show all positive bit strings at once (0 to 128)
-  for (let i = 0; i <= 128; i++) {
-    const index = 128 - i;
-    bitStringRefs[index]().text(i.toString(2).padStart(8, '0'));
   }
   
-  yield* all(
-    ...bitStringRefs.slice(0, 129).map(ref => ref().opacity(1, 0.8))
-  );
+  // ─────────────────────────────────────────────────────────
+  // Animation Sequence
+  // ─────────────────────────────────────────────────────────
   
-  yield* waitFor(1);
-  
-  // Phase 7: Rotate until 128 is in the middle
-  // Phase 7 – scroll until 128 (row 0) is centred
-  const position128 = -rowCentre(0);
-  yield* columnsContainer().position.y(position128, 2, easeInOutCubic);
-  
-  yield* waitFor(1);
-  
-  // Phase 8: Cyclicity - show negative numbers appearing above current view
-  // First make them visible but they'll appear above 128 since they're higher in the column
-  yield* all(
-    ...numberRefs.slice(129).map(ref => ref().opacity(1, 0.8))
-  );
-  
-  yield* waitFor(1);
-  
-  // Phase 9: Add bit strings to ALL numbers (-127 to 128) in standard format  
-  for (let i = -127; i < 0; i++) {
-    const index = 128 - i;
-    bitStringRefs[index]().text(toTwosComplement(i));
-  }
-  
-  yield* all(
-    ...bitStringRefs.slice(129).map(ref => ref().opacity(1, 0.8))
-  );
-  
-  yield* waitFor(1);
-  
-  // Phase 10: Continue scrolling upward through the cycle: 128 → -127 → -126 → ... → 0
-  // Scroll to -127 (row 255), then continue up to 0
-  const positionMinus127 = -rowCentre(255);
-  yield* columnsContainer().position.y(positionMinus127, 2, easeInOutCubic);
-  
+  // Initial display - fade in title first
+  yield* titleRef().opacity(1, 1.0);
   yield* waitFor(0.5);
+  yield* subtitleRef().opacity(1, 1.0);
+  yield* waitFor(1.0);
   
-  // Continue scrolling up to 0 (completing the cycle)
-  yield* columnsContainer().position.y(INITIAL_Y, 2, easeInOutCubic);
+  // Fade in exponent numbers with small delays, one after each other
+  yield* sequence(
+    INITIAL_DELAY,
+    ...exponentRefs.map(ref => ref().opacity(1, 0.3))
+  );
   
-  yield* waitFor(1.5);
+  yield* waitFor(1.0);
   
-  // Phase 11: Change to "Biased format" and erase bit strings
-  yield* formatLabel().text('Biased format', 0.8);
-  
-  yield* all(
-    ...bitStringRefs.map(ref => ref().opacity(0, 0.5))
+  // Fade in bit strings with small delays
+  yield* sequence(
+    INITIAL_DELAY,
+    ...bitStringRefs.map(ref => ref().opacity(1, 0.3))
   );
   
   yield* waitFor(0.5);
   
-  // Phase 12: Shift so -127 is at very bottom
-  // Phase 12 – scroll until –127 (row 255) sits on the bottom edge
-  const minus127Bottom =
-    (SQUARE_SIZE / 2 - ROW_HEIGHT / 2)   // pixel‑y of the square's lower boundary
-    - rowCentre(255);
-  yield* columnsContainer().position.y(minus127Bottom, 2, easeInOutCubic);
+  // Now show "Standard representation" heading
+  yield* representationTypeRef().opacity(1, 1.0);
   
-  yield* waitFor(0.5);
-  
-  // Phase 13: Show biased format bit strings progressively
-  // Start with -127 = "00000000"
-  const minus127Index = 255;
-  bitStringRefs[minus127Index]().text('00000000');
-  yield* bitStringRefs[minus127Index]().opacity(1, 0.3);
-  
-  yield* waitFor(0.5);
-  
-  // Then -126 = "00000001"
-  const minus126Index = 254;
-  bitStringRefs[minus126Index]().text('00000001');
-  yield* bitStringRefs[minus126Index]().opacity(1, 0.3);
-  
-  yield* waitFor(0.5);
-  
-  // Show all the rest at once
-  for (let i = -125; i <= 128; i++) {
-    const index = 128 - i;
-    const biasedValue = i + 127;  // Use bias of 127, not 128
-    bitStringRefs[index]().text(biasedValue.toString(2).padStart(8, '0'));
-  }
-  
-  yield* all(
-    ...bitStringRefs.slice(0, 254).map(ref => ref().opacity(1, 1.0))
-  );
-  
-  yield* waitFor(1);
-  
-  // Phase 14: Scroll to show progression - finish with 128 at top
-  const position128AtTop = 
-    (-SQUARE_SIZE / 2 + ROW_HEIGHT / 2)   // pixel-y of the square's upper boundary
-    - rowCentre(0);                       // position of row 0 (where 128 is)
-  yield* columnsContainer().position.y(position128AtTop, 3, easeInOutCubic);
+  // Show highlight around 0000 string
+  yield* highlightRect().opacity(0.3, 0.5);
   
   yield* waitFor(2);
+  
+  // Change to "Biased representation"
+  yield* representationTypeRef().text("Biased representation", 0.5);
+  yield* representationTypeRef().fill(Solarized.red, 0.5);
+  
+  yield* waitFor(1);
+  
+  // Rotate 0000 left 7 times to position it below -7
+  yield* cyclicalRotate(true, 7, 2.0); // clockwise, 7 positions, 2 seconds duration
+  
+  yield* waitFor(2);
+  
+  // Demonstrate a few more shifts
+  for (let i = 0; i < 3; i++) {
+    yield* cyclicalRotate(true, 1, ROTATION_DURATION);
+    yield* waitFor(PAUSE_DURATION);
+  }
+  
+  yield* waitFor(2);
+  
+  // Fade out
+  yield* all(
+    titleRef().opacity(0, 1.0),
+    subtitleRef().opacity(0, 1.0),
+    representationTypeRef().opacity(0, 1.0),
+    highlightRect().opacity(0, 1.0),
+    ...exponentRefs.map(ref => ref().opacity(0, 1.0)),
+    ...bitStringRefs.map(ref => ref().opacity(0, 1.0))
+  );
 });

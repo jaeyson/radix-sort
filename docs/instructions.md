@@ -194,8 +194,28 @@ ANIMATION:
 
 Create a short scene that shows implementation of radix_sort_floats() using reinterpret_cast. 
 
+-------------------------------------------------------
+
+IMPORTANT CHANGE. 
+
+I want to use 8-bit floats throughout all animations. Those have 1 sign bit, 4 exponent bits, 3 mantissa bits. 
+
+in bitLensScene, lets use this format instead of the adhoc 6-bit format. We also use signed chars instead of unsigned chars. Also, adjust constants slightly so that no two strings with the same y are close to each other on the x axis. Also, make sure that at least one of the "random" bit strings is the all-zero bit string. Also, use a variant of 8-bit minifloat without NaNs and infinities. 
+
+in floatFormatScene, the two examples are not 10pi and e, but two numbers that fit into 8-bit floating point - they are specified at the top of the file as two 8-bit sequences that are later used to compute mantissa in decimal and so on. 
+
+Bug: currently, at the beginning of floatFormatScene, we have 208.000 (good) and then "+0.0.625 x 2^7" (notice two dots). Remember, if the number we store is 1.010101 x 2^5, we store only 010101 in mantissa. 
+
+in later part of the scene, have the two strings be in left-right opposition instead of bottom-up (and change the positions of other things analogously, e.g. < is no longer rotated. )
+
+in floatFormatScene, the integer/float assigned to the left/right bit-string should appear with 0 y-coordinate. The "<" too. 
 
 
+We will cahnge biasedFormatScene substantially. We will have all possible exponents -7, -6, ..., 7, 8 written down left-right across the screen vertically in the middle. Below these 16 numbers we have 16 bit strings 0000, ..., 1111 written. These strings are slightly rotated so as we read, the next bits continue not just to the right, but also down. The angle is a parameter. For those 16 bit-strings, we implement "cyclical rotation". We have a function that does "one move" in clockwise or counterclockwise order. This function moves each bit string one to the left or to the right, while one string goes beyond one edge of the screen and shows up from the other edge. 
+
+in biasedFormatScene, the numbers -7 to 8 are initially written with a small delay. The angle of bits is 30 degrees. At the beginning, the bit string 0000 is below 0. We have heading "Standard representation". Then, we change to "Biased representation" and rotate 0000 left 7 times until it ends up below -7. The 0000 string is highlighted by having rounded rec behind it (we have custom rectangles for that). Make the cyclicyl shift function also support shift by more than 1 (we will use shift by 7). Currently theres a bug that the element that should go outside and the come from the other side actually goes to the location via straight line. 
+
+in biasedFormatScene, the numbers -7 to 8 are initially written ONE AFTER EACH OTHER, with a small delay. there is no heading at first. Then we add bit strings and only then write "standard representation". 
 
 -------------------------------------------------------
 

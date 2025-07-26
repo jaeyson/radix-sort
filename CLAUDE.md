@@ -7,6 +7,8 @@
   - This approach solves sizing issues by auto-binding rectangle dimensions to inner layout plus margin
   - Learned from comparisonSortFlexibility scene's implementation of dynamic sizing
 - When positioning is complex, consider creating overlays that follow actual text positions instead of manual offset calculations
+- When scaling scenes, always recalculate Y positions to account for the scale factor
+  - Example: If scene is scaled by 1.5x, divide Y offsets by the scaling factor to maintain intended positioning
 
 ## Utility Functions
 - In utilities_moving.tsx we implement manim-like functions that you can use for positioning. Its often much better than use motion canvas directly

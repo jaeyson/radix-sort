@@ -20,14 +20,67 @@ import {
 
 import { Solarized, TIMING } from '../utilities';
 import { LensSystem } from '../utilities_lens';
-import { Bit32Block, IEEE754_COLORS } from '../utilities_bit32';
+import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { MyTxt, MyLatex } from '../utilities_text';
-import { nextTo, alignTo, moveTo } from '../utilities_moving';
+import { nextTo, alignTo, moveTo, toEdge } from '../utilities_moving';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 
 //--------------------------------------------------------------------
 // ANIMATION CONSTANTS -----------------------------------------------
 //--------------------------------------------------------------------
+
+// ===================================================================
+// 8-BIT FLOAT CONSTANTS - ALL VALUES COMPUTED FROM THESE PATTERNS
+// ===================================================================
+
+// Primary 8-bit patterns for our examples
+const EXAMPLE_1_BITS = '01000101'; // Must be positive (starts with 0) - gives 3.250
+const EXAMPLE_2_BITS = '01001010'; // Must be positive (starts with 0) - changed to positive
+
+// Computed values from the bit patterns
+function decode8BitFloat(bits: string) {
+  console.assert(bits.length === 8, `Bit string must be 8 bits, got ${bits.length}`);
+  console.assert(bits[0] === '0', `Example must be positive (sign bit = 0), got ${bits[0]}`);
+  
+  const sign = parseInt(bits[0]);
+  const exponentBits = bits.substring(1, 5);
+  const mantissaBits = bits.substring(5, 8);
+  
+  const exponentValue = parseInt(exponentBits, 2);
+  const mantissaValue = parseInt(mantissaBits, 2);
+  const bias = 7;
+  const actualExponent = exponentValue - bias;
+  
+  // Calculate mantissa in decimal (fractional part after implicit 1)
+  const mantissaFraction = mantissaValue / 8.0; // 3 bits = 2^3 = 8
+  const mantissaDecimal = 1.0 + mantissaFraction; // Add implicit 1
+  
+  // Calculate final float value
+  const floatValue = Math.pow(2, actualExponent) * mantissaDecimal;
+  
+  return {
+    BINARY: bits,
+    SIGN: bits[0],
+    EXPONENT: exponentBits,
+    MANTISSA: mantissaBits,
+    EXPONENT_DECIMAL: exponentValue,
+    EXPONENT_UNBIASED: actualExponent,
+    MANTISSA_DECIMAL: mantissaDecimal,
+    MANTISSA_FRACTION: mantissaFraction,
+    FLOAT_VALUE: floatValue,
+    DISPLAY: floatValue < 0.001 ? floatValue.toFixed(6) : floatValue.toFixed(3)
+  };
+}
+
+// Computed examples
+const FLOAT_8BIT_EXAMPLES = {
+  EXAMPLE_1: decode8BitFloat(EXAMPLE_1_BITS),
+  EXAMPLE_2: decode8BitFloat(EXAMPLE_2_BITS)
+} as const;
+
+// Assertions to ensure examples are positive
+console.assert(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.SIGN === '0', 'Example 1 must be positive');
+console.assert(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.SIGN === '0', 'Example 2 must be positive');
 
 // Layout constants
 const SCREEN_POSITION = {
@@ -88,8 +141,8 @@ const BIT_BLOCK = {
   GAP_NONE: 0,
   GAP_SMALL: 5,
   OFF_SCREEN_OFFSET: 200,
-  BOX_SIZE: 35,        // matches Bit32Block default
-  FONT_SIZE: 24,       // matches Bit32Block default
+  BOX_SIZE: 70,        // matches Bit32Block default
+  FONT_SIZE: 48,       // matches Bit32Block default
   RADIUS: 5,           // bit box corner radius
   LINE_WIDTH: 2,       // bit box border width
 } as const;
@@ -103,34 +156,32 @@ const LENS = {
 } as const;
 
 
-// Data constants
-const IEEE754_VALUES = {
-  PI_MULTIPLIER: 10,  // 10π ≈ 31.4159
-  E: Math.E,          // e ≈ 2.718
-} as const;
+// Data constants - removed since we use explicit 8-bit examples above
 
-// Text content constants
+// Text content constants - computed from bit patterns
 const TEXT_CONTENT = {
-  PI_DISPLAY: '31.4159265',
   SIGN_PLUS: '+',
-  DECIMAL_POINT: '0.',
-  MANTISSA_DIGITS: '314159265',
-  EXPONENT_BASE: ' × 10',
-  EXPONENT_VALUE: '²',
+  DECIMAL_POINT: '',
+  EXPONENT_BASE: ' × 2',
   SIGN_LABEL: 'sign',
   MANTISSA_LABEL: 'mantissa', 
   EXPONENT_LABEL: 'exponent',
   SIGN_BITS_LABEL: '1 bit',
-  EXPONENT_BITS_LABEL: '8 bits',
-  MANTISSA_BITS_LABEL: '23 bits',
+  EXPONENT_BITS_LABEL: '4 bits',
+  MANTISSA_BITS_LABEL: '3 bits',
   BIASED_FORMAT: 'biased format',
   BRACE_LEFT: '{',
   BRACE_RIGHT: '}',
   COMPARISON_LESS: '<',
-  FLOAT_E_VALUE: '2.71828',
-  FLOAT_PI_VALUE: '31.4159',
-  INT_E_VALUE: '1074340905',
-  INT_PI_VALUE: '1107067329',
+  // Computed values from bit patterns
+  FLOAT_EXAMPLE_1: FLOAT_8BIT_EXAMPLES.EXAMPLE_1.DISPLAY,
+  FLOAT_EXAMPLE_2: FLOAT_8BIT_EXAMPLES.EXAMPLE_2.DISPLAY,
+  INT_EXAMPLE_1: parseInt(EXAMPLE_1_BITS, 2).toString(), // Binary to decimal
+  INT_EXAMPLE_2: parseInt(EXAMPLE_2_BITS, 2).toString(), // Binary to decimal
+  EXPONENT_1: FLOAT_8BIT_EXAMPLES.EXAMPLE_1.EXPONENT_UNBIASED.toString(),
+  EXPONENT_2: FLOAT_8BIT_EXAMPLES.EXAMPLE_2.EXPONENT_UNBIASED.toString(),
+  MANTISSA_1: FLOAT_8BIT_EXAMPLES.EXAMPLE_1.MANTISSA_DECIMAL.toFixed(3),
+  MANTISSA_2: FLOAT_8BIT_EXAMPLES.EXAMPLE_2.MANTISSA_DECIMAL.toFixed(3),
 } as const;
 
 // Position calculation constants
@@ -148,7 +199,7 @@ const POSITIONING = {
 
 // LaTeX-based superscript component (much simpler and more accurate)
 const Superscript = ({
-  tex = '\\,\\times\\,10^{7}',  // default with thin spaces around ×
+  tex = '\\,\\times\\,2^{0}',  // default with thin spaces around ×, using base-2
   fontSize = FONT_SIZES.MAIN,
   color = Solarized.text,
   ref,
@@ -190,7 +241,7 @@ export default makeScene2D(function* (view) {
       opacity={0}
     >
       <Layout ref={piLayout} layout alignItems={'center'} justifyContent={'center'}>
-        <MyTxt text={TEXT_CONTENT.PI_DISPLAY} {...FONT} />
+        <MyTxt text={FLOAT_8BIT_EXAMPLES.EXAMPLE_1.DISPLAY} {...FONT} />
       </Layout>
     </BoundingRect>,
   );
@@ -243,7 +294,7 @@ export default makeScene2D(function* (view) {
 
         {/* mantissa group */}
         <Layout>
-          <MyTxt ref={mantissaTxt} text={TEXT_CONTENT.MANTISSA_DIGITS} {...FONT} />
+          <MyTxt ref={mantissaTxt} text={TEXT_CONTENT.MANTISSA_1} {...FONT} />
           <Rect
             ref={mantissaHi}
             layout={false}
@@ -262,13 +313,13 @@ export default makeScene2D(function* (view) {
         {/* exponent group with LaTeX base and superscript */}
         <Layout ref={exponentTxt} direction={'row'} alignItems={'baseline'}>
           <Superscript 
-            tex={'\\,\\times\\,10'}
+            tex={'\\,\\times\\,2'}
             fontSize={FONT_SIZES.MAIN} 
             color={Solarized.text}
           />
           <Superscript 
             ref={exponentLatex}
-            tex={'^{2}'}
+            tex={`^{${TEXT_CONTENT.EXPONENT_1}}`}
             fontSize={FONT_SIZES.MAIN} 
             color={Solarized.text}
           />
@@ -413,15 +464,15 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.SLOW);
 
   /* phase 7 – IEEE 754 bit representation ---------------------------- */
-  // Create main bit block for 10π ≈ 31.4159
+  // Create main bit block for 8-bit float example 1 (will be positioned on the right)
   const mainBitBlock = new Bit32Block(view, {
-    position: new Vector2(view.size().x, view.size().y * SCREEN_POSITION.MAIN_BITS_Y_OFFSET),
+    position: new Vector2(view.size().x, 0), // Start off-screen, will move to right side
     style: 'default',
     gap: BIT_BLOCK.GAP_NONE
   });
   
-  // Set to represent 10π ≈ 31.4159 
-  mainBitBlock.setFromFloat(Math.PI * IEEE754_VALUES.PI_MULTIPLIER);
+  // Set to represent 8-bit float: 01110101 = 1.625
+  mainBitBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
   
   // Get references to groups for compatibility with existing animations
   const signGroup = () => mainBitBlock.getSignGroup();
@@ -432,9 +483,9 @@ export default makeScene2D(function* (view) {
   // Start invisible initially
   yield* mainBitBlock.setOpacity(0);
 
-  // Animate boxes arriving from right
+  // Animate boxes arriving from right and position below center
   yield* all(
-    mainBitBlock.moveTo(new Vector2(0, view.size().y * SCREEN_POSITION.MAIN_BITS_Y_OFFSET), TIMING.SLOW),
+    mainBitBlock.moveTo(new Vector2(0, 150), TIMING.SLOW), // Position below center
     mainBitBlock.fadeIn(TIMING.SLOW)
   );
 
@@ -500,7 +551,7 @@ export default makeScene2D(function* (view) {
       position={() => view.worldToLocal().transformPoint(signHighlight().localToWorld().transformPoint({x: 0, y: 0}))}
       scale={() => signHighlight().scale()}
     >
-      <MyTxt ref={duplicateText} text={'0'} fontSize={72} fill={Solarized.text} opacity={0} />
+      <MyTxt ref={duplicateText} text={'0'} fontSize={BIT_BLOCK.FONT_SIZE} fill={Solarized.text} opacity={0} />
     </Rect>
   );
 
@@ -538,19 +589,19 @@ export default makeScene2D(function* (view) {
     />
   );
 
-  // Create 8 individual text elements using the actual exponent bits from mainBitBlock
+  // Create 4 individual text elements using the actual exponent bits from mainBitBlock
   const exponentBits = mainBitBlock.getBits().exponent;
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < IEEE754_FIELDS.EXPONENT; i++) {
     const textRef = createRef<MyTxt>();
     duplicateExponentBox().add(
-      <MyTxt ref={textRef} text={exponentBits[i]} fontSize={24} fill={Solarized.text} opacity={0} />
+      <MyTxt ref={textRef} text={exponentBits[i]} fontSize={BIT_BLOCK.FONT_SIZE} fill={Solarized.text} opacity={0} />
     );
     duplicateExponentTexts.push(textRef());
   }
 
-  // Animate the duplicate box to the exponent group position while transforming into 8 boxes
+  // Animate the duplicate box to the exponent group position while transforming into 4 boxes
   const exponentWidth = exponentGroup().width();
-  const exponentHeight = 35;
+  const exponentHeight = exponentGroup().height();
   
   yield* all(
     moveTo(duplicateExponentBox(), exponentGroup(), 1.2),
@@ -561,7 +612,7 @@ export default makeScene2D(function* (view) {
     ...duplicateExponentTexts.map((text, i) => all(
       text.opacity(1, 1.2),
       text.position([
-        -exponentWidth/2 + (i + 0.5) * (exponentWidth/8), // spread across width
+        -exponentWidth/2 + (i + 0.5) * (exponentWidth/IEEE754_FIELDS.EXPONENT), // spread across width
         0
       ], 1.2)
     ))
@@ -588,19 +639,19 @@ export default makeScene2D(function* (view) {
     />
   );
 
-  // Create 23 individual text elements using the actual mantissa bits from mainBitBlock
+  // Create 3 individual text elements using the actual mantissa bits from mainBitBlock
   const mantissaBits = mainBitBlock.getBits().mantissa;
-  for (let i = 0; i < 23; i++) {
+  for (let i = 0; i < IEEE754_FIELDS.MANTISSA; i++) {
     const textRef = createRef<MyTxt>();
     duplicateMantissaBox().add(
-      <MyTxt ref={textRef} text={mantissaBits[i]} fontSize={24} fill={Solarized.text} opacity={0} />
+      <MyTxt ref={textRef} text={mantissaBits[i]} fontSize={BIT_BLOCK.FONT_SIZE} fill={Solarized.text} opacity={0} />
     );
     duplicateMantissaTexts.push(textRef());
   }
 
-  // Animate the duplicate box to the mantissa group position while transforming into 23 boxes
+  // Animate the duplicate box to the mantissa group position while transforming into 3 boxes
   const mantissaWidth = mantissaGroup().width();
-  const mantissaHeight = 35;
+  const mantissaHeight = mantissaGroup().height();
   
   yield* all(
     moveTo(duplicateMantissaBox(), mantissaGroup(), 1.2),
@@ -611,7 +662,7 @@ export default makeScene2D(function* (view) {
     ...duplicateMantissaTexts.map((text, i) => all(
       text.opacity(1, 1.2),
       text.position([
-        -mantissaWidth/2 + (i + 0.5) * (mantissaWidth/23), // spread across width
+        -mantissaWidth/2 + (i + 0.5) * (mantissaWidth/IEEE754_FIELDS.MANTISSA), // spread across width
         0
       ], 1.2)
     ))
@@ -709,21 +760,32 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(TIMING.MEDIUM);
 
-  // Create upper 32-bit block for e ≈ 2.718 (smaller number)
-  const upperBitBlock = new Bit32Block(view, {
-    position: new Vector2(0, -150),
+  // Move the existing main block to the left edge and upper area
+  yield* mainBitBlock.moveTo(new Vector2(0, -view.size().y * 0.15), TIMING.SLOW);
+  
+  // Align to left edge of screen with consistent visual gap
+  toEdge(mainBitBlock.getLayout(), 'left', 50, 0, {container: null, viewForWorldEdges: view, gapMode: 'screen'});
+
+  yield* waitFor(TIMING.MEDIUM);
+
+  // Create right 8-bit block for example 2 
+  const rightBitBlock = new Bit32Block(view, {
+    position: new Vector2(0, view.size().y * 0.15),
     style: 'gray',
     gap: 0 // no gaps - snapped together
   });
   
-  // Set to represent e ≈ 2.718
-  upperBitBlock.setFromFloat(Math.E);
+  // Set to represent 8-bit float: 01001010 
+  rightBitBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.BINARY);
   
   // Get references for compatibility
-  const upperBitContainer = () => upperBitBlock.getNode();
+  const rightBitContainer = () => rightBitBlock.getNode();
   
   // Animate the new blocks arriving from the right
-  yield* upperBitBlock.slideIn('right', 1.2);
+  yield* rightBitBlock.slideIn('right', 1.2);
+  
+  // Align to right edge of screen with consistent visual gap
+  toEdge(rightBitBlock.getLayout(), 'right', 50, 0, {container: null, viewForWorldEdges: view, gapMode: 'screen'});
 
   yield* waitFor(1);
 
@@ -731,9 +793,9 @@ export default makeScene2D(function* (view) {
   const lensBackgroundContainer = createRef<Node>();
   view.add(
     <Node ref={lensBackgroundContainer}>
-      {/* This contains both upper and lower bit containers */}
-      {upperBitContainer()}
+      {/* This contains both left and right bit containers */}
       {bitGroupContainer()}
+      {rightBitContainer()}
     </Node>
   );
 
@@ -746,46 +808,50 @@ export default makeScene2D(function* (view) {
   });
 
   // Create float interpretation content using Bit32Block  
-  const floatUpperBlock = new Bit32Block(view, {
-    position: new Vector2(0, -150),
+  const floatLeftBlock = new Bit32Block(view, {
+    position: new Vector2(0, -view.size().y * 0.15),
     style: 'colored',
     gap: 5
   });
-  floatUpperBlock.setFromFloat(Math.E); // e ≈ 2.718
+  floatLeftBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
+  toEdge(floatLeftBlock.getLayout(), 'left', 50, 0, {container: null, viewForWorldEdges: view, gapMode: 'screen'});
   
-  const floatLowerBlock = new Bit32Block(view, {
-    position: new Vector2(0, view.size().y * SCREEN_POSITION.MAIN_BITS_Y_OFFSET),
+  const floatRightBlock = new Bit32Block(view, {
+    position: new Vector2(0, view.size().y * 0.15),
     style: 'colored', 
     gap: 5
   });
-  floatLowerBlock.setFromFloat(Math.PI * 10); // 10π ≈ 31.416
+  floatRightBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.BINARY);
+  toEdge(floatRightBlock.getLayout(), 'right', 50, 0, {container: null, viewForWorldEdges: view, gapMode: 'screen'});
   
   // Create uncolored bit blocks for blue lens (integer interpretation)
-  const intUpperBlock = new Bit32Block(view, {
-    position: new Vector2(0, -150),
+  const intLeftBlock = new Bit32Block(view, {
+    position: new Vector2(0, -view.size().y * 0.15),
     style: 'default',
-    gap: 0  // no gaps between bit groups for integer representation
+    gap: 0  // no gaps between bit groups for integer interpretation
   });
-  intUpperBlock.setFromFloat(Math.E); // e ≈ 2.718
+  intLeftBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
+  toEdge(intLeftBlock.getLayout(), 'left', 50, 0, {container: null, viewForWorldEdges: view, gapMode: 'screen'});
   
-  const intLowerBlock = new Bit32Block(view, {
-    position: new Vector2(0, view.size().y * SCREEN_POSITION.MAIN_BITS_Y_OFFSET),
+  const intRightBlock = new Bit32Block(view, {
+    position: new Vector2(0, view.size().y * 0.15),
     style: 'default',
-    gap: 0  // no gaps between bit groups for integer representation
+    gap: 0  // no gaps between bit groups for integer interpretation
   });
-  intLowerBlock.setFromFloat(Math.PI * 10); // 10π ≈ 31.416
+  intRightBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.BINARY);
+  toEdge(intRightBlock.getLayout(), 'right', 50, 0, {container: null, viewForWorldEdges: view, gapMode: 'screen'});
 
   // Start with all lens blocks hidden, they'll be shown when their respective lens is active
   yield* all(
-    floatUpperBlock.setOpacity(0),
-    floatLowerBlock.setOpacity(0),
-    intUpperBlock.setOpacity(0),
-    intLowerBlock.setOpacity(0)
+    floatLeftBlock.setOpacity(0),
+    floatRightBlock.setOpacity(0),
+    intLeftBlock.setOpacity(0),
+    intRightBlock.setOpacity(0)
   );
   
   // Create floating point value label references
-  const floatUpperLabel = createRef<MyTxt>();
-  const floatLowerLabel = createRef<MyTxt>();
+  const floatLeftLabel = createRef<MyTxt>();
+  const floatRightLabel = createRef<MyTxt>();
   const comparisonSymbol = createRef<MyTxt>();
 
   // Create container with colored bit blocks and labels
@@ -793,28 +859,36 @@ export default makeScene2D(function* (view) {
   view.add(
     <Node ref={floatContentContainer}>
       {/* Colored bit blocks */}
-      {floatUpperBlock.getNode()}
-      {floatLowerBlock.getNode()}
+      {floatLeftBlock.getNode()}
+      {floatRightBlock.getNode()}
       {/* Float value labels (positioned relative to bit blocks) */}
-      <MyTxt ref={floatUpperLabel} text={'2.71828'} fontSize={48} fill={Solarized.text} opacity={0} />
-      <MyTxt ref={floatLowerLabel} text={'31.4159'} fontSize={48} fill={Solarized.text} opacity={0} />
-      <MyTxt ref={comparisonSymbol} text={'<'} fontSize={72} fill={Solarized.text} rotation={90} opacity={0} />
+      <MyTxt ref={floatLeftLabel} text={TEXT_CONTENT.FLOAT_EXAMPLE_1} fontSize={48} fill={Solarized.text} opacity={0} />
+      <MyTxt ref={floatRightLabel} text={TEXT_CONTENT.FLOAT_EXAMPLE_2} fontSize={48} fill={Solarized.text} opacity={0} />
+      <MyTxt ref={comparisonSymbol} text={'<'} fontSize={72} fill={Solarized.text} opacity={0} />
     </Node>
   );
 
   // Create integer interpretation content
   const intContentContainer = createRef<Node>();
+  const intLeftLabel = createRef<MyTxt>();
+  const intRightLabel = createRef<MyTxt>();
+  const intComparisonSymbol = createRef<MyTxt>();
+  
   view.add(
     <Node ref={intContentContainer}>
       {/* Uncolored bit blocks */}
-      {intUpperBlock.getNode()}
-      {intLowerBlock.getNode()}
+      {intLeftBlock.getNode()}
+      {intRightBlock.getNode()}
       {/* Integer value labels */}
-      <MyTxt text={'1074340905'} fontSize={40} fill={Solarized.text} y={-100} />
-      <MyTxt text={'1107067329'} fontSize={40} fill={Solarized.text} y={100} />
-      <MyTxt text={'<'} fontSize={72} fill={Solarized.text} x={0} y={0} rotation={90} />
+      <MyTxt ref={intLeftLabel} text={TEXT_CONTENT.INT_EXAMPLE_1} fontSize={40} fill={Solarized.text} />
+      <MyTxt ref={intRightLabel} text={TEXT_CONTENT.INT_EXAMPLE_2} fontSize={40} fill={Solarized.text} />
+      <MyTxt ref={intComparisonSymbol} text={'<'} fontSize={72} fill={Solarized.text} x={0} y={0} />
     </Node>
   );
+  
+  // Position integer labels below the bit blocks
+  nextTo(intLeftLabel(), intLeftBlock.getLayout(), 'down', 20, 0);
+  nextTo(intRightLabel(), intRightBlock.getLayout(), 'down', 20, 0);
 
   // Add layers to the lens system
   lensSystem.addLayer({
@@ -837,24 +911,23 @@ export default makeScene2D(function* (view) {
     lensSystem.moveTo(new Vector2(0, 0), TIMING.SLOW),
     lensSystem.switchToLayer('floats', 0), // instant switch to show background immediately
     // Show the colored bit blocks behind the red lens
-    floatUpperBlock.setOpacity(1, TIMING.MEDIUM),
-    floatLowerBlock.setOpacity(1, TIMING.MEDIUM)
+    floatLeftBlock.setOpacity(1, TIMING.MEDIUM),
+    floatRightBlock.setOpacity(1, TIMING.MEDIUM)
   );
 
   yield* waitFor(TIMING.MEDIUM);
 
-  // Position float labels relative to their respective bit blocks
-  nextTo(floatUpperLabel(), floatUpperBlock.getLayout(), 'right', 50, 0);
-  nextTo(floatLowerLabel(), floatLowerBlock.getLayout(), 'left', 50, 0);
+  // Position float labels below the bit blocks
+  nextTo(floatLeftLabel(), floatLeftBlock.getLayout(), 'down', 20, 0);
+  nextTo(floatRightLabel(), floatRightBlock.getLayout(), 'down', 20, 0);
   
-  // Position comparison symbol between the two blocks
-  const midY = (floatUpperBlock.getPosition().y + floatLowerBlock.getPosition().y) / 2;
-  comparisonSymbol().position([0, midY]);
+  // Position comparison symbol at center
+  comparisonSymbol().position([0, 0]);
 
   // Show the floating point values
   yield* all(
-    floatUpperLabel().opacity(1, TIMING.MEDIUM),
-    floatLowerLabel().opacity(1, TIMING.MEDIUM),
+    floatLeftLabel().opacity(1, TIMING.MEDIUM),
+    floatRightLabel().opacity(1, TIMING.MEDIUM),
     comparisonSymbol().opacity(1, TIMING.MEDIUM)
   );
 
@@ -864,8 +937,8 @@ export default makeScene2D(function* (view) {
   yield* all(
     lensSystem.moveTo(new Vector2(LENS.OFF_SCREEN_X, 0), TIMING.SLOW),
     // Hide floating point labels
-    floatUpperLabel().opacity(0, TIMING.MEDIUM),
-    floatLowerLabel().opacity(0, TIMING.MEDIUM),
+    floatLeftLabel().opacity(0, TIMING.MEDIUM),
+    floatRightLabel().opacity(0, TIMING.MEDIUM),
     comparisonSymbol().opacity(0, TIMING.MEDIUM)
   );
   
@@ -882,11 +955,11 @@ export default makeScene2D(function* (view) {
     lensSystem.moveTo(new Vector2(0, 0), TIMING.SLOW),
     lensSystem.switchToLayer('integers', 0), // instant switch to show background immediately
     // Hide the colored bit blocks from red lens
-    floatUpperBlock.setOpacity(0, TIMING.MEDIUM),
-    floatLowerBlock.setOpacity(0, TIMING.MEDIUM),
+    floatLeftBlock.setOpacity(0, TIMING.MEDIUM),
+    floatRightBlock.setOpacity(0, TIMING.MEDIUM),
     // Show the uncolored bit blocks behind blue lens
-    intUpperBlock.setOpacity(1, TIMING.MEDIUM),
-    intLowerBlock.setOpacity(1, TIMING.MEDIUM)
+    intLeftBlock.setOpacity(1, TIMING.MEDIUM),
+    intRightBlock.setOpacity(1, TIMING.MEDIUM)
   );
 
   yield* waitFor(TIMING.SLOW);
@@ -922,7 +995,7 @@ export default makeScene2D(function* (view) {
   /* phase 14 – fade everything out ---------------------------------- */
   yield* all(
     bitGroupContainer().opacity(0, TIMING.MEDIUM),
-    upperBitContainer().opacity(0, TIMING.MEDIUM),
+    rightBitContainer().opacity(0, TIMING.MEDIUM),
     lensSystem.hide(TIMING.MEDIUM),
     finalComparison().opacity(0, TIMING.MEDIUM),
     asFloatsLabel().opacity(0, TIMING.MEDIUM),
