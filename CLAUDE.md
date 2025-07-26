@@ -32,3 +32,6 @@
   - Always prefer `view.size()` over hardcoded numbers for dynamic positioning
     - Example: `sciBox().position.y(-view.size().y / 6, 0.6)` calculates upper third dynamically
     - This approach works regardless of screen resolution
+
+## Code Development Best Practices
+- Whenever you do complicated change or write substantial new code, you should check that it compiles

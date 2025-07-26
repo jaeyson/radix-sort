@@ -35,7 +35,6 @@ export default makeScene2D(function* (view) {
       <Code
         ref={codeRef}
         fontSize={32}
-        language={'cpp'}
         code={''}
         fontFamily={'JetBrains Mono, Consolas, monospace'}
         fill={Solarized.text}
@@ -67,12 +66,12 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
   
   // Highlight the comment
-  yield* codeRef().selection(lines(1), 0.6);
+  yield* codeRef().selection([[1, 0], [1, Infinity]], 0.6);
   
   yield* waitFor(1.5);
   
   // Highlight the reinterpret_cast line
-  yield* codeRef().selection(lines(2), 0.6);
+  yield* codeRef().selection([[2, 0], [2, Infinity]], 0.6);
   
   yield* waitFor(2);
   
@@ -87,7 +86,3 @@ export default makeScene2D(function* (view) {
   yield* waitFor(0.5);
 });
 
-// Helper function for line selection
-function lines(start: number, end?: number) {
-  return [[start, 0], [end ?? start, Infinity]];
-}

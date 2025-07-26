@@ -170,6 +170,16 @@ Then, a big red lens (see bitLensScene) arrive from the left -- behind them, the
 
 Then, the red lens go away to the right - behind them we again see plain 32 gray bit-blocks. Then, blue lens arrive from the left. We now interpret the numbers as integers. again we write those integers and write "<" in between. 
 
+DEBUG - when I said the bit-blocks are gray, I meant they look like at the very beginning of the animation, so actually there's no background. But they retain gray border and gray number written inside. 
+
+wtf is the lens? Refactor so that you can port the lens functionality from lensDemo etc. to this code seemlessly. 
+
+The two numbers written in scientific notation should be closer together than the bitstrings, not further. The "<" should be rotated 90 degrees. When the red lens go out, they should go fully outside the screen. the lenses should be large enough to cover most of the screen. 
+
+Also the old 32 bit blocks should "snap together" at the beginning when they lose their color. Meaning that the two gaps between the three superblocks are no longer there. 
+
+Remember, the lens functionality is that behind the lens we see something different than outside the lens! Now the lens simply block the view and you do the change outside of them. No! Outside of the lens, we see just boring 32 bits. Only inside the lens we color them. 
+
 -------------------------------------------------------
 [head]
 

@@ -4,6 +4,8 @@ import {
   Rect,
   Line,
   Txt, // using standard Txt component
+  Circle,
+  Node,
 } from '@motion-canvas/2d';
 import {
   all,
@@ -12,9 +14,12 @@ import {
   sequence,
   tween,
   waitFor,
+  easeInOutCubic,
+  Vector2,
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
+import { LensSystem } from '../utilities_lens';
 import { nextTo, alignTo, moveTo } from '../utilities_moving';
 
 export default makeScene2D(function* (view) {
@@ -22,9 +27,11 @@ export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
   
   //--------------------------------------------------------------------
-  // 1.  BASIC STYLES ---------------------------------------------------
+  // 1.  BASIC STYLES & LENS CONSTANTS ---------------------------------
   //--------------------------------------------------------------------
   const FONT = { fontSize: 72, fill: Solarized.text };
+  const LENS_RADIUS = 500; // Larger lens to cover most of the screen
+  const LENS_STROKE = 12;
 
   //--------------------------------------------------------------------
   // 2.  π  BOX  --------------------------------------------------------
@@ -410,7 +417,7 @@ export default makeScene2D(function* (view) {
       lineWidth={5}
       width={() => signHighlight().width()}
       height={() => signHighlight().height()}
-      position={() => view.worldToLocal().transformPoint(signHighlight().localToWorld().transformPoint([0, 0]))}
+      position={() => view.worldToLocal().transformPoint(signHighlight().localToWorld().transformPoint({x: 0, y: 0}))}
       scale={() => signHighlight().scale()}
     >
       <Txt ref={duplicateText} text={'0'} fontSize={72} fill={Solarized.text} opacity={0} />
@@ -444,7 +451,7 @@ export default makeScene2D(function* (view) {
       lineWidth={5}
       width={() => exponentHi().width()}
       height={() => exponentHi().height()}
-      position={() => view.worldToLocal().transformPoint(exponentHi().localToWorld().transformPoint([0, 0]))}
+      position={() => view.worldToLocal().transformPoint(exponentHi().localToWorld().transformPoint({x: 0, y: 0}))}
       scale={() => exponentHi().scale()}
     />
   );
@@ -494,7 +501,7 @@ export default makeScene2D(function* (view) {
       lineWidth={5}
       width={() => mantissaHi().width()}
       height={() => mantissaHi().height()}
-      position={() => view.worldToLocal().transformPoint(mantissaHi().localToWorld().transformPoint([0, 0]))}
+      position={() => view.worldToLocal().transformPoint(mantissaHi().localToWorld().transformPoint({x: 0, y: 0}))}
       scale={() => mantissaHi().scale()}
     />
   );
@@ -559,8 +566,8 @@ export default makeScene2D(function* (view) {
       arrowSize={15}
       opacity={0}
       points={() => {
-        const startPoint = view.worldToLocal().transformPoint(exponentHi().localToWorld().transformPoint([0, exponentHi().height()/2]));
-        const endPoint = view.worldToLocal().transformPoint(duplicateExponentBox().localToWorld().transformPoint([0, -duplicateExponentBox().height()/2]));
+        const startPoint = view.worldToLocal().transformPoint(exponentHi().localToWorld().transformPoint({x: 0, y: exponentHi().height()/2}));
+        const endPoint = view.worldToLocal().transformPoint(duplicateExponentBox().localToWorld().transformPoint({x: 0, y: -duplicateExponentBox().height()/2}));
         return [startPoint, endPoint];
       }}
     />
@@ -575,8 +582,8 @@ export default makeScene2D(function* (view) {
       arrowSize={15}
       opacity={0}
       points={() => {
-        const startPoint = view.worldToLocal().transformPoint(mantissaHi().localToWorld().transformPoint([0, mantissaHi().height()/2]));
-        const endPoint = view.worldToLocal().transformPoint(duplicateMantissaBox().localToWorld().transformPoint([0, -duplicateMantissaBox().height()/2]));
+        const startPoint = view.worldToLocal().transformPoint(mantissaHi().localToWorld().transformPoint({x: 0, y: mantissaHi().height()/2}));
+        const endPoint = view.worldToLocal().transformPoint(duplicateMantissaBox().localToWorld().transformPoint({x: 0, y: -duplicateMantissaBox().height()/2}));
         return [startPoint, endPoint];
       }}
     />
@@ -594,19 +601,306 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(2);
 
-  /* phase 12 – fade everything out ---------------------------------- */
+  /* phase 12 – comparison animation --------------------------------- */
+  // First, erase everything except the 32 bit-blocks (signGroup, exponentGroup, mantissaGroup)
   yield* all(
-    sciBox().opacity(0, 1),
-    signHighlight().opacity(0, 1),
-    mantissaHi().opacity(0, 1),
-    exponentHi().opacity(0, 1),
+    sciBox().opacity(0, 0.8),
+    signHighlight().opacity(0, 0.8),
+    mantissaHi().opacity(0, 0.8),
+    exponentHi().opacity(0, 0.8),
+    duplicateSignBox().opacity(0, 0.8),
+    duplicateExponentBox().opacity(0, 0.8),
+    duplicateMantissaBox().opacity(0, 0.8),
+    biasedFormatText().opacity(0, 0.8),
+    exponentArrow().opacity(0, 0.8),
+    mantissaArrow().opacity(0, 0.8),
+  );
+
+  // Make the bit blocks gray
+  const lowerSignBoxes: Rect[] = [];
+  const lowerExponentBoxes: Rect[] = [];
+  const lowerMantissaBoxes: Rect[] = [];
+  
+  // Get references to existing boxes
+  signGroup().children().forEach((child, i) => {
+    if (child instanceof Rect) lowerSignBoxes.push(child);
+  });
+  exponentGroup().children().forEach((child, i) => {
+    if (child instanceof Rect) lowerExponentBoxes.push(child);
+  });
+  mantissaGroup().children().forEach((child, i) => {
+    if (child instanceof Rect) lowerMantissaBoxes.push(child);
+  });
+
+  // Make all boxes gray (no background, just gray border and text)
+  yield* all(
+    ...lowerSignBoxes.map(box => all(
+      box.fill('rgba(0,0,0,0)', 0.5), // transparent background
+      box.stroke(Solarized.base01, 0.5) // gray border
+    )),
+    ...lowerExponentBoxes.map(box => all(
+      box.fill('rgba(0,0,0,0)', 0.5),
+      box.stroke(Solarized.base01, 0.5)
+    )),
+    ...lowerMantissaBoxes.map(box => all(
+      box.fill('rgba(0,0,0,0)', 0.5),
+      box.stroke(Solarized.base01, 0.5)
+    )),
+  );
+
+  yield* waitFor(1);
+
+  // Create new 32-bit blocks above (for a smaller number like e ≈ 2.718)
+  const upperBitContainer = createRef<Layout>();
+  const upperSignGroup = createRef<Layout>();
+  const upperExponentGroup = createRef<Layout>();
+  const upperMantissaGroup = createRef<Layout>();
+
+  view.add(
+    <Layout ref={upperBitContainer} layout direction={'row'} gap={5} y={-150} opacity={0}>
+      <Layout ref={upperSignGroup} layout direction={'row'} gap={0} />
+      <Layout ref={upperExponentGroup} layout direction={'row'} gap={0} />
+      <Layout ref={upperMantissaGroup} layout direction={'row'} gap={0} />
+    </Layout>
+  );
+
+  const upperSignBoxes: Rect[] = [];
+  const upperExponentBoxes: Rect[] = [];
+  const upperMantissaBoxes: Rect[] = [];
+
+  // Create upper sign box (1 bit) - e is positive so 0
+  const upperSignBox = createRef<Rect>();
+  upperSignGroup().add(
+    <Rect
+      ref={upperSignBox}
+      width={35}
+      height={35}
+      radius={5}
+      stroke={Solarized.base01}
+      lineWidth={2}
+      fill={'rgba(0,0,0,0)'}
+    >
+      <Txt text={'0'} fontSize={24} fill={Solarized.text} />
+    </Rect>
+  );
+  upperSignBoxes.push(upperSignBox());
+
+  // Create upper exponent boxes (8 bits) - e ≈ 2.718 → 1.359... × 2^1 → biased exp = 1+127 = 128 = 10000000
+  const upperExponentBits = "10000000";
+  for (let i = 0; i < 8; i++) {
+    const box = createRef<Rect>();
+    upperExponentGroup().add(
+      <Rect
+        ref={box}
+        width={35}
+        height={35}
+        radius={5}
+        stroke={Solarized.base01}
+        lineWidth={2}
+        fill={'rgba(0,0,0,0)'}
+      >
+        <Txt text={upperExponentBits[i]} fontSize={24} fill={Solarized.text} />
+      </Rect>
+    );
+    upperExponentBoxes.push(box());
+  }
+
+  // Create upper mantissa boxes (23 bits) - for e ≈ 2.718
+  const upperMantissaBits = "01011110111110000101010";
+  for (let i = 0; i < 23; i++) {
+    const box = createRef<Rect>();
+    upperMantissaGroup().add(
+      <Rect
+        ref={box}
+        width={35}
+        height={35}
+        radius={5}
+        stroke={Solarized.base01}
+        lineWidth={2}
+        fill={'rgba(0,0,0,0)'}
+      >
+        <Txt text={upperMantissaBits[i]} fontSize={24} fill={Solarized.text} />
+      </Rect>
+    );
+    upperMantissaBoxes.push(box());
+  }
+
+  // Animate the new blocks arriving from the right
+  upperBitContainer().x(800);
+  yield* all(
+    upperBitContainer().opacity(1, 0.6),
+    upperBitContainer().x(0, 1.2),
+  );
+
+  yield* waitFor(1);
+
+  // Create background container for the lens system
+  const lensBackgroundContainer = createRef<Node>();
+  view.add(
+    <Node ref={lensBackgroundContainer}>
+      {/* This contains both upper and lower bit containers */}
+      {upperBitContainer()}
+      {bitGroupContainer()}
+    </Node>
+  );
+
+  // Create the new lens system
+  const lensSystem = new LensSystem(view, lensBackgroundContainer(), {
+    radius: LENS_RADIUS,
+    stroke: LENS_STROKE,
+    color: 'red',
+    initialPosition: new Vector2(-1200, 0)
+  });
+
+  // Create float interpretation content
+  const floatContentContainer = createRef<Node>();
+  const floatSignGroup = createRef<Layout>();
+  const floatExponentGroup = createRef<Layout>();
+  const floatMantissaGroup = createRef<Layout>();
+  const floatLowerSignGroup = createRef<Layout>();
+  const floatLowerExponentGroup = createRef<Layout>();
+  const floatLowerMantissaGroup = createRef<Layout>();
+  
+  view.add(
+    <Node ref={floatContentContainer}>
+      {/* Upper bit container with colors */}
+      <Layout layout direction={'row'} gap={5} y={-150}>
+        <Layout ref={floatSignGroup} layout direction={'row'} gap={0} />
+        <Layout ref={floatExponentGroup} layout direction={'row'} gap={0} />
+        <Layout ref={floatMantissaGroup} layout direction={'row'} gap={0} />
+      </Layout>
+      
+      {/* Lower bit container with colors */}
+      <Layout layout direction={'row'} gap={5} y={0}>
+        <Layout ref={floatLowerSignGroup} layout direction={'row'} gap={0} />
+        <Layout ref={floatLowerExponentGroup} layout direction={'row'} gap={0} />
+        <Layout ref={floatLowerMantissaGroup} layout direction={'row'} gap={0} />
+      </Layout>
+      
+      {/* Float value labels */}
+      <Txt text={'2.71828'} fontSize={48} fill={Solarized.text} y={-100} />
+      <Txt text={'31.4159'} fontSize={48} fill={Solarized.text} y={100} />
+      <Txt text={'<'} fontSize={72} fill={Solarized.text} x={0} y={0} rotation={90} />
+    </Node>
+  );
+
+  // Create colored float interpretation blocks
+  // Upper sign box (green)
+  floatSignGroup().add(
+    <Rect width={35} height={35} radius={5} fill={Solarized.green} stroke={Solarized.base01} lineWidth={2}>
+      <Txt text={'0'} fontSize={24} fill={Solarized.text} />
+    </Rect>
+  );
+
+  // Upper exponent boxes (red)
+  for (let i = 0; i < 8; i++) {
+    floatExponentGroup().add(
+      <Rect width={35} height={35} radius={5} fill={Solarized.red} stroke={Solarized.base01} lineWidth={2}>
+        <Txt text={upperExponentBits[i]} fontSize={24} fill={Solarized.text} />
+      </Rect>
+    );
+  }
+
+  // Upper mantissa boxes (yellow)
+  for (let i = 0; i < 23; i++) {
+    floatMantissaGroup().add(
+      <Rect width={35} height={35} radius={5} fill={Solarized.yellow} stroke={Solarized.base01} lineWidth={2}>
+        <Txt text={upperMantissaBits[i]} fontSize={24} fill={Solarized.text} />
+      </Rect>
+    );
+  }
+
+  // Lower sign box (green)
+  floatLowerSignGroup().add(
+    <Rect width={35} height={35} radius={5} fill={Solarized.green} stroke={Solarized.base01} lineWidth={2}>
+      <Txt text={'0'} fontSize={24} fill={Solarized.text} />
+    </Rect>
+  );
+
+  // Lower exponent boxes (red) - 10π ≈ 31.416 → 1.96125 × 2^4 → biased exp = 4+127 = 131 = 10000011
+  const lowerExponentBits = "10000011";
+  for (let i = 0; i < 8; i++) {
+    floatLowerExponentGroup().add(
+      <Rect width={35} height={35} radius={5} fill={Solarized.red} stroke={Solarized.base01} lineWidth={2}>
+        <Txt text={lowerExponentBits[i]} fontSize={24} fill={Solarized.text} />
+      </Rect>
+    );
+  }
+
+  // Lower mantissa boxes (yellow) - for 10π ≈ 31.416
+  const lowerMantissaBits = "11110101001111000110101";
+  for (let i = 0; i < 23; i++) {
+    floatLowerMantissaGroup().add(
+      <Rect width={35} height={35} radius={5} fill={Solarized.yellow} stroke={Solarized.base01} lineWidth={2}>
+        <Txt text={lowerMantissaBits[i]} fontSize={24} fill={Solarized.text} />
+      </Rect>
+    );
+  }
+
+  // Create integer interpretation content
+  const intContentContainer = createRef<Node>();
+  view.add(
+    <Node ref={intContentContainer}>
+      {/* Integer value labels */}
+      <Txt text={'1074340905'} fontSize={40} fill={Solarized.text} y={-100} />
+      <Txt text={'1107067329'} fontSize={40} fill={Solarized.text} y={100} />
+      <Txt text={'<'} fontSize={72} fill={Solarized.text} x={0} y={0} rotation={90} />
+    </Node>
+  );
+
+  // Add layers to the lens system
+  lensSystem.addLayer({
+    name: 'floats',
+    backgroundColor: 'rgba(220, 50, 47, 0.2)', // red tint
+    content: floatContentContainer(),
+    opacity: 1
+  });
+
+  lensSystem.addLayer({
+    name: 'integers',
+    backgroundColor: 'rgba(38, 139, 210, 0.2)', // blue tint  
+    content: intContentContainer(),
+    opacity: 1
+  });
+
+  // Red lens moves from left and shows float interpretation
+  yield* all(
+    lensSystem.show(0.8),
+    lensSystem.moveTo(new Vector2(0, 0), 1.5),
+    lensSystem.switchToLayer('floats', 0.8)
+  );
+
+  yield* waitFor(2);
+
+  // Move lens off-screen and switch to blue for integer interpretation
+  yield* lensSystem.moveTo(new Vector2(1200, 0), 1.5);
+  
+  yield* waitFor(0.5);
+
+  // Change to blue lens and move from left for integer interpretation
+  yield* all(
+    lensSystem.changeColor('blue', 0.5),
+    lensSystem.moveTo(new Vector2(-1200, 0), 0) // instantly move to left
+  );
+
+  // Blue lens moves in and shows integer interpretation
+  yield* all(
+    lensSystem.moveTo(new Vector2(0, 0), 1.5),
+    lensSystem.switchToLayer('integers', 0.8)
+  );
+
+  yield* waitFor(2);
+
+  // Blue lens moves away
+  yield* lensSystem.moveTo(new Vector2(1200, 0), 1.5);
+
+  yield* waitFor(1);
+
+  /* phase 13 – fade everything out ---------------------------------- */
+  yield* all(
     bitGroupContainer().opacity(0, 1),
-    duplicateSignBox().opacity(0, 1),
-    duplicateExponentBox().opacity(0, 1),
-    duplicateMantissaBox().opacity(0, 1),
-    biasedFormatText().opacity(0, 1),
-    exponentArrow().opacity(0, 1),
-    mantissaArrow().opacity(0, 1),
+    upperBitContainer().opacity(0, 1),
+    lensSystem.hide(1),
     view.scale(1, 1),
   );
 });
