@@ -29,23 +29,6 @@ export interface SortableNode {
   value: number;
 }
 
-const makeFunnel = () => {
-  return (
-    <Line
-      points={[
-        [-50, 50],
-        [-50, 0],
-        [-75, -50],
-        [75, -50],
-        [50, -0],
-        [50, 50],
-      ]}
-      lineWidth={3}
-      fill={Solarized.green}
-    />
-  );
-};
-
 const moveAtConstantSpeed = (node: Node, pos: PossibleVector2) => {
   const distance = new Vector2(pos).sub(node.position()).magnitude;
   const speedPixelsPerSecond = 800;
@@ -76,7 +59,7 @@ export class Sorter extends Node {
 
   queuedNodePos(i: number): Vector2 {
     const queueHeadPosition = this.position().add(this.funnel().position());
-    return queueHeadPosition.add([this.queueOffset * i + 100, 0]);
+    return queueHeadPosition.add([this.queueOffset * i + 150, 0]);
   }
 
   public constructor(props?: SorterProps) {
@@ -94,8 +77,23 @@ export class Sorter extends Node {
     this.add(
       <>
         <Node ref={this.buckets} y={200} />
-        <Node ref={this.funnel} x={this.bucketPos(-1, false).x} y={-150}>
-          {makeFunnel()}
+        <Node ref={this.funnel} x={this.bucketPos(-1.5, false).x} y={-170}>
+          <Line
+            points={[
+              [-40, 70],
+              [-40, 0],
+              [-40, -40],
+              [60, -40],
+              [100, -80],
+              [100, 80],
+              [60, 40],
+              [40, 40],
+              [40, 0],
+              [40, 70],
+            ]}
+            lineWidth={3}
+            fill={Solarized.green}
+          />
         </Node>
       </>,
     );
@@ -145,7 +143,7 @@ export class Sorter extends Node {
       throw new Error(`Bucket index out of bounds: ${bucket}`);
     }
 
-    yield* moveAtConstantSpeed(headNode, this.bucketPos(-1).addY(yOffset));
+    yield* moveAtConstantSpeed(headNode, this.bucketPos(-1.5).addY(yOffset));
     yield* headNode.position(this.bucketPos(bucket).addY(yOffset), 0.5);
 
     const previousNNodes = this.nodesInBuckets[bucket].length;
