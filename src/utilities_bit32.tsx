@@ -9,6 +9,21 @@ import {
 import { Solarized } from './utilities';
 import { MyTxt } from './utilities_text';
 
+// IEEE 754 field size constants
+export const IEEE754_FIELDS = {
+  SIGN: 1,
+  EXPONENT: 8,
+  MANTISSA: 23,
+  TOTAL: 32,
+} as const;
+
+// Global IEEE 754 color scheme
+export const IEEE754_COLORS = {
+  sign: Solarized.green,
+  exponent: Solarized.magenta, 
+  mantissa: Solarized.yellow,
+} as const;
+
 export interface Bit32BlockConfig {
   // Data
   signBit?: string;
@@ -51,10 +66,13 @@ export class Bit32Block {
   private exponentBits: string;
   private mantissaBits: string;
   
-  // Box references for direct manipulation
+  // Box and text references for direct manipulation
   private signBoxes: Rect[] = [];
   private exponentBoxes: Rect[] = [];
   private mantissaBoxes: Rect[] = [];
+  private signTexts: MyTxt[] = [];
+  private exponentTexts: MyTxt[] = [];
+  private mantissaTexts: MyTxt[] = [];
   
   constructor(view: View2D, config: Bit32BlockConfig = {}) {
     this.view = view;
@@ -73,9 +91,9 @@ export class Bit32Block {
       innerGap: config.innerGap ?? 0,
       style: config.style ?? 'default',
       colors: {
-        sign: config.colors?.sign ?? Solarized.green,
-        exponent: config.colors?.exponent ?? Solarized.magenta,
-        mantissa: config.colors?.mantissa ?? Solarized.yellow,
+        sign: config.colors?.sign ?? IEEE754_COLORS.sign,
+        exponent: config.colors?.exponent ?? IEEE754_COLORS.exponent,
+        mantissa: config.colors?.mantissa ?? IEEE754_COLORS.mantissa,
       }
     };
     
@@ -109,18 +127,19 @@ export class Bit32Block {
     this.createBitBox(this.signGroup(), this.signBit, 'sign');
     
     // Create exponent bits (8 boxes)
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < IEEE754_FIELDS.EXPONENT; i++) {
       this.createBitBox(this.exponentGroup(), this.exponentBits[i], 'exponent');
     }
     
     // Create mantissa bits (23 boxes)
-    for (let i = 0; i < 23; i++) {
+    for (let i = 0; i < IEEE754_FIELDS.MANTISSA; i++) {
       this.createBitBox(this.mantissaGroup(), this.mantissaBits[i], 'mantissa');
     }
   }
   
   private createBitBox(parent: Layout, bit: string, type: 'sign' | 'exponent' | 'mantissa'): void {
     const box = createRef<Rect>();
+    const text = createRef<MyTxt>();
     const color = this.getColorForType(type);
     const fill = this.getFillForStyle(color);
     const stroke = this.getStrokeForStyle();
@@ -134,23 +153,29 @@ export class Bit32Block {
         fill={fill}
         stroke={stroke}
         lineWidth={this.config.lineWidth}
+        layout
+        justifyContent={'center'}
+        alignItems={'center'}
       >
         <MyTxt 
+          ref={text}
           text={bit} 
           fontSize={this.config.fontSize} 
           fill={Solarized.text}
-          textAlign={'center'}
         />
       </Rect>
     );
     
-    // Store reference in appropriate array
+    // Store references in appropriate arrays
     if (type === 'sign') {
       this.signBoxes.push(box());
+      this.signTexts.push(text());
     } else if (type === 'exponent') {
       this.exponentBoxes.push(box());
+      this.exponentTexts.push(text());
     } else {
       this.mantissaBoxes.push(box());
+      this.mantissaTexts.push(text());
     }
   }
   
@@ -170,46 +195,59 @@ export class Bit32Block {
   
   private getStrokeForStyle(): string {
     switch (this.config.style) {
-      case 'gray':
+      case 'gray': return Solarized.base00;
       case 'transparent': return Solarized.base01;
+      case 'colored': return Solarized.base1;
+      case 'default': return Solarized.base01;
       default: return Solarized.base01;
     }
   }
   
   // Data manipulation methods
   setBits(sign: string, exponent: string, mantissa: string): void {
+    // Validate bit lengths
+    if (sign.length !== IEEE754_FIELDS.SIGN) {
+      throw new Error(`Sign bit must be exactly ${IEEE754_FIELDS.SIGN} bit, got ${sign.length}`);
+    }
+    if (exponent.length !== IEEE754_FIELDS.EXPONENT) {
+      throw new Error(`Exponent must be exactly ${IEEE754_FIELDS.EXPONENT} bits, got ${exponent.length}`);
+    }
+    if (mantissa.length !== IEEE754_FIELDS.MANTISSA) {
+      throw new Error(`Mantissa must be exactly ${IEEE754_FIELDS.MANTISSA} bits, got ${mantissa.length}`);
+    }
+    
     this.signBit = sign;
     this.exponentBits = exponent;
     this.mantissaBits = mantissa;
     
-    // Update text content
-    if (this.signBoxes[0]) {
-      (this.signBoxes[0].children()[0] as MyTxt).text(sign);
+    // Update text content using stored text references
+    if (this.signTexts[0]) {
+      this.signTexts[0].text(sign);
     }
     
-    for (let i = 0; i < Math.min(8, exponent.length); i++) {
-      if (this.exponentBoxes[i]) {
-        (this.exponentBoxes[i].children()[0] as MyTxt).text(exponent[i]);
+    for (let i = 0; i < Math.min(IEEE754_FIELDS.EXPONENT, exponent.length); i++) {
+      if (this.exponentTexts[i]) {
+        this.exponentTexts[i].text(exponent[i]);
       }
     }
     
-    for (let i = 0; i < Math.min(23, mantissa.length); i++) {
-      if (this.mantissaBoxes[i]) {
-        (this.mantissaBoxes[i].children()[0] as MyTxt).text(mantissa[i]);
+    for (let i = 0; i < Math.min(IEEE754_FIELDS.MANTISSA, mantissa.length); i++) {
+      if (this.mantissaTexts[i]) {
+        this.mantissaTexts[i].text(mantissa[i]);
       }
     }
   }
   
   setFromFloat(value: number): void {
-    // Convert float to IEEE 754 binary representation
+    // Convert float to IEEE 754 binary representation (big-endian)
     const buffer = new ArrayBuffer(4);
     const view = new DataView(buffer);
-    view.setFloat32(0, value);
-    const bits = view.getUint32(0);
+    view.setFloat32(0, value, false); // false = big-endian
+    const bits = view.getUint32(0, false); // false = big-endian
     
     const signBit = (bits >>> 31).toString();
-    const exponentBits = ((bits >>> 23) & 0xFF).toString(2).padStart(8, '0');
-    const mantissaBits = (bits & 0x7FFFFF).toString(2).padStart(23, '0');
+    const exponentBits = ((bits >>> 23) & 0xFF).toString(2).padStart(IEEE754_FIELDS.EXPONENT, '0');
+    const mantissaBits = (bits & 0x7FFFFF).toString(2).padStart(IEEE754_FIELDS.MANTISSA, '0');
     
     this.setBits(signBit, exponentBits, mantissaBits);
   }
@@ -271,6 +309,18 @@ export class Bit32Block {
     if (this.config.style === 'colored') {
       yield* this.applyStyle('colored', duration);
     }
+  }
+
+  *applyIEEE754Colors(duration: number = 0.5): ThreadGenerator {
+    yield* this.setColors({
+      sign: IEEE754_COLORS.sign,
+      exponent: IEEE754_COLORS.exponent,
+      mantissa: IEEE754_COLORS.mantissa
+    }, duration);
+  }
+
+  *snapTogether(duration: number = 0.5): ThreadGenerator {
+    yield* this.setGaps(0, 0, duration); // Remove all gaps between and within groups
   }
   
   *setOpacity(opacity: number, duration: number = 0.5): ThreadGenerator {
@@ -358,6 +408,10 @@ export class Bit32Block {
   // Integration methods
   getNode(): Node {
     return this.container();
+  }
+  
+  getLayout(): Layout {
+    return this.layout();
   }
   
   *remove(duration: number = 0.8): ThreadGenerator {

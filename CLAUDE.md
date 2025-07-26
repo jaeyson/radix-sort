@@ -35,6 +35,34 @@
 
 ## Code Development Best Practices
 - Whenever you do complicated change or write substantial new code, you should check that it compiles
+- There should be as few "magic" numbers inside the code as possible -- Ideally, all important numbers are defined as constants at the top of the file
+- The code should be structured - You should create new classes whenever the same code might be used in the future
 
 ## Naming Conventions
 - You should always use MyTxt, never Txt
+- You should always use MyLatex, never Latex
+
+## IEEE 754 Color Scheme
+- Use the global `IEEE754_COLORS` constant from `utilities_bit32.tsx` for consistent IEEE 754 bit representation colors:
+  - **Sign bit**: Green (`IEEE754_COLORS.sign`)
+  - **Exponent bits**: Magenta (`IEEE754_COLORS.exponent`) 
+  - **Mantissa bits**: Yellow (`IEEE754_COLORS.mantissa`)
+  - This ensures consistent colors across all scenes and components
+
+## Transforms and Positioning
+- Prefer world/local transforms when connecting distant nodes. It prevents misalignment when the camera scales.
+
+## Code Refinement and Readability
+- When updating complex scenes like floatFormatScene, prioritize code succinctness and readability
+  - Use array operations and functional programming techniques to reduce code complexity
+  - Example: Replace repetitive opacity animations with a concise map operation
+    ```typescript
+    const elementsToHide = [
+      sciBox(), signHighlight(), mantissaHi(), exponentHi(),
+      duplicateSignBox(), duplicateExponentBox(), duplicateMantissaBox(),
+      biasedFormatText(), exponentArrow(), mantissaArrow()
+    ];
+    yield* all(...elementsToHide.map(el => el.opacity(0, TIMING.MEDIUM)));
+    ```
+  - This approach reduces code duplication and makes the intention clearer
+  - Use consistent timing constants like `TIMING.MEDIUM` and `TIMING.SLOW` instead of hardcoded values

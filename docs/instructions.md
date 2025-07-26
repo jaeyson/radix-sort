@@ -180,6 +180,8 @@ Also the old 32 bit blocks should "snap together" at the beginning when they los
 
 Remember, the lens functionality is that behind the lens we see something different than outside the lens! Now the lens simply block the view and you do the change outside of them. No! Outside of the lens, we see just boring 32 bits. Only inside the lens we color them. 
 
+Only after the red lens appear, we wait a bit and then show the two floating point numbers represented by the bits. Both numbers have the same distance from respective block of bits. 
+
 -------------------------------------------------------
 [head]
 

@@ -6,7 +6,7 @@ import {
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
-import { Bit32Block } from '../utilities_bit32';
+import { Bit32Block, IEEE754_COLORS } from '../utilities_bit32';
 
 export default makeScene2D(function* (view) {
   // Background
@@ -79,7 +79,7 @@ export default makeScene2D(function* (view) {
   );
   yield* waitFor(1);
   
-  // Demo 7: Custom colors for integer interpretation
+  // Demo 7: Custom colors for integer interpretation (monochrome blue)
   yield* all(
     piIntBlock.setColors({
       sign: Solarized.cyan,
@@ -95,6 +95,13 @@ export default makeScene2D(function* (view) {
     eIntBlock.applyStyle('colored', 0.8)
   );
   yield* waitFor(2);
+
+  // Demo 7.5: Reset to IEEE 754 colors
+  yield* all(
+    piBlock.applyIEEE754Colors(0.8),
+    eBlock.applyIEEE754Colors(0.8)
+  );
+  yield* waitFor(1);
   
   // Demo 8: Gap manipulation
   yield* all(

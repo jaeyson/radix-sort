@@ -3,6 +3,7 @@ import { all, createRef, sequence, tween, Vector2, waitFor } from '@motion-canva
 
 import { Solarized } from '../utilities';
 import { MyTxt } from '../utilities_text';
+import { BoundingRect } from '../utilities_components';
 
 export default makeScene2D(function* (view) {
   // Background
@@ -13,22 +14,16 @@ export default makeScene2D(function* (view) {
   const centralLabel = createRef<Layout>();
 
   view.add(
-    <Rect
+    <BoundingRect
       ref={centralBox}
-      radius={30}
-      stroke={Solarized.blue}
-      lineWidth={5}
-      fill={Solarized.base3}
-      // Size auto-binds to the inner label plus margin
-      width={() => centralLabel().width() + 120}
-      height={() => centralLabel().height() + 80}
+      contentRef={centralLabel}
       x={1000} // start off-screen to the right
     >
       <Layout ref={centralLabel} layout direction={'column'} alignItems={'center'}>
         <MyTxt text={'Quicksort'} fontSize={72} />
         <MyTxt text={'Mergesort'} fontSize={72} />
       </Layout>
-    </Rect>,
+    </BoundingRect>,
   );
 
   // Bring central label to centre of the screen

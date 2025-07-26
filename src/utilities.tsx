@@ -53,6 +53,18 @@ export const FONT_FAMILY = 'Computer Modern Serif, Noto Color Emoji, sans-serif'
 // sans-serif so that it's visible CMU hasn't loaded
 // (if this has happened to you, just force a HMR update by touching a file)
 
+// Animation timing constants
+export const TIMING = {
+  FAST: 0.5,
+  MEDIUM: 1,  
+  SLOW: 2,
+  VERY_SLOW: 3,
+  EXTRA_SLOW: 5,
+  DELAY_FAST: 0.05,
+  DELAY_MEDIUM: 0.2,
+  DELAY_SLOW: 0.5,
+} as const;
+
 export interface IconProps extends LayoutProps {
   path: string;
   color: Color | string;
