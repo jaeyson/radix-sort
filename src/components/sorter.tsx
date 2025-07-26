@@ -12,11 +12,13 @@ import {
   Reference,
   sequence,
   useLogger,
+  useRandom,
   Vector2,
   waitFor,
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
+import { marbleSounds, suckSound } from '../utilities_audio';
 
 export interface SorterProps extends NodeProps {
   nBuckets?: number;
@@ -130,6 +132,9 @@ export class Sorter extends Node {
     const headSortableNode = this.queuedNodes.shift()!;
     const { node: headNode, value } = headSortableNode;
 
+    const random = useRandom();
+    suckSound.detune(random.nextInt(-300, 300)).gain(random.nextInt(-15, -10)).play();
+
     yield* headNode.position(this.position().add(this.funnel().position()), 0.5);
 
     const yOffset = -50;
@@ -145,6 +150,19 @@ export class Sorter extends Node {
 
     const previousNNodes = this.nodesInBuckets[bucket].length;
     this.nodesInBuckets[bucket].push(headSortableNode);
+
+    // bfsSounds[bucket].play();
+    marbleSounds[random.nextInt(0, marbleSounds.length)]
+      // .detune(random.nextInt(-100, 100))
+      .gain(-6)
+      .play(0);
+
+    // [0.22, 0.44, 0.54, 0.6].forEach((delaySec, i) => {
+    //   marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
+    //     .detune(random.nextInt(-100, 100))
+    //     .gain(-i * 6)
+    //     .play(delaySec);
+    // });
 
     yield* all(
       headNode.position(

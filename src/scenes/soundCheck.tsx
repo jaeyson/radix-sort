@@ -8,9 +8,9 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 
-import bookAudio from '../../audio/click_0.wav';
+import { bfsSounds } from '../utilities_audio';
 
-const book = sound(bookAudio); //.trim(1.3, 3);
+const click0 = sound('../../audio/click_0.wav');
 
 export default makeScene2D(function* (view) {
   const rect = createRef<Rect>();
@@ -20,7 +20,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(0.3);
   yield* rect().scale(2, 0.1, easeInOutExpo).to(1, 0.6, easeInExpo);
   rect().fill('#ffa56d');
-  book.play();
+  click0.play();
   yield* all(rect().ripple(1));
   yield* waitFor(3);
 });
