@@ -7,6 +7,7 @@ import {
   Reference,
   sequence,
   useLogger,
+  Vector2,
   waitFor,
 } from '@motion-canvas/core';
 
@@ -21,7 +22,7 @@ function zip<T, U>(a: T[], b: U[]): [T, U][] {
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
 
-  const numbers = [17, 3, 75, 57, 10, 25, 78, 53, 12, 79, 64, 2, 87];
+  const numbers = [17, '03', 75, 57, 10, 25, 78, 53, 12, 79, 64, '02', 87];
   const numbersRefs: Reference<MyTxt>[] = [];
 
   const sorter = createRef<Sorter>();
@@ -65,7 +66,11 @@ export default makeScene2D(function* (view) {
   yield* sorter().consumeAll((x) => Math.floor(x / 10));
 
   yield* waitFor(1);
-  yield* sorter().outputAll();
+  yield* sorter().outputAll(
+    sorter()
+      .bucketPos(0)
+      .add([-300, sorter().bucketHeight + 75]),
+  );
   yield* waitFor(1);
   yield* sorter().opacity(0, 1);
 

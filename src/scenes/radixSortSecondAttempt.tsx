@@ -1,4 +1,4 @@
-import { Camera, Circle, makeScene2D, Node, Rect } from '@motion-canvas/2d';
+import { Camera, Circle, Layout, makeScene2D, Node, Rect } from '@motion-canvas/2d';
 import {
   all,
   chain,
@@ -26,13 +26,30 @@ export default makeScene2D(function* (view) {
   cameraRef().add(<Sorter ref={sorter1} y={-100} />);
   cameraRef().add(<Sorter ref={sorter2} y={600} opacity={0} />);
 
-  const numbers = [24, 36, 68, 78, 6, 28, 47, 12, 39, 81, 62, 65, 73];
+  const numbers = [
+    '24',
+    '36',
+    '68',
+    '78',
+    '06',
+    '28',
+    '47',
+    '12',
+    '39',
+    '81',
+    '62',
+    '65',
+    '73',
+  ];
   const numbersNodes: MyTxt[] = [];
 
   for (let i = 0; i < numbers.length; i++) {
     const numberNode = (
-      <MyTxt text={`${numbers[i]}`} fontSize={64} x={1000} y={-240} />
-    ) as MyTxt;
+      <Layout x={1000} y={-240} layout={true}>
+        <MyTxt text={`${numbers[i][0]}`} fontSize={64} fill={Solarized.blue} />
+        <MyTxt text={`${numbers[i][1]}`} fontSize={64} />
+      </Layout>
+    ) as Node;
     cameraRef().add(numberNode);
     numbersNodes.push(numberNode);
   }
@@ -54,7 +71,9 @@ export default makeScene2D(function* (view) {
     })
     .filter(({ num }) => Math.floor(num / 10) === digitToHighlight)
     .map(({ num, i }) => {
-      return numbersNodes[i].fill(Solarized.red);
+      return numbersNodes[i].children().map((child, i) => {
+        child.fontWeight(600); // TODO
+      });
     });
 
   yield* waitFor(1);

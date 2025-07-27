@@ -19,7 +19,7 @@ export default makeScene2D(function* (view) {
   const sorter = createRef<Sorter>();
   view.add(<Sorter ref={sorter} />);
 
-  const numbers = [10, 3, 75, 57, 17, 25, 78, 53, 12, 79, 64, 2, 87];
+  const numbers = [10, '03', 75, 57, 17, 25, 78, 53, 12, 79, 64, '02', 87];
   const numbersRefs: Reference<MyTxt>[] = [];
 
   for (let i = 0; i < numbers.length; i++) {
@@ -46,7 +46,11 @@ export default makeScene2D(function* (view) {
   yield* sorter().consumeAll((x) => Math.floor(x / 10));
 
   yield* waitFor(1);
-  yield* sorter().outputAll();
+  yield* sorter().outputAll(
+    sorter()
+      .bucketPos(0)
+      .add([-300, sorter().bucketHeight + 75]),
+  );
   yield* waitFor(1);
   yield* all(...numbersRefs.map((x) => x().position(x().position().add([0, -700]), 1)));
 
@@ -72,7 +76,7 @@ export default makeScene2D(function* (view) {
 
     yield* all(sorter().closeDoors(), sorter().queueUpAll(queuedNodes));
     yield* sorter().consumeAll((x) => Math.floor(x % 10));
-    yield* sorter().outputAll([-800 + nSeen * sorter().queueOffset, 400]);
+    yield* sorter().outputAll([-850 + nSeen * sorter().queueOffset, 400]);
 
     nSeen += queuedNodes.length;
   }
