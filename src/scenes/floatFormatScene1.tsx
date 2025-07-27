@@ -17,6 +17,7 @@ import {
   waitFor,
   easeInOutCubic,
   Vector2,
+  useLogger,
 } from '@motion-canvas/core';
 
 import { Solarized, TIMING, FONT_SIZES } from '../utilities';
@@ -191,6 +192,8 @@ const Superscript = ({
 export default makeScene2D(function* (view) {
   // Background
   view.fill(Solarized.background);
+  
+  const logger = useLogger();
   
   //--------------------------------------------------------------------
   // 1.  BASIC STYLES & LENS CONSTANTS ---------------------------------
@@ -912,7 +915,7 @@ export default makeScene2D(function* (view) {
   /* phase 11.5 – add William Kahan image ----------------------------- */
   // Create container for Kahan image and name
   const kahanContainer = createRef<Layout>();
-  const kahanImage = createRef<Img>();
+  const kahanImage = createRef<Rect>();
   const kahanName = createRef<MyTxt>();
   
   view.add(
@@ -923,10 +926,11 @@ export default makeScene2D(function* (view) {
       gap={20}
       opacity={0}
     >
-      <Img
+      <Rect
         ref={kahanImage}
-        src={'./src/fig/William_Kahan.jpg'}
+        width={394}
         height={300}
+        fill={Solarized.green}
         radius={10}
       />
       <MyTxt
@@ -938,15 +942,40 @@ export default makeScene2D(function* (view) {
     </Layout>
   );
   
-  // Position in top right corner manually
-  // We need to account for the container's size and the desired gap
-  kahanContainer().position({
-    x: view.size().x / 2 - 200, // Right edge minus half the approximate width minus gap
-    y: -view.size().y / 2 + 200  // Top edge plus half the approximate height plus gap
-  });
+  // Start with container in center and visible
+  kahanContainer().position({x: 0, y: 0});
+  kahanContainer().opacity(1);
   
-  // Fade in Kahan image
-  yield* kahanContainer().opacity(1, TIMING.MEDIUM);
+  // Position the name below the image using nextTo
+  nextTo(kahanName(), kahanImage(), 'down', 20);
+  
+  // Wait a moment to see it in center
+  yield* waitFor(TIMING.MEDIUM);
+  
+  // Debug: check image and container sizes before positioning
+  logger.info('=== Before toCorner ===');
+  logger.info(`Img width: ${kahanImage().width()}, height: ${kahanImage().height()}`);
+  logger.info(`Container width: ${kahanContainer().width()}, height: ${kahanContainer().height()}`);
+  logger.info(`Container scale: ${kahanContainer().scale()}`);
+  logger.info(`View size: ${view.size()}`);
+  logger.info(`Screen edges: L=${-view.size().x/2}, R=${view.size().x/2}, T=${-view.size().y/2}, B=${view.size().y/2}`);
+  
+  // Manual calculation of what toCorner should do
+  const containerWidth = kahanContainer().width();
+  const containerHeight = kahanContainer().height();
+  const expectedX = view.size().x/2 - 50 - containerWidth/2;
+  const expectedY = -view.size().y/2 + 50 + containerHeight/2;
+  logger.info(`Expected position for UR corner: x=${expectedX}, y=${expectedY}`);
+  logger.info(`Expected edges: L=${expectedX - containerWidth/2}, R=${expectedX + containerWidth/2}, T=${expectedY - containerHeight/2}, B=${expectedY + containerHeight/2}`);
+  
+  // Now animate to corner to test toCorner function (explicitly use world coordinates)
+  yield* toCorner(kahanContainer(), 'UR', 50, 50, TIMING.SLOW, { container: null });
+  
+  // Debug: check actual position after animation
+  logger.info('=== After toCorner ===');
+  logger.info(`Actual position: ${kahanContainer().position()}`);
+  const actualPos = kahanContainer().position();
+  logger.info(`Actual edges: L=${actualPos.x - containerWidth/2}, R=${actualPos.x + containerWidth/2}, T=${actualPos.y - containerHeight/2}, B=${actualPos.y + containerHeight/2}`);
   yield* waitFor(TIMING.SLOW);
 
   /* phase 12 – comparison animation --------------------------------- */

@@ -6,6 +6,7 @@ import {
   Txt, // using standard Txt component
   Circle,
   Node,
+  Img,
 } from '@motion-canvas/2d';
 import {
   all,
@@ -23,7 +24,7 @@ import { Solarized, TIMING, FONT_SIZES, dumpTree, edgesInWorld } from '../utilit
 import { LensSystem } from '../utilities_lens';
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { MyTxt, MyLatex } from '../utilities_text';
-import { nextTo, alignTo, moveTo, toEdge, shift } from '../utilities_moving';
+import { nextTo, alignTo, moveTo, toEdge, shift, toCorner } from '../utilities_moving';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { EXAMPLE_1_BITS, EXAMPLE_2_BITS, FLOAT_8BIT_EXAMPLES, TEXT_CONTENT } from '../utilities_8bitFloat';
 
@@ -352,6 +353,60 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(TIMING.EXTRA_SLOW);
 
+  /* add William Kahan image and Turing award text */
+  // Create container for Kahan image and award text
+  const kahanContainer = createRef<Layout>();
+  const kahanImage = createRef<Img>();
+  const turingAwardText = createRef<MyTxt>();
+  
+  view.add(
+    <Layout
+      ref={kahanContainer}
+      direction={'column'}
+      alignItems={'center'}
+      gap={20}
+      opacity={0}
+    >
+      <Rect
+        ref={kahanImage}
+        width={394}
+        height={300}
+        fill={Solarized.blue}
+        radius={10}
+      />
+      <MyTxt
+        ref={turingAwardText}
+        text={'Turing award (1989)'}
+        fontSize={32}
+        fill={Solarized.text}
+      />
+    </Layout>
+  );
+  
+  // Start with container in center and visible
+  kahanContainer().position({x: 0, y: 0});
+  kahanContainer().opacity(1);
+  
+  // Position the award text below the image using nextTo
+  nextTo(turingAwardText(), kahanImage(), 'down', 20);
+  
+  // Wait a moment to see it in center
+  yield* waitFor(TIMING.MEDIUM);
+  
+  // Debug container dimensions before toCorner
+  logger.info('=== Before toCorner (Rect test) ===');
+  logger.info(`Container width: ${kahanContainer().width()}, height: ${kahanContainer().height()}`);
+  logger.info(`Container position: ${kahanContainer().position()}`);
+  
+  // Now animate to corner to test toCorner function (explicitly use world coordinates)
+  yield* toCorner(kahanContainer(), 'UR', 50, 50, TIMING.SLOW, { container: null });
+  
+  // Debug after toCorner
+  logger.info('=== After toCorner (Rect test) ===');
+  logger.info(`Container final position: ${kahanContainer().position()}`);
+  logger.info(`Container final width: ${kahanContainer().width()}, height: ${kahanContainer().height()}`);
+  yield* waitFor(TIMING.SLOW);
+
   /* fade everything out */
   yield* all(
     mainBitBlock.setOpacity(0, TIMING.MEDIUM),
@@ -359,6 +414,7 @@ export default makeScene2D(function* (view) {
     lensSystem.hide(TIMING.MEDIUM),
     finalComparison().opacity(0, TIMING.MEDIUM),
     asFloatsLabel().opacity(0, TIMING.MEDIUM),
-    asIntegersLabel().opacity(0, TIMING.MEDIUM)
+    asIntegersLabel().opacity(0, TIMING.MEDIUM),
+    kahanContainer().opacity(0, TIMING.MEDIUM)
   );
 });

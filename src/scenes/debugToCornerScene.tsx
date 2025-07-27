@@ -61,9 +61,13 @@ export default makeScene2D(function* (view) {
     />
   );
   
-  // Log screen dimensions
+  // Log screen dimensions and scaling
   logger.info(`Screen dimensions: ${view.size().x} x ${view.size().y}`);
   logger.info(`Screen edges: L=${-view.size().x/2}, R=${view.size().x/2}, T=${-view.size().y/2}, B=${view.size().y/2}`);
+  logger.info(`View scale: ${view.scale()}`);
+  logger.info(`View absoluteScale: ${view.absoluteScale()}`);
+  logger.info(`View position: ${view.position()}`);
+  logger.info(`View absolutePosition: ${view.absolutePosition()}`);
   
   // Test if each corner of the object is visible
   const checkVisibility = (label: string) => {
