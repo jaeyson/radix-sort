@@ -13,10 +13,11 @@ import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import bucketSortIntro from './scenes/bucketSortIntro?scene';
 import bucketSortIsStable from './scenes/bucketSortIsStable?scene';
 import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
+import debugToCornerScene from './scenes/debugToCornerScene?scene';
 
 import soundCheckScene from './scenes/soundCheck?scene';
 
 export default makeProject({
   experimentalFeatures: true,
-  scenes: [bucketSortIntro, bucketSortIsStable, radixSortFirstAttempt, radixSortSecondAttempt, bitLensScene, floatFormatScene1, floatFormatScene2, biasedFormatScene, radixSortFloatsScene, soundCheckScene, comparisonSortFlexibility],
+  scenes: [debugToCornerScene, bucketSortIntro, bucketSortIsStable, radixSortFirstAttempt, radixSortSecondAttempt, bitLensScene, floatFormatScene1, floatFormatScene2, biasedFormatScene, radixSortFloatsScene, soundCheckScene, comparisonSortFlexibility],
 });

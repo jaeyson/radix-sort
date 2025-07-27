@@ -12,6 +12,85 @@
 
 ## Utility Functions
 - In utilities_moving.tsx we implement manim-like functions that you can use for positioning. Its often much better than use motion canvas directly
+- Motion Canvas Positioning Utilities
+
+  The utilities_moving.tsx module provides a comprehensive set of functions for positioning and animating nodes in Motion Canvas. All functions support both instant positioning
+  (duration=0) and smooth animations (duration>0), and can work in either local coordinate space (relative to a container) or world coordinate space (absolute screen positioning).
+
+  Core Positioning Functions
+
+  moveTo(node, target, duration, opts) - Moves a node to a specific position or to another node's center. Use this for basic positioning when you know the exact coordinates or
+  want to center one element on another.
+  // Move box to coordinates (100, 50) instantly
+  yield* moveTo(box, new Vector2(100, 50));
+
+  // Animate box to center on another element over 1.5 seconds
+  yield* moveTo(box, targetElement, 1.5);
+
+  shift(node, offset, duration, opts) - Moves a node by a relative offset from its current position. Perfect for nudging elements or creating relative movements.
+  // Move box 50 pixels right and 30 pixels down
+  yield* shift(box, new Vector2(50, 30), 1.0);
+
+  Edge and Corner Positioning
+
+  toEdge(node, direction, gap, duration, opts) - Snaps a node to the edge of a container or screen while preserving the perpendicular coordinate. The gap creates space between the
+   node's edge and the container edge. Use the optional position parameter (0-1) to override the perpendicular coordinate.
+  // Move box to right edge with 20px gap, keep current Y position
+  yield* toEdge(box, 'right', 20);
+
+  // Animate to top edge over 1 second, position at 25% from left
+  yield* toEdge(box, 'up', 50, 1.0, {position: 0.25});
+
+  // Snap to screen's left edge (world mode)
+  yield* toEdge(box, 'left', 10, 0, {container: null});
+
+  toCorner(node, corner, gapX, gapY, duration, opts) - Positions a node at a corner with separate horizontal and vertical gaps. Uses single smooth animation (not two separate
+  movements). Corners are specified as 'UL' (upper-left), 'UR' (upper-right), 'DL' (down-left), 'DR' (down-right).
+  // Move to upper-right corner with 30px gaps
+  yield* toCorner(logo, 'UR', 30, 30);
+
+  // Animate to bottom-left with different X/Y gaps
+  yield* toCorner(watermark, 'DL', 50, 20, 2.0);
+
+  Relative Positioning
+
+  nextTo(node, target, direction, gap, duration, opts) - Places a node adjacent to another node with automatic center alignment on the perpendicular axis. Essential for creating
+  layouts where elements need to be positioned relative to each other.
+  // Place button to the right of text, centered vertically
+  yield* nextTo(button, textLabel, 'right', 20);
+
+  // Animate title above the main content
+  yield* nextTo(title, content, 'up', 40, 1.5);
+
+  alignTo(node, target, direction, gap, duration, opts) - Aligns one edge of a node with the same edge of another node, useful when you want edges to line up rather than
+  centering.
+  // Align left edges of two elements
+  yield* alignTo(sidebar, mainContent, 'left', 0);
+
+  // Align bottom edges with some separation
+  yield* alignTo(footer, container, 'down', -10);
+
+  betweenY(node, upper, lower, duration, opts) - Positions a node vertically centered between two other nodes while preserving its X coordinate. Perfect for placing comparison
+  symbols, arrows, or labels between elements.
+  // Place comparison arrow between two numbers
+  yield* betweenY(arrow, topNumber, bottomNumber);
+
+  Advanced Features
+
+  slideIn(node, targetPosition, fromDirection, duration, opts) - Animates a node sliding in from off-screen to a target position with fade-in effect. Great for introducing
+  elements dramatically.
+  // Slide title in from the left
+  yield* slideIn(title, new Vector2(0, -200), 'left', 1.5);
+
+  Coordinate Spaces and Options
+
+  All functions accept an opts parameter to control coordinate space and behavior:
+  - container: null - Use world/screen coordinates (absolute positioning)
+  - container: myLayout - Use local coordinates relative to a container
+  - gapMode: 'screen' - Interpret gaps as screen pixels (useful when zoomed)
+  - viewForWorldEdges: myView - Override which view defines screen edges
+
+  These utilities eliminate the need for manual coordinate calculations and provide consistent, predictable positioning behavior across different scenarios and coordinate systems.
 
 ## Screen Dimensions in Motion Canvas
 - You can get screen dimensions dynamically using view or project settings
@@ -82,3 +161,4 @@
     const logger = useLogger();
     logger.info('=== Float Format Scene 2 Starting ===');
     ```
+  - do not use console.log

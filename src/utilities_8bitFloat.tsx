@@ -4,7 +4,7 @@
 // ===================================================================
 
 // Primary 8-bit patterns for our examples
-export const EXAMPLE_1_BITS = '00100010'; // Must be positive (starts with 0) - gives 0.15625
+export const EXAMPLE_1_BITS = '00100001'; // Must be positive (starts with 0) - gives 0.5078125
 export const EXAMPLE_2_BITS = '01001011'; // Must be positive (starts with 0) - changed to positive
 
 // Computed values from the bit patterns

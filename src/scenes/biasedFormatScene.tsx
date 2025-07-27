@@ -8,14 +8,18 @@ import {
   Vector2,
   tween,
   sequence,
+  useLogger,
 } from '@motion-canvas/core';
 
-import { Solarized } from '../utilities';
+import { Solarized, indicate } from '../utilities';
 import { MyTxt } from '../utilities_text';
+import { EXAMPLE_1_BITS } from '../utilities_8bitFloat';
 
 export default makeScene2D(function* (view) {
   // Background
   view.fill(Solarized.background);
+  
+  const logger = useLogger();
 
   // ─────────────────────────────────────────────────────────
   // Constants & Configuration
@@ -157,6 +161,59 @@ export default makeScene2D(function* (view) {
     />
   );
   
+  // Create highlight rectangles for current example's exponent and its bit string
+  const highlightExampleExponentRect = createRef<Rect>();
+  const highlightExampleBitStringRect = createRef<Rect>();
+  
+  // Extract exponent from current example (automatically synced with floatFormatScene)
+  const exampleBits = EXAMPLE_1_BITS; // Current example from utilities_8bitFloat
+  const exponentBits = exampleBits.substring(1, 5); // Extract bits 1-4 (0100)
+  const exponentValue = parseInt(exponentBits, 2); // Convert to decimal (4)
+  const bias = 7;
+  const actualExponent = exponentValue - bias; // 4 - 7 = -3
+  
+  // Debug outputs
+  logger.info("=== Biased Format Scene Debug ===");
+  logger.info(`Example bits: ${exampleBits}`);
+  logger.info(`Exponent bits: ${exponentBits}`);
+  logger.info(`Exponent value: ${exponentValue}`);
+  logger.info(`Actual exponent (after bias): ${actualExponent}`);
+  
+  // Find index of the actual exponent in exponent values
+  const exampleExponentIndex = exponentValues.findIndex(val => val === actualExponent);
+  logger.info(`Example exponent index: ${exampleExponentIndex}`);
+  
+  // Debug the bit strings
+  logger.info(`Original bitStrings: ${bitStrings.join(', ')}`);
+  logger.info(`Rotated bitStrings: ${rotatedBitStrings.join(', ')}`);
+  
+  // After the 7-position left shift, bit strings move but exponents stay in place
+  // We need to find where the corresponding bit string ends up after the shift
+  // First, find where "0100" is in the rotated array
+  const targetBitString = exponentBits; // "0100"
+  const rotatedIndex = rotatedBitStrings.findIndex(str => str === targetBitString);
+  logger.info(`Target bit string: ${targetBitString}`);
+  logger.info(`Rotated index of target: ${rotatedIndex}`);
+  
+  // After shifting left by 7, the bit string at rotatedIndex is now visible under -3
+  const shiftedBitStringIndex = rotatedIndex;
+  logger.info(`Shifted bit string index: ${shiftedBitStringIndex}`);
+  logger.info(`Bit string at shifted index: ${allBitStrings[shiftedBitStringIndex]}`);
+  
+  mainContainer().add(
+    <Rect
+      ref={highlightExampleExponentRect}
+      width={() => exponentRefs[exampleExponentIndex]().width() + HIGHLIGHT_PADDING}
+      height={() => exponentRefs[exampleExponentIndex]().height() + HIGHLIGHT_PADDING}
+      radius={HIGHLIGHT_RADIUS}
+      fill={HIGHLIGHT_COLOR}
+      position={() => exponentRefs[exampleExponentIndex]().position()}
+      opacity={0}
+    />
+  );
+  
+  // Create the bit string highlight rect but don't add it yet - will add after shift
+  
   // ─────────────────────────────────────────────────────────
   // Cyclical Rotation Functions
   // ─────────────────────────────────────────────────────────
@@ -181,7 +238,7 @@ export default makeScene2D(function* (view) {
   // Animation Sequence
   // ─────────────────────────────────────────────────────────
   
-  // Fade in exponent numbers with small delays, one after each other (no heading at first)
+  // 1. Write all numbers first
   yield* sequence(
     INITIAL_DELAY,
     ...exponentRefs.map(ref => ref().opacity(1, 0.3))
@@ -189,10 +246,35 @@ export default makeScene2D(function* (view) {
   
   yield* waitFor(1.0);
   
-  // Fade in only the first 16 visible bit strings. The duplicate set stays hidden for now.
+  // 2. Indicate 0 and write "0000" below it
+  const zeroIndex = exponentValues.findIndex(val => val === 0);
+  yield* all(
+    indicate(exponentRefs[zeroIndex]()),
+    bitStringRefs[zeroIndex]().opacity(1, 0.3)
+  );
+  
+  yield* waitFor(0.5);
+  
+  // 3. Indicate 1 and write "0001" below it
+  const oneIndex = exponentValues.findIndex(val => val === 1);
+  yield* all(
+    indicate(exponentRefs[oneIndex]()),
+    bitStringRefs[oneIndex]().opacity(1, 0.3)
+  );
+  
+  yield* waitFor(0.5);
+  
+  // 4. In quick succession, indicate + write the rest in binary order (2,3,4,5,6,7,8,-7,-6,-5,-4,-3,-2,-1)
+  const binaryOrder = [2, 3, 4, 5, 6, 7, 8, -7, -6, -5, -4, -3, -2, -1];
   yield* sequence(
-    INITIAL_DELAY,
-    ...bitStringRefs.slice(0, 16).map(ref => ref().opacity(1, 0.3))
+    0.2, // Small delay between each animation start
+    ...binaryOrder.map(exponentValue => {
+      const index = exponentValues.findIndex(val => val === exponentValue);
+      return all(
+        indicate(exponentRefs[index]()),
+        bitStringRefs[index]().opacity(1, 0.1) // Faster appearance
+      );
+    })
   );
   
   yield* waitFor(0.5);
@@ -239,10 +321,62 @@ export default makeScene2D(function* (view) {
   
   yield* waitFor(2);
   
+  // Create and add the bit string highlight rectangle AFTER the shift
+  mainContainer().add(
+    <Rect
+      ref={highlightExampleBitStringRect}
+      width={() => bitStringRefs[shiftedBitStringIndex]().width() + HIGHLIGHT_PADDING}
+      height={() => bitStringRefs[shiftedBitStringIndex]().height() + HIGHLIGHT_PADDING}
+      radius={HIGHLIGHT_RADIUS}
+      fill={HIGHLIGHT_COLOR}
+      position={bitStringRefs[shiftedBitStringIndex]().position()}
+      rotation={BIT_STRING_ROTATION_ANGLE}
+      opacity={0}
+      zIndex={10} // Ensure it's above the bit strings
+    />
+  );
+  
+  // Debug: log positions before highlighting
+  logger.info("=== Before highlighting ===");
+  logger.info(`Exponent position: ${exponentRefs[exampleExponentIndex]().position()}`);
+  logger.info(`Bit string position: ${bitStringRefs[shiftedBitStringIndex]().position()}`);
+  logger.info(`Highlight rect position: ${highlightExampleBitStringRect().position()}`);
+  
+  // More detailed position debugging
+  const bitStringPos = bitStringRefs[shiftedBitStringIndex]().position();
+  const highlightPos = highlightExampleBitStringRect().position();
+  logger.info(`Bit string X: ${bitStringPos.x}, Y: ${bitStringPos.y}`);
+  logger.info(`Highlight rect X: ${highlightPos.x}, Y: ${highlightPos.y}`);
+  logger.info(`Highlight rect width: ${highlightExampleBitStringRect().width()}`);
+  logger.info(`Highlight rect height: ${highlightExampleBitStringRect().height()}`);
+  logger.info(`Screen bounds: X: ${-SCREEN_WIDTH/2} to ${SCREEN_WIDTH/2}, Y: ${-SCREEN_HEIGHT/2} to ${SCREEN_HEIGHT/2}`);
+  
+  // Highlight current example's exponent and its corresponding bit string
+  yield* all(
+    highlightExampleExponentRect().opacity(0.3, 0.5),
+    highlightExampleBitStringRect().opacity(0.3, 0.5)
+  );
+  
+  // Debug: log what's actually being highlighted
+  logger.info("=== After animation ===");
+  logger.info(`Highlighted exponent text: ${exponentRefs[exampleExponentIndex]().text()}`);
+  logger.info(`Highlighted bit string text: ${bitStringRefs[shiftedBitStringIndex]().text()}`);
+  logger.info(`Highlighted bit string position: ${bitStringRefs[shiftedBitStringIndex]().position()}`);
+  logger.info(`Highlight rect visible: opacity=${highlightExampleBitStringRect().opacity()}`);
+  
+  // Final position check
+  const finalHighlightPos = highlightExampleBitStringRect().position();
+  logger.info(`Final highlight rect position - X: ${finalHighlightPos.x}, Y: ${finalHighlightPos.y}`);
+  logger.info(`Is highlight rect in view? X in bounds: ${Math.abs(finalHighlightPos.x) < SCREEN_WIDTH/2}, Y in bounds: ${Math.abs(finalHighlightPos.y) < SCREEN_HEIGHT/2}`);
+  
+  yield* waitFor(2);
+  
   // Fade out
   yield* all(
     representationTypeRef().opacity(0, 1.0),
     highlightRect().opacity(0, 1.0),
+    highlightExampleExponentRect().opacity(0, 1.0),
+    highlightExampleBitStringRect().opacity(0, 1.0),
     ...exponentRefs.map(ref => ref().opacity(0, 1.0)),
     ...bitStringRefs.map(ref => ref().opacity(0, 1.0))
   );

@@ -8,6 +8,7 @@ import {
 } from '@motion-canvas/core';
 import { Solarized } from './utilities';
 import { MyTxt } from './utilities_text';
+import { slideIn } from './utilities_moving';
 
 // IEEE 754 8-bit float field size constants
 export const IEEE754_FIELDS = {
@@ -48,6 +49,9 @@ export interface Bit32BlockConfig {
     exponent?: string;
     mantissa?: string;
   };
+  
+  // Value visibility
+  showValuesOnInit?: boolean;
 }
 
 export class Bit32Block {
@@ -94,7 +98,8 @@ export class Bit32Block {
         sign: config.colors?.sign ?? IEEE754_COLORS.sign,
         exponent: config.colors?.exponent ?? IEEE754_COLORS.exponent,
         mantissa: config.colors?.mantissa ?? IEEE754_COLORS.mantissa,
-      }
+      },
+      showValuesOnInit: config.showValuesOnInit ?? true
     };
     
     // Store bit values
@@ -162,6 +167,7 @@ export class Bit32Block {
           text={bit} 
           fontSize={this.config.fontSize} 
           fill={Solarized.text}
+          opacity={this.config.showValuesOnInit ? 1 : 0}
         />
       </Rect>
     );
@@ -404,26 +410,9 @@ export class Bit32Block {
   }
   
   // Animation utilities
-  *slideIn(fromDirection: 'left' | 'right' | 'top' | 'bottom', duration: number = 1.2): ThreadGenerator {
-    const startPosition = this.getOffscreenPosition(fromDirection);
-    this.layout().position(startPosition);
-    
-    yield* all(
-      this.container().opacity(1, duration * 0.7),
-      this.layout().position(this.config.position, duration, easeInOutCubic)
-    );
-  }
-  
-  private getOffscreenPosition(direction: 'left' | 'right' | 'top' | 'bottom'): Vector2 {
-    const screenSize = this.view.size();
-    const currentPos = this.config.position;
-    
-    switch (direction) {
-      case 'left': return new Vector2(-screenSize.x / 2 - 200, currentPos.y);
-      case 'right': return new Vector2(screenSize.x / 2 + 200, currentPos.y);
-      case 'top': return new Vector2(currentPos.x, -screenSize.y / 2 - 200);
-      case 'bottom': return new Vector2(currentPos.x, screenSize.y / 2 + 200);
-    }
+  *slideIn(fromDirection: 'left' | 'right' | 'up' | 'down', duration: number = 1.2): ThreadGenerator {
+    // Use the generic slideIn function from utilities_moving with the layout and target position
+    yield* slideIn(this.getLayout(), this.config.position, fromDirection, duration);
   }
   
   *fadeIn(duration: number = 0.8): ThreadGenerator {
@@ -446,5 +435,23 @@ export class Bit32Block {
   *remove(duration: number = 0.8): ThreadGenerator {
     yield* this.fadeOut(duration);
     this.container().remove();
+  }
+  
+  // Value visibility methods
+  private getAllTexts(): MyTxt[] {
+    return [...this.signTexts, ...this.exponentTexts, ...this.mantissaTexts];
+  }
+
+  *setValuesOpacity(opacity: number, duration: number = 0): ThreadGenerator {
+    const allTexts = this.getAllTexts();
+    yield* all(...allTexts.map(t => t.opacity(opacity, duration)));
+  }
+
+  *showValues(duration: number = 0.4): ThreadGenerator {
+    yield* this.setValuesOpacity(1, duration);
+  }
+
+  *hideValues(duration: number = 0.4): ThreadGenerator {
+    yield* this.setValuesOpacity(0, duration);
   }
 }

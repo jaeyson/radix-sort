@@ -28,11 +28,6 @@ type Corner = 'UL' | 'UR' | 'DL' | 'DR';
  *      - null  -> interpret/set positions in WORLD (absolute) space
  *      - node  -> interpret/set positions in LOCAL space of this container
  *      - omitted -> defaults to node.parent()
- * - live:
- *      - true  -> recompute position every frame (reactive) *when duration === 0*
- *      - false -> compute once (one-off placement)
- *      - NOTE: Uses safe reactive patterns to avoid circular dependencies by 
- *        freezing the node's own transform values when binding reactively.
  * - viewForWorldEdges:
  *      - used by toEdge/toCorner for the "frame" in world mode. Defaults to node.view()
  * 
@@ -63,7 +58,6 @@ type Corner = 'UL' | 'UR' | 'DL' | 'DR';
  */
 type PlaceOpts = {
   container?: (Layout | View2D) | null;
-  live?: boolean;
   viewForWorldEdges?: View2D;
 };
 
@@ -74,7 +68,6 @@ const defaultOpts = (node: Node, opts?: PlaceOpts): Required<PlaceOpts> => {
   
   return {
     container,
-    live: opts?.live ?? false,
     viewForWorldEdges: opts?.viewForWorldEdges ?? node.view(),
   };
 };
@@ -264,27 +257,7 @@ export function alignTo(
   const o = defaultOpts(node, opts);
   const useWorld = o.container === null;
 
-  if (o.live && duration === 0) {
-    // SAFE REACTIVE: freeze node metrics & preserved axis center once
-    const {halfW, halfH} = freezeHalfSize(node);
-    const frozenCenter = freezeCenterInRef(node, o.container ?? null); // Vector2
-    const frozenX = frozenCenter.x;
-    const frozenY = frozenCenter.y;
-
-    setPos(node, () => {
-      const t = edgesInRef(target, o.container ?? null);
-      switch (direction) {
-        case 'left':  return new Vector2(t.left  + gap + halfW, frozenY);
-        case 'right': return new Vector2(t.right - gap - halfW, frozenY);
-        case 'up':    return new Vector2(frozenX, t.top    + gap + halfH);
-        case 'down':  return new Vector2(frozenX, t.bottom - gap - halfH);
-        default: throw new Error(`Invalid direction '${direction}' for alignTo. Must be 'left', 'right', 'up', or 'down'.`);
-      }
-    }, useWorld);
-    return (function* () {})();
-  }
-
-  // One-off / animated: compute once using current edges
+  // Compute once using current edges
   const n = edgesInRef(node, o.container ?? null);
   const t = edgesInRef(target, o.container ?? null);
   let pos: Vector2;
@@ -320,23 +293,7 @@ export function nextTo(
   const o = defaultOpts(node, opts);
   const useWorld = o.container === null;
 
-  if (o.live && duration === 0) {
-    // SAFE REACTIVE
-    const {halfW, halfH} = freezeHalfSize(node);
-    setPos(node, () => {
-      const t = edgesInRef(target, o.container ?? null);
-      switch (direction) {
-        case 'left':  return new Vector2(t.left  - gap - halfW, t.cy);
-        case 'right': return new Vector2(t.right + gap + halfW, t.cy);
-        case 'up':    return new Vector2(t.cx, t.top    - gap - halfH);
-        case 'down':  return new Vector2(t.cx, t.bottom + gap + halfH);
-        default: throw new Error(`Invalid direction '${direction}' for nextTo. Must be 'left', 'right', 'up', or 'down'.`);
-      }
-    }, useWorld);
-    return (function* () {})();
-  }
-
-  // One-off / animated
+  // Compute target position
   const n = edgesInRef(node, o.container ?? null);
   const t = edgesInRef(target, o.container ?? null);
   let pos: Vector2;
@@ -371,17 +328,6 @@ export function betweenY(
   const o = defaultOpts(node, opts);
   const useWorld = o.container === null;
 
-  if (o.live && duration === 0) {
-    // Freeze X center; update Y from upper/lower only.
-    const frozenX = freezeCenterInRef(node, o.container ?? null).x;
-    setPos(node, () => {
-      const ub = edgesInRef(upper, o.container ?? null).bottom;
-      const lt = edgesInRef(lower, o.container ?? null).top;
-      return new Vector2(frozenX, (ub + lt) / 2);
-    }, useWorld);
-    return (function* () {})();
-  }
-
   const nCenter = freezeCenterInRef(node, o.container ?? null);
   const ub = edgesInRef(upper, o.container ?? null).bottom;
   const lt = edgesInRef(lower, o.container ?? null).top;
@@ -396,9 +342,36 @@ export function betweenY(
 }
 
 /**
- * Stick `node` to a given edge of the reference frame:
- * - In local mode (opts.container provided), the "frame" is that container's bounds.
- * - In world mode (opts.container === null), the "frame" is the View2D (screen).
+ * Move a node to touch the edge of a container/screen.
+ * 
+ * @param node - The node to position
+ * @param direction - Which edge to move to: 'left', 'right', 'up', 'down'
+ * @param gap - Distance between the node's edge and the container edge (default: 0)
+ * @param duration - Animation duration in seconds. 0 = instant (default: 0)
+ * @param opts - Additional options:
+ *   - container: Reference frame for the edge (null = screen edges, default: node's parent)
+ *   - gapMode: 'local' = gap in container's coordinate space, 'screen' = gap in screen pixels
+ *   - position: Where along the perpendicular axis (0-1). Examples:
+ *     * undefined = preserve current position on perpendicular axis
+ *     * 0 = align with start of perpendicular axis
+ *     * 0.5 = center on perpendicular axis
+ *     * 1 = align with end of perpendicular axis
+ *     * 0.33 = position at 33% along perpendicular axis
+ * 
+ * Examples:
+ * - toEdge(box, 'right', 20) 
+ *   → Move box to right edge with 20px gap, keep current Y
+ * 
+ * - toEdge(box, 'up', 50, 1.5, {position: 0.25})
+ *   → Animate box to top edge over 1.5s, position at 25% from left
+ * 
+ * - toEdge(box, 'left', 10, 0, {container: null, gapMode: 'screen'})
+ *   → Instantly move box to screen's left edge with 10 screen pixels gap
+ * 
+ * Behavior:
+ * - The gap is always between the node's bounding box edge and the container edge
+ * - Node will be fully visible within the container (not cut off)
+ * - When position is undefined, the perpendicular coordinate is preserved
  */
 type GapMode = 'local' | 'screen'; // 'screen' keeps the visible pixel gap constant
 
@@ -413,7 +386,7 @@ export function toEdge(
   const useWorld = o.container === null;
   const ref = o.container ?? o.viewForWorldEdges;         // reference for frame edges
   const gapMode = (opts?.gapMode ?? 'local') as GapMode;
-  const position = opts?.position ?? 0.5; // default to center (50%)
+  const position = opts?.position; // undefined means preserve current coordinate
 
   // get ref frame in ref LOCAL space
   const frame = containerEdges(ref);
@@ -435,21 +408,32 @@ export function toEdge(
     const frameHeight = frame.bottom - frame.top;
     const frameWidth = frame.right - frame.left;
     
+    // Get current position in the reference space to preserve perpendicular coordinate
+    const currentPosInRef = edgesInRef(node, ref);
+    
     switch (direction) {
       case 'left':  
-        const leftY = frame.top + position * frameHeight;
+        const leftY = position !== undefined 
+          ? frame.top + position * frameHeight 
+          : currentPosInRef.cy;
         result = new Vector2(frame.left + gapX + n.width / 2, leftY); 
         break;
       case 'right': 
-        const rightY = frame.top + position * frameHeight;
+        const rightY = position !== undefined 
+          ? frame.top + position * frameHeight 
+          : currentPosInRef.cy;
         result = new Vector2(frame.right - gapX - n.width / 2, rightY); 
         break;
       case 'up':    
-        const upX = frame.left + position * frameWidth;
+        const upX = position !== undefined 
+          ? frame.left + position * frameWidth 
+          : currentPosInRef.cx;
         result = new Vector2(upX, frame.top + gapY + n.height / 2); 
         break;
       case 'down':  
-        const downX = frame.left + position * frameWidth;
+        const downX = position !== undefined 
+          ? frame.left + position * frameWidth 
+          : currentPosInRef.cx;
         result = new Vector2(downX, frame.bottom - gapY - n.height / 2); 
         break;
       default: throw new Error(`Invalid direction '${direction}' for toEdge. Must be 'left', 'right', 'up', or 'down'.`);
@@ -464,24 +448,17 @@ export function toEdge(
     return new Vector2(world.x, world.y);
   };
 
-  // --- reactive (live) binding: recompute every frame without loops ---
-  if (o.live && duration === 0) {
-    if (useWorld) {
-      // bind absolutePosition to a pure function of ref + node size in ref space
-      node.absolutePosition(() => computeWorldSnap());
-    } else {
-      // bind position in container space directly
-      node.position(() => computeLocalSnap());
-    }
-    return (function* () {})();
-  }
-
-  // --- one-off / animated ---
+  // Compute target position
   const target = useWorld ? computeWorldSnap() : computeLocalSnap();
+  
+  // Apply movement (instant or animated)
   if (duration <= 0) {
+    // Instant movement
     useWorld ? node.absolutePosition(target) : node.position(target);
     return (function* () {})();
   }
+  
+  // Animated movement
   return (function* () {
     yield* (useWorld
       ? node.absolutePosition(target, duration)
@@ -490,10 +467,39 @@ export function toEdge(
 }
 
 /**
- * Move `node` to a corner of the reference frame.
- * Corners: UL, UR, DL, DR (Upper/Lower; Left/Right).
- * - Implemented by combining toEdge() horizontally + vertically.
- * - Now supports gapMode for consistent coordinate space handling.
+ * Move a node to a corner of a container/screen.
+ * 
+ * @param node - The node to position
+ * @param corner - Which corner to move to:
+ *   - 'UL' = Upper Left
+ *   - 'UR' = Upper Right  
+ *   - 'DL' = Down Left (bottom left)
+ *   - 'DR' = Down Right (bottom right)
+ * @param gapX - Horizontal distance from node's edge to container edge (default: 0)
+ * @param gapY - Vertical distance from node's edge to container edge (default: 0)
+ * @param duration - Animation duration in seconds. 0 = instant (default: 0)
+ * @param opts - Additional options:
+ *   - container: Reference frame for corners (null = screen corners, default: node's parent)
+ *   - gapMode: 'local' = gaps in container's coordinate space, 'screen' = gaps in screen pixels
+ * 
+ * Examples:
+ * - toCorner(box, 'UR', 20, 20)
+ *   → Move box to upper-right corner with 20px gaps
+ * 
+ * - toCorner(box, 'DL', 50, 30, 1.5)
+ *   → Animate box to bottom-left corner over 1.5s with different X/Y gaps
+ * 
+ * - toCorner(box, 'UL', 10, 10, 0, {container: null, gapMode: 'screen'})
+ *   → Instantly move box to screen's upper-left with 10 screen pixels gap
+ * 
+ * Behavior:
+ * - Single smooth animation directly to the corner (not two separate movements)
+ * - The gaps are between the node's bounding box edges and container edges
+ * - Node will be fully visible within the container
+ * - For 'UR': node's right edge is gapX from container's right, top edge is gapY from top
+ * - For 'UL': node's left edge is gapX from container's left, top edge is gapY from top
+ * - For 'DR': node's right edge is gapX from container's right, bottom edge is gapY from bottom
+ * - For 'DL': node's left edge is gapX from container's left, bottom edge is gapY from bottom
  */
 export function toCorner(
   node: Node,
@@ -503,18 +509,136 @@ export function toCorner(
   duration = 0,
   opts?: PlaceOpts & {gapMode?: GapMode},
 ) {
-  const horiz = corner === 'UL' || corner === 'DL' ? 'left' : 'right';
-  const vert  = corner === 'UL' || corner === 'UR' ? 'up'   : 'down';
-
+  // Validate corner input
+  const validCorners = ['UL', 'UR', 'DL', 'DR'];
+  if (!validCorners.includes(corner)) {
+    throw new Error(
+      `Invalid corner '${corner}' for toCorner. Must be one of: ${validCorners.join(', ')}. ` +
+      `Common mistakes: use 'UR' instead of 'topRight', 'UL' instead of 'topLeft', etc.`
+    );
+  }
+  
+  const o = defaultOpts(node, opts);
+  const useWorld = o.container === null;
+  const ref = o.container ?? o.viewForWorldEdges;
+  const gapMode = (opts?.gapMode ?? 'local') as GapMode;
+  
+  // Get frame edges in ref LOCAL space
+  const frame = containerEdges(ref);
+  
+  // Get node size in the same ref space
+  const n = edgesInRef(node, ref);
+  
+  // Convert gaps to ref-local units if using screen mode
+  const scaleX = ref.absoluteScale().x || 1;
+  const scaleY = ref.absoluteScale().y || 1;
+  const localGapX = gapMode === 'screen' ? gapX / scaleX : gapX;
+  const localGapY = gapMode === 'screen' ? gapY / scaleY : gapY;
+  
+  const computeCornerPosition = (): Vector2 => {
+    let x: number, y: number;
+    
+    // Determine X position based on left/right
+    if (corner === 'UL' || corner === 'DL') {
+      x = frame.left + localGapX + n.width / 2; // Left side
+    } else {
+      x = frame.right - localGapX - n.width / 2; // Right side
+    }
+    
+    // Determine Y position based on up/down
+    if (corner === 'UL' || corner === 'UR') {
+      y = frame.top + localGapY + n.height / 2; // Upper side: gap pushes down from top
+    } else {
+      y = frame.bottom - localGapY - n.height / 2; // Lower side: gap pushes up from bottom
+    }
+    
+    return new Vector2(x, y);
+  };
+  
+  const computeWorldPosition = (): Vector2 => {
+    const local = computeCornerPosition();
+    const world = ref.localToWorld().transformPoint({x: local.x, y: local.y});
+    return new Vector2(world.x, world.y);
+  };
+  
+  // Compute target position
+  const target = useWorld ? computeWorldPosition() : computeCornerPosition();
+  
+  // Apply movement (instant or animated)
   if (duration <= 0) {
-    toEdge(node, horiz, gapX, 0, opts);
-    toEdge(node, vert,  gapY, 0, opts);
+    // Instant movement
+    useWorld ? node.absolutePosition(target) : node.position(target);
     return (function* () {})();
   }
+  
+  // Animated movement
+  return (function* () {
+    yield* (useWorld
+      ? node.absolutePosition(target, duration)
+      : node.position(target, duration));
+  })();
+}
+
+/**
+ * Slide `node` in from outside the screen to a target position.
+ * 
+ * @param node - The node to animate
+ * @param targetPosition - Where the node should end up
+ * @param fromDirection - Direction to slide from: 'left', 'right', 'up', 'down'
+ * @param duration - Animation duration
+ * @param opts - Placement options (uses world space by default for screen edges)
+ */
+export function slideIn(
+  node: Node,
+  targetPosition: Vector2,
+  fromDirection: Direction,
+  duration = 1.2,
+  opts?: PlaceOpts
+) {
+  const o = defaultOpts(node, opts);
+  const useWorld = o.container === null;
+  const view = o.viewForWorldEdges;
+  
+  // Use the provided target position
+  const targetPos = targetPosition;
+  
+  // Calculate off-screen starting position
+  const screenSize = view.size();
+  const margin = 200; // Extra margin to ensure completely off-screen
+  
+  let startPos: Vector2;
+  switch (fromDirection) {
+    case 'left':
+      startPos = new Vector2(-screenSize.x / 2 - margin, targetPos.y);
+      break;
+    case 'right':
+      startPos = new Vector2(screenSize.x / 2 + margin, targetPos.y);
+      break;
+    case 'up':
+      startPos = new Vector2(targetPos.x, -screenSize.y / 2 - margin);
+      break;
+    case 'down':
+      startPos = new Vector2(targetPos.x, screenSize.y / 2 + margin);
+      break;
+    default:
+      throw new Error(`Invalid direction '${fromDirection}' for slideIn. Must be 'left', 'right', 'up', or 'down'.`);
+  }
+  
+  // Set starting position and opacity
+  if (useWorld) {
+    node.absolutePosition(startPos);
+  } else {
+    node.position(startPos);
+  }
+  node.opacity(0);
+  
+  // Animate to target position with fade in
   return (function* () {
     yield* all(
-      toEdge(node, horiz, gapX, duration, opts),
-      toEdge(node, vert,  gapY, duration, opts),
+      useWorld 
+        ? node.absolutePosition(targetPos, duration)
+        : node.position(targetPos, duration),
+      node.opacity(1, duration * 0.8) // Fade in slightly faster than movement
     );
   })();
 }

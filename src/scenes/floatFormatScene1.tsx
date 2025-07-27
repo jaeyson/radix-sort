@@ -6,6 +6,7 @@ import {
   Txt, // using standard Txt component
   Circle,
   Node,
+  Img,
 } from '@motion-canvas/2d';
 import {
   all,
@@ -22,7 +23,7 @@ import { Solarized, TIMING, FONT_SIZES } from '../utilities';
 import { LensSystem } from '../utilities_lens';
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { MyTxt, MyLatex } from '../utilities_text';
-import { nextTo, alignTo, moveTo, toEdge } from '../utilities_moving';
+import { nextTo, alignTo, moveTo, toEdge, slideIn, shift, toCorner } from '../utilities_moving';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { EXAMPLE_1_BITS, EXAMPLE_2_BITS, FLOAT_8BIT_EXAMPLES, TEXT_CONTENT } from '../utilities_8bitFloat';
 
@@ -109,6 +110,59 @@ const POSITIONING = {
 } as const;
 
 //--------------------------------------------------------------------
+// SCIENTIFIC NOTATION CONVERSION HELPERS ----------------------------
+//--------------------------------------------------------------------
+
+// Helper function to convert a number to decimal scientific notation
+function toDecimalScientificNotation(value: number): { mantissa: string, exponent: number } {
+  if (value === 0) return { mantissa: "0", exponent: 0 };
+  
+  const exponent = Math.floor(Math.log10(Math.abs(value)));
+  const mantissa = value / Math.pow(10, exponent);
+  
+  return {
+    mantissa: mantissa.toFixed(5).replace(/\.?0+$/, ''), // Remove trailing zeros
+    exponent: exponent
+  };
+}
+
+// Helper function to convert a number to binary scientific notation (all in binary)
+function toBinaryScientificNotation(value: number): { mantissa: string, exponent: string } {
+  if (value === 0) return { mantissa: "0", exponent: "0" };
+  
+  // Find the position of the most significant bit
+  let exponentValue = Math.floor(Math.log2(value));
+  
+  // Normalize to get mantissa (1.xxx format)
+  let mantissaValue = value / Math.pow(2, exponentValue);
+  
+  // Convert mantissa to binary (always show exactly 3 bits after decimal point)
+  let mantissaBinary = "1."; // Start with 1.
+  mantissaValue -= 1; // Remove the implicit 1
+  
+  // Add exactly 3 fractional binary digits
+  for (let i = 0; i < 3; i++) {
+    mantissaValue *= 2;
+    if (mantissaValue >= 1) {
+      mantissaBinary += "1";
+      mantissaValue -= 1;
+    } else {
+      mantissaBinary += "0";
+    }
+  }
+  
+  // Convert exponent to binary (handle negative numbers)
+  const exponentBinary = exponentValue < 0 
+    ? '-' + Math.abs(exponentValue).toString(2)
+    : exponentValue.toString(2);
+  
+  return {
+    mantissa: mantissaBinary,
+    exponent: exponentBinary
+  };
+}
+
+//--------------------------------------------------------------------
 // COMPONENT DEFINITIONS ----------------------------------------------
 //--------------------------------------------------------------------
 
@@ -169,15 +223,25 @@ export default makeScene2D(function* (view) {
   const sciLayout = createRef<Layout>();
   const signHighlight = createRef<Rect>();
   const mantissaHi = createRef<Rect>();
+  const mantissaWholeHi = createRef<Rect>();
+  const mantissaDecimalHi = createRef<Rect>();
   const exponentHi = createRef<Rect>();
 
   const signTxt = createRef<MyTxt>();
   const mantissaTxt = createRef<MyTxt>();
+  const mantissaWholeTxt = createRef<MyTxt>();
+  const mantissaDecimalTxt = createRef<MyTxt>();
   const exponentTxt = createRef<Layout>();
+  const baseLatex = createRef<MyLatex>();
   const exponentLatex = createRef<MyLatex>();
   const signLabel = createRef<MyTxt>();
   const mantissaLabel = createRef<MyTxt>();
   const exponentLabel = createRef<MyTxt>();
+
+  // Get the actual float value for scientific notation conversion
+  const floatValue = FLOAT_8BIT_EXAMPLES.EXAMPLE_1.FLOAT_VALUE;
+  const decimalSciNotation = toDecimalScientificNotation(floatValue);
+  const binarySciNotation = toBinaryScientificNotation(floatValue);
 
   view.add(
     <BoundingRect
@@ -205,12 +269,43 @@ export default makeScene2D(function* (view) {
           />
         </Layout>
 
-        {/* 0. ---------------------------------------------------------- */}
-        <MyTxt text={TEXT_CONTENT.DECIMAL_POINT} {...FONT} />
+        {/* No decimal point prefix for scientific notation */}
 
-        {/* mantissa group */}
-        <Layout>
-          <MyTxt ref={mantissaTxt} text={TEXT_CONTENT.MANTISSA_1} {...FONT} />
+        {/* mantissa group - split into whole and decimal parts */}
+        <Layout direction={'row'} alignItems={'baseline'}>
+          <Layout>
+            <MyTxt ref={mantissaWholeTxt} text="1" {...FONT} />
+            <Rect
+              ref={mantissaWholeHi}
+              layout={false}
+              radius={HIGHLIGHT.RADIUS}
+              stroke={Solarized.yellow}
+              fill={`rgba(181,137,0,${HIGHLIGHT.OPACITY})`}
+              lineWidth={HIGHLIGHT.STROKE_WIDTH}
+              width={() => mantissaWholeTxt().width() + HIGHLIGHT.PADDING}
+              height={() => mantissaWholeTxt().height() + HIGHLIGHT.PADDING}
+              position={() => mantissaWholeTxt().position()}
+              opacity={0}
+              scale={0}
+            />
+          </Layout>
+          <Layout>
+            <MyTxt ref={mantissaDecimalTxt} text=".125" {...FONT} />
+            <Rect
+              ref={mantissaDecimalHi}
+              layout={false}
+              radius={HIGHLIGHT.RADIUS}
+              stroke={Solarized.yellow}
+              fill={`rgba(181,137,0,${HIGHLIGHT.OPACITY})`}
+              lineWidth={HIGHLIGHT.STROKE_WIDTH}
+              width={() => mantissaDecimalTxt().width() + HIGHLIGHT.PADDING}
+              height={() => mantissaDecimalTxt().height() + HIGHLIGHT.PADDING}
+              position={() => mantissaDecimalTxt().position()}
+              opacity={0}
+              scale={0}
+            />
+          </Layout>
+          {/* Keep the original mantissa highlight for backwards compatibility */}
           <Rect
             ref={mantissaHi}
             layout={false}
@@ -218,9 +313,12 @@ export default makeScene2D(function* (view) {
             stroke={Solarized.yellow}
             fill={`rgba(181,137,0,${HIGHLIGHT.OPACITY})`}
             lineWidth={HIGHLIGHT.STROKE_WIDTH}
-            width={() => mantissaTxt().width() + HIGHLIGHT.PADDING}
-            height={() => mantissaTxt().height() + HIGHLIGHT.PADDING}
-            position={() => mantissaTxt().position()}
+            width={() => mantissaWholeTxt().width() + mantissaDecimalTxt().width() + HIGHLIGHT.PADDING}
+            height={() => mantissaWholeTxt().height() + HIGHLIGHT.PADDING}
+            position={() => new Vector2(
+              (mantissaWholeTxt().position().x + mantissaDecimalTxt().position().x) / 2,
+              mantissaWholeTxt().position().y
+            )}
             opacity={0}
             scale={0}
           />
@@ -229,7 +327,8 @@ export default makeScene2D(function* (view) {
         {/* exponent group with LaTeX base and superscript */}
         <Layout ref={exponentTxt} direction={'row'} alignItems={'baseline'}>
           <Superscript 
-            tex={'\\,\\times\\,2'}
+            ref={baseLatex}
+            tex={'\\,\\times\\,10'}
             fontSize={FONT_SIZES.MEDIUM} 
             color={Solarized.text}
           />
@@ -237,7 +336,7 @@ export default makeScene2D(function* (view) {
           <Layout>
             <Superscript 
               ref={exponentLatex}
-              tex={`^{${TEXT_CONTENT.EXPONENT_1}}`}
+              tex={`^{${decimalSciNotation.exponent}}`}
               fontSize={FONT_SIZES.MEDIUM} 
               color={Solarized.text}
             />
@@ -293,6 +392,18 @@ export default makeScene2D(function* (view) {
     />
   );
 
+  // Scientific notation label
+  const scientificNotationLabel = createRef<MyTxt>();
+  view.add(
+    <MyTxt
+      ref={scientificNotationLabel}
+      text="scientific notation"
+      fontSize={FONT_SIZES.SMALL}
+      fill={Solarized.text}
+      opacity={0}
+    />
+  );
+
 
   //--------------------------------------------------------------------
   // 4.  ARROW BETWEEN THE TWO BOXES ------------------------------------
@@ -325,8 +436,18 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.FAST);
 
   /* phase 3 – scientific notation box ------------------------------ */
-  yield* sciBox().opacity(1, TIMING.SLOW);
+  // Position scientific notation label to the right of the box
+  nextTo(scientificNotationLabel(), sciBox(), 'right', 40, 0);
+  
+  yield* all(
+    sciBox().opacity(1, TIMING.SLOW),
+    scientificNotationLabel().opacity(1, TIMING.SLOW)
+  );
   yield* waitFor(TIMING.MEDIUM);
+
+  /* phase 3.5 – fade out scientific notation label ----------------- */
+  yield* scientificNotationLabel().opacity(0, TIMING.MEDIUM);
+  yield* waitFor(TIMING.FAST);
 
   /* phase 4 – focus and move to upper third ------------------------- */
   yield* all(
@@ -375,69 +496,170 @@ export default makeScene2D(function* (view) {
     exponentLabel().opacity(0, TIMING.FAST),
   );
 
+  yield* waitFor(TIMING.MEDIUM);
+
+  /* phase 6.5 – Convert to base-2 scientific notation -------------- */
+  // Convert the content from base-10 to base-2 scientific notation (written in base 10)
+  yield* all(
+    mantissaWholeTxt().text('1', TIMING.SLOW),
+    mantissaDecimalTxt().text('.125', TIMING.SLOW),
+    exponentLatex().tex(`^{-3}`, TIMING.SLOW),
+    baseLatex().tex('\\,\\times\\,2', TIMING.SLOW) // Change base from 10 to 2
+  );
+  
   yield* waitFor(TIMING.SLOW);
 
+  /* phase 6.75 – Add fractional representation -------------------- */
+  // (Commented out fractional representation section)
+
   /* phase 7 – IEEE 754 bit representation ---------------------------- */
-  // Create main bit block for 8-bit float example 1 (will be positioned on the right)
+  // Create main bit block for 8-bit float example 1 (no initial position)
+  const finalPosition = new Vector2(0, 150);
   const mainBitBlock = new Bit32Block(view, {
-    position: new Vector2(view.size().x, 0), // Start off-screen, will move to right side
     style: 'default',
-    gap: BIT_BLOCK.GAP_NONE
+    gap: BIT_BLOCK.GAP_NONE,
+    showValuesOnInit: false  // start with empty-looking boxes
   });
   
-  // Set to represent 8-bit float: 01110101 = 1.625
-  mainBitBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
+  // Set the bits data (but keep them invisible)
+  mainBitBlock.setFrom8BitBinary('00100001');
   
   // Get references to groups for compatibility with existing animations
   const signGroup = () => mainBitBlock.getSignGroup();
   const exponentGroup = () => mainBitBlock.getExponentGroup();
   const mantissaGroup = () => mainBitBlock.getMantissaGroup();
   const bitGroupContainer = () => mainBitBlock.getNode();
-  
-  // Start invisible initially
-  yield* mainBitBlock.setOpacity(0);
 
-  // Animate boxes arriving from right and position below center
-  yield* all(
-    mainBitBlock.moveTo(new Vector2(0, 150), TIMING.SLOW), // Position below center
-    mainBitBlock.fadeIn(TIMING.SLOW)
-  );
+  // Slide in from right to the final position using the container node
+  yield* slideIn(mainBitBlock.getNode(), finalPosition, 'right', TIMING.SLOW);
+
+  // Keep the boxes empty - no values should be visible
 
   yield* waitFor(TIMING.FAST);
 
   // Add spacing between groups
   yield* mainBitBlock.setGaps(BIT_BLOCK.GAP_SPACED, BIT_BLOCK.GAP_NONE, TIMING.FAST);
 
-  // Create braces and labels using LaTeX underbraces
+  // Create double-ended arrows and labels
   const signBitsLabel = createRef<MyTxt>();
   const exponentBitsLabel = createRef<MyTxt>();
   const mantissaBitsLabel = createRef<MyTxt>();
   
-  const signBrace = createRef<MyLatex>();
-  const exponentBrace = createRef<MyLatex>();
-  const mantissaBrace = createRef<MyLatex>();
+  const signArrow = createRef<Line>();
+  const exponentArrow = createRef<Line>();
+  const mantissaArrow = createRef<Line>();
 
-  // Create LaTeX braces that automatically match group widths
-  view.add(<TeXUnderbraceRedraw container={view} ref={signBrace} target={signGroup} color={IEEE754_COLORS.sign} fontSize={40} gap={8} />);
-  view.add(<TeXUnderbraceRedraw container={view} ref={exponentBrace} target={exponentGroup} color={IEEE754_COLORS.exponent} fontSize={40} gap={8} />);
-  view.add(<TeXUnderbraceRedraw container={view} ref={mantissaBrace} target={mantissaGroup} color={IEEE754_COLORS.mantissa} fontSize={40} gap={8} />);
+  // Create double-ended arrows that span the group widths (parented to bit-block container)
+  mainBitBlock.getNode().add(
+    <Line
+      ref={signArrow}
+      stroke={IEEE754_COLORS.sign}
+      lineWidth={3}
+      startArrow
+      endArrow
+      arrowSize={12}
+      opacity={0}
+      points={() => {
+        const group = signGroup();
+        const left = group.position().x - group.width() / 2;
+        const right = group.position().x + group.width() / 2;
+        const y = group.position().y + group.height() / 2 + 50;
+        return [[left, y], [right, y]];
+      }}
+    />
+  );
 
-  view.add(<MyTxt ref={signBitsLabel} text={TEXT_CONTENT.SIGN_BITS_LABEL} fontSize={FONT_SIZES.TINY} fill={IEEE754_COLORS.sign} opacity={0} />);
-  view.add(<MyTxt ref={exponentBitsLabel} text={TEXT_CONTENT.EXPONENT_BITS_LABEL} fontSize={FONT_SIZES.TINY} fill={IEEE754_COLORS.exponent} opacity={0} />);
-  view.add(<MyTxt ref={mantissaBitsLabel} text={TEXT_CONTENT.MANTISSA_BITS_LABEL} fontSize={FONT_SIZES.TINY} fill={IEEE754_COLORS.mantissa} opacity={0} />);
+  mainBitBlock.getNode().add(
+    <Line
+      ref={exponentArrow}
+      stroke={IEEE754_COLORS.exponent}
+      lineWidth={3}
+      startArrow
+      endArrow
+      arrowSize={12}
+      opacity={0}
+      points={() => {
+        const group = exponentGroup();
+        const left = group.position().x - group.width() / 2;
+        const right = group.position().x + group.width() / 2;
+        const y = group.position().y + group.height() / 2 + 50;
+        return [[left, y], [right, y]];
+      }}
+    />
+  );
 
-  // Position labels below the braces
-  nextTo(signBitsLabel(), signBrace(), 'down', POSITIONING.BRACE_OFFSET, 0);
-  nextTo(exponentBitsLabel(), exponentBrace(), 'down', POSITIONING.BRACE_OFFSET, 0);
-  nextTo(mantissaBitsLabel(), mantissaBrace(), 'down', POSITIONING.BRACE_OFFSET, 0);
+  mainBitBlock.getNode().add(
+    <Line
+      ref={mantissaArrow}
+      stroke={IEEE754_COLORS.mantissa}
+      lineWidth={3}
+      startArrow
+      endArrow
+      arrowSize={12}
+      opacity={0}
+      points={() => {
+        const group = mantissaGroup();
+        const left = group.position().x - group.width() / 2;
+        const right = group.position().x + group.width() / 2;
+        const y = group.position().y + group.height() / 2 + 50;
+        return [[left, y], [right, y]];
+      }}
+    />
+  );
+
+  // Position labels below the arrows (parented to bit-block container)
+  mainBitBlock.getNode().add(
+    <MyTxt 
+      ref={signBitsLabel} 
+      text={TEXT_CONTENT.SIGN_BITS_LABEL} 
+      fontSize={FONT_SIZES.TINY} 
+      fill={IEEE754_COLORS.sign} 
+      opacity={0}
+      position={() => {
+        const arrow = signArrow();
+        const points = arrow.points() as [[number, number], [number, number]];
+        return [points[0][0] + (points[1][0] - points[0][0]) / 2, points[0][1] + 25];
+      }}
+    />
+  );
+  
+  mainBitBlock.getNode().add(
+    <MyTxt 
+      ref={exponentBitsLabel} 
+      text={TEXT_CONTENT.EXPONENT_BITS_LABEL} 
+      fontSize={FONT_SIZES.TINY} 
+      fill={IEEE754_COLORS.exponent} 
+      opacity={0}
+      position={() => {
+        const arrow = exponentArrow();
+        const points = arrow.points() as [[number, number], [number, number]];
+        return [points[0][0] + (points[1][0] - points[0][0]) / 2, points[0][1] + 25];
+      }}
+    />
+  );
+  
+  mainBitBlock.getNode().add(
+    <MyTxt 
+      ref={mantissaBitsLabel} 
+      text={TEXT_CONTENT.MANTISSA_BITS_LABEL} 
+      fontSize={FONT_SIZES.TINY} 
+      fill={IEEE754_COLORS.mantissa} 
+      opacity={0}
+      position={() => {
+        const arrow = mantissaArrow();
+        const points = arrow.points() as [[number, number], [number, number]];
+        return [points[0][0] + (points[1][0] - points[0][0]) / 2, points[0][1] + 25];
+      }}
+    />
+  );
 
   yield* waitFor(TIMING.FAST);
 
-  // Show braces and labels
+  // Show arrows and labels
   yield* all(
-    signBrace().opacity(1, TIMING.FAST),
-    exponentBrace().opacity(1, TIMING.FAST),
-    mantissaBrace().opacity(1, TIMING.FAST),
+    signArrow().opacity(1, TIMING.FAST),
+    exponentArrow().opacity(1, TIMING.FAST),
+    mantissaArrow().opacity(1, TIMING.FAST),
     signBitsLabel().opacity(1, TIMING.FAST),
     exponentBitsLabel().opacity(1, TIMING.FAST),
     mantissaBitsLabel().opacity(1, TIMING.FAST),
@@ -445,7 +667,15 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(TIMING.SLOW);
 
-  // Keep braces and labels visible during the flying animations
+  // Shifting animations in order: green (sign), yellow (mantissa), magenta (exponent)
+  yield* sequence(
+    TIMING.DELAY_MEDIUM,
+    shift(signGroup(), new Vector2(0, -100), TIMING.MEDIUM, {container: null}),
+    shift(mantissaGroup(), new Vector2(0, -100), TIMING.MEDIUM, {container: null}),
+    shift(exponentGroup(), new Vector2(0, -100), TIMING.MEDIUM, {container: null})
+  );
+
+  // Keep arrows and labels visible during the flying animations
   // (They'll be hidden later after all the duplicated rectangles have animated)
 
   /* phase 8 – duplicate green box animation -------------------------- */
@@ -470,7 +700,7 @@ export default makeScene2D(function* (view) {
   );
 
   // Animate the duplicate box to the sign-bit position while transforming
-  const transformDuration = TIMING.EXTRA_SLOW;
+  const transformDuration = TIMING.MEDIUM;
   
   yield* all(
     moveTo(duplicateSignBox(), signGroup(), transformDuration),
@@ -484,8 +714,77 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(TIMING.MEDIUM);
 
-  /* phase 9 – duplicate exponent box animation ---------------------- */
-  // Create a duplicate of the yellow highlight box around the "¹" 
+  /* phase 8.5 – mantissa box reduction and morphing animation ------ */
+  // First, reduce the yellow highlight to cover just "1"
+  yield* all(
+    mantissaHi().opacity(0, TIMING.FAST), // Hide the full mantissa highlight
+    mantissaWholeHi().opacity(1, 0), // Show the "1" highlight
+    mantissaWholeHi().scale(1, TIMING.FAST, easeOutBack)
+  );
+  
+  yield* waitFor(TIMING.MEDIUM);
+  
+  // Then, morph to cover just ".25"
+  yield* all(
+    mantissaWholeHi().opacity(0, TIMING.FAST), // Hide the "1" highlight
+    mantissaDecimalHi().opacity(1, 0), // Show the ".25" highlight
+    mantissaDecimalHi().scale(1, TIMING.FAST, easeOutBack)
+  );
+  
+  yield* waitFor(TIMING.MEDIUM);
+
+  /* phase 9 – duplicate mantissa box animation --------------------- */
+  // Create a duplicate of the yellow highlight box around ".25"
+  const duplicateMantissaBox = createRef<Rect>();
+  const duplicateMantissaTexts: MyTxt[] = [];
+  
+  view.add(
+    <Rect
+      ref={duplicateMantissaBox}
+      radius={15}
+      stroke={Solarized.yellow}
+      fill={'rgba(181,137,0,.3)'}
+      lineWidth={5}
+      width={() => mantissaDecimalHi().width()}
+      height={() => mantissaDecimalHi().height()}
+      position={() => view.worldToLocal().transformPoint(mantissaDecimalHi().localToWorld().transformPoint({x: 0, y: 0}))}
+      scale={() => mantissaDecimalHi().scale()}
+    />
+  );
+
+  // Create 3 individual text elements using the actual mantissa bits from mainBitBlock
+  const mantissaBits = mainBitBlock.getBits().mantissa;
+  for (let i = 0; i < IEEE754_FIELDS.MANTISSA; i++) {
+    const textRef = createRef<MyTxt>();
+    duplicateMantissaBox().add(
+      <MyTxt ref={textRef} text={mantissaBits[i]} fontSize={BIT_BLOCK.FONT_SIZE} fill={Solarized.text} opacity={0} />
+    );
+    duplicateMantissaTexts.push(textRef());
+  }
+
+  // Animate the duplicate box to the mantissa group position while transforming into 3 boxes
+  const mantissaWidth = mantissaGroup().width();
+  const mantissaHeight = mantissaGroup().height();
+  
+  yield* all(
+    moveTo(duplicateMantissaBox(), mantissaGroup(), 1.2),
+    duplicateMantissaBox().width(mantissaWidth, 1.2),
+    duplicateMantissaBox().height(mantissaHeight, 1.2),
+    duplicateMantissaBox().radius(5, 1.2),
+    duplicateMantissaBox().lineWidth(2, 1.2),
+    ...duplicateMantissaTexts.map((text, i) => all(
+      text.opacity(1, 1.2),
+      text.position([
+        -mantissaWidth/2 + (i + 0.5) * (mantissaWidth/IEEE754_FIELDS.MANTISSA), // spread across width
+        0
+      ], 1.2)
+    ))
+  );
+
+  yield* waitFor(1);
+
+  /* phase 10 – duplicate exponent box animation ---------------------- */
+  // Create a duplicate of the magenta highlight box around the exponent 
   const duplicateExponentBox = createRef<Rect>();
   const duplicateExponentTexts: MyTxt[] = [];
   
@@ -534,61 +833,11 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
 
-  /* phase 10 – duplicate mantissa box animation --------------------- */
-  // Create a duplicate of the yellow highlight box around "314159265"
-  const duplicateMantissaBox = createRef<Rect>();
-  const duplicateMantissaTexts: MyTxt[] = [];
-  
-  view.add(
-    <Rect
-      ref={duplicateMantissaBox}
-      radius={15}
-      stroke={Solarized.yellow}
-      fill={'rgba(181,137,0,.3)'}
-      lineWidth={5}
-      width={() => mantissaHi().width()}
-      height={() => mantissaHi().height()}
-      position={() => view.worldToLocal().transformPoint(mantissaHi().localToWorld().transformPoint({x: 0, y: 0}))}
-      scale={() => mantissaHi().scale()}
-    />
-  );
-
-  // Create 3 individual text elements using the actual mantissa bits from mainBitBlock
-  const mantissaBits = mainBitBlock.getBits().mantissa;
-  for (let i = 0; i < IEEE754_FIELDS.MANTISSA; i++) {
-    const textRef = createRef<MyTxt>();
-    duplicateMantissaBox().add(
-      <MyTxt ref={textRef} text={mantissaBits[i]} fontSize={BIT_BLOCK.FONT_SIZE} fill={Solarized.text} opacity={0} />
-    );
-    duplicateMantissaTexts.push(textRef());
-  }
-
-  // Animate the duplicate box to the mantissa group position while transforming into 3 boxes
-  const mantissaWidth = mantissaGroup().width();
-  const mantissaHeight = mantissaGroup().height();
-  
+  // Now hide arrows and labels after all flying animations are complete
   yield* all(
-    moveTo(duplicateMantissaBox(), mantissaGroup(), 1.2),
-    duplicateMantissaBox().width(mantissaWidth, 1.2),
-    duplicateMantissaBox().height(mantissaHeight, 1.2),
-    duplicateMantissaBox().radius(5, 1.2),
-    duplicateMantissaBox().lineWidth(2, 1.2),
-    ...duplicateMantissaTexts.map((text, i) => all(
-      text.opacity(1, 1.2),
-      text.position([
-        -mantissaWidth/2 + (i + 0.5) * (mantissaWidth/IEEE754_FIELDS.MANTISSA), // spread across width
-        0
-      ], 1.2)
-    ))
-  );
-
-  yield* waitFor(1);
-
-  // Now hide braces and labels after all flying animations are complete
-  yield* all(
-    signBrace().opacity(0, TIMING.FAST),
-    exponentBrace().opacity(0, TIMING.FAST),
-    mantissaBrace().opacity(0, TIMING.FAST),
+    signArrow().opacity(0, TIMING.FAST),
+    exponentArrow().opacity(0, TIMING.FAST),
+    mantissaArrow().opacity(0, TIMING.FAST),
     signBitsLabel().opacity(0, TIMING.FAST),
     exponentBitsLabel().opacity(0, TIMING.FAST),
     mantissaBitsLabel().opacity(0, TIMING.FAST),
@@ -613,12 +862,12 @@ export default makeScene2D(function* (view) {
   nextTo(biasedFormatText(), duplicateExponentBox(), 'down', 30, 0);
   
   // Create arrows from top boxes to bottom boxes using proper coordinate transforms
-  const exponentArrow = createRef<Line>();
-  const mantissaArrow = createRef<Line>();
+  const exponentConnectArrow = createRef<Line>();
+  const mantissaConnectArrow = createRef<Line>();
   
   view.add(
     <Line
-      ref={exponentArrow}
+      ref={exponentConnectArrow}
       stroke={IEEE754_COLORS.exponent}
       lineWidth={3}
       endArrow
@@ -634,7 +883,7 @@ export default makeScene2D(function* (view) {
   
   view.add(
     <Line
-      ref={mantissaArrow}
+      ref={mantissaConnectArrow}
       stroke={Solarized.yellow}
       lineWidth={3}
       endArrow
@@ -654,10 +903,50 @@ export default makeScene2D(function* (view) {
   
   // Then show the arrows
   yield* all(
-    exponentArrow().opacity(1, TIMING.MEDIUM),
-    mantissaArrow().opacity(1, TIMING.MEDIUM),
+    exponentConnectArrow().opacity(1, TIMING.MEDIUM),
+    mantissaConnectArrow().opacity(1, TIMING.MEDIUM),
   );
 
+  yield* waitFor(TIMING.SLOW);
+
+  /* phase 11.5 – add William Kahan image ----------------------------- */
+  // Create container for Kahan image and name
+  const kahanContainer = createRef<Layout>();
+  const kahanImage = createRef<Img>();
+  const kahanName = createRef<MyTxt>();
+  
+  view.add(
+    <Layout
+      ref={kahanContainer}
+      direction={'column'}
+      alignItems={'center'}
+      gap={20}
+      opacity={0}
+    >
+      <Img
+        ref={kahanImage}
+        src={'./src/fig/William_Kahan.jpg'}
+        height={300}
+        radius={10}
+      />
+      <MyTxt
+        ref={kahanName}
+        text={'William Kahan'}
+        fontSize={32}
+        fill={Solarized.text}
+      />
+    </Layout>
+  );
+  
+  // Position in top right corner manually
+  // We need to account for the container's size and the desired gap
+  kahanContainer().position({
+    x: view.size().x / 2 - 200, // Right edge minus half the approximate width minus gap
+    y: -view.size().y / 2 + 200  // Top edge plus half the approximate height plus gap
+  });
+  
+  // Fade in Kahan image
+  yield* kahanContainer().opacity(1, TIMING.MEDIUM);
   yield* waitFor(TIMING.SLOW);
 
   /* phase 12 – comparison animation --------------------------------- */
@@ -665,7 +954,8 @@ export default makeScene2D(function* (view) {
   const elementsToHide = [
     sciBox(), signHighlight(), mantissaHi(), exponentHi(),
     duplicateSignBox(), duplicateExponentBox(), duplicateMantissaBox(),
-    biasedFormatText(), exponentArrow(), mantissaArrow()
+    biasedFormatText(), exponentConnectArrow(), mantissaConnectArrow(),
+    kahanContainer() // Also fade out Kahan image
   ];
   yield* all(...elementsToHide.map(el => el.opacity(0, TIMING.MEDIUM)));
 
