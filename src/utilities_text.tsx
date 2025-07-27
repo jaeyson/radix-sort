@@ -1,7 +1,7 @@
 import { Latex, LatexProps, Shape, Txt, TxtProps } from '@motion-canvas/2d';
 import { Color, tween } from '@motion-canvas/core';
 import chroma from 'chroma-js';
-import { diffChars, Change } from 'diff';
+import { Change, diffChars } from 'diff';
 
 import timedGradientShader from './shaders/timedgradient.glsl';
 import { FONT_FAMILY, Solarized } from './utilities';

@@ -10,24 +10,27 @@ export const EXAMPLE_2_BITS = '01001011'; // Must be positive (starts with 0) - 
 // Computed values from the bit patterns
 function decode8BitFloat(bits: string) {
   console.assert(bits.length === 8, `Bit string must be 8 bits, got ${bits.length}`);
-  console.assert(bits[0] === '0', `Example must be positive (sign bit = 0), got ${bits[0]}`);
-  
+  console.assert(
+    bits[0] === '0',
+    `Example must be positive (sign bit = 0), got ${bits[0]}`,
+  );
+
   const sign = parseInt(bits[0]);
   const exponentBits = bits.substring(1, 5);
   const mantissaBits = bits.substring(5, 8);
-  
+
   const exponentValue = parseInt(exponentBits, 2);
   const mantissaValue = parseInt(mantissaBits, 2);
   const bias = 7;
   const actualExponent = exponentValue - bias;
-  
+
   // Calculate mantissa in decimal (fractional part after implicit 1)
   const mantissaFraction = mantissaValue / 8.0; // 3 bits = 2^3 = 8
   const mantissaDecimal = 1.0 + mantissaFraction; // Add implicit 1
-  
+
   // Calculate final float value
   const floatValue = Math.pow(2, actualExponent) * mantissaDecimal;
-  
+
   return {
     BINARY: bits,
     SIGN: bits[0],
@@ -38,19 +41,25 @@ function decode8BitFloat(bits: string) {
     MANTISSA_DECIMAL: mantissaDecimal,
     MANTISSA_FRACTION: mantissaFraction,
     FLOAT_VALUE: floatValue,
-    DISPLAY: floatValue.toString()
+    DISPLAY: floatValue.toString(),
   };
 }
 
 // Computed examples
 export const FLOAT_8BIT_EXAMPLES = {
   EXAMPLE_1: decode8BitFloat(EXAMPLE_1_BITS),
-  EXAMPLE_2: decode8BitFloat(EXAMPLE_2_BITS)
+  EXAMPLE_2: decode8BitFloat(EXAMPLE_2_BITS),
 } as const;
 
 // Assertions to ensure examples are positive
-console.assert(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.SIGN === '0', 'Example 1 must be positive');
-console.assert(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.SIGN === '0', 'Example 2 must be positive');
+console.assert(
+  FLOAT_8BIT_EXAMPLES.EXAMPLE_1.SIGN === '0',
+  'Example 1 must be positive',
+);
+console.assert(
+  FLOAT_8BIT_EXAMPLES.EXAMPLE_2.SIGN === '0',
+  'Example 2 must be positive',
+);
 
 // Text content constants
 export const TEXT_CONTENT = {

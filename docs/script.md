@@ -6,13 +6,13 @@ https://docs.google.com/presentation/d/1Lh-TxQRup91x9-9hF6U30zqR253sFskPozNYTicg
 
 
 
-Thumbnail nápad: 
+Thumbnail nápad:
 
 Zjednodušená varianta tohohle a vedle toho Obama co ukazuje palec nahoru nebo dělá nějaký ksichtík (překvapený / happy / …)
 
 
 The hidden beauty of radixsort
-How fast can you sort? 
+How fast can you sort?
 The most based sorting algorithm
 
 You arrive at your first programming interview, nerves running high. After some small talk, the interviewer drops the first question:
@@ -20,7 +20,7 @@ You arrive at your first programming interview, nerves running high. After some 
 [^hlava]
 
 https://www.youtube.com/watch?v=koMpGeZpu4Q&ab_channel=DanSiroker
-[Schmidt: How would you sort 10^6 32-bit integers?] 
+[Schmidt: How would you sort 10^6 32-bit integers?]
 
 Alright, no need to panic. Let’s start by ruling out a few algorithms…
 
@@ -34,7 +34,7 @@ But can we go even faster? Yes – we can solve this problem about six[TODO] tim
 
 [✂️mix of the best animations of radix sort]
 
-Surprisingly, it’s also probably the oldest efficient sorting algorithm – it was implemented way before first general computers. We will in fact see how to implement it on this 60-year-old machine. 
+Surprisingly, it’s also probably the oldest efficient sorting algorithm – it was implemented way before first general computers. We will in fact see how to implement it on this 60-year-old machine.
 
 [hlava]
 [✂️sestřih z muzea, vlog-like záběry]
@@ -43,26 +43,26 @@ As always, there’s much more we want to tell you, including my favorite hack w
 
 [mix of the best animations]
 
-This video was sponsored by 80000 hours. More about them at the end. 
+This video was sponsored by 80000 hours. More about them at the end.
 
 [polylogo]
 
 Bucketsort
-So, what is the fastest way to sort a million 32-bit integers? 
+So, what is the fastest way to sort a million 32-bit integers?
 
 [head]
 
-Let’s start with a simpler scenario—sorting a million numbers where each number is between 0 and 9. I know this example is a bit silly, but bear with me. 
+Let’s start with a simpler scenario—sorting a million numbers where each number is between 0 and 9. I know this example is a bit silly, but bear with me.
 
 [přijedou čísla na obrazovku
 nebo: dlouhý seznam, udělám zoom
 ]
 
-In that case, the fastest approach is an algorithm called Bucketsort. Here’s the idea: we create 10 empty buckets, one for each possible digit. 
+In that case, the fastest approach is an algorithm called Bucketsort. Here’s the idea: we create 10 empty buckets, one for each possible digit.
 
 [přijedou buckets, začneme dělat algoritmus, zvuky nasávání + vysávání]
 
-Then, we iterate through our input. Every time we see a number k, we drop it into the k-th bucket, like this. 
+Then, we iterate through our input. Every time we see a number k, we drop it into the k-th bucket, like this.
 
 [čísla se postupně nasávají a padají do bucketů]
 
@@ -74,11 +74,11 @@ Here’s our implementation in Python. What’s its time complexity? Well, we to
 
 [ukážeme zdroják, O(n + d)]
 
-Here’s how this translates into practical performance. Our example worked only for numbers between 0 and 9, but in practice we need our algorithm to work with much larger numbers. We ran Bucketsort on a million b-bit numbers, meaning that our Bucketsort had not 10, but 2^b buckets. We did this for various values of b. You can see that for 8-bit and 16-bit numbers, handling the buckets is basically negligible, so the running time is essentially O(n). 
+Here’s how this translates into practical performance. Our example worked only for numbers between 0 and 9, but in practice we need our algorithm to work with much larger numbers. We ran Bucketsort on a million b-bit numbers, meaning that our Bucketsort had not 10, but 2^b buckets. We did this for various values of b. You can see that for 8-bit and 16-bit numbers, handling the buckets is basically negligible, so the running time is essentially O(n).
 
 [reveal the table]
 
-Bucketsort is crazy fast in that regime—maybe fifty times faster than Quicksort on our machine. 
+Bucketsort is crazy fast in that regime—maybe fifty times faster than Quicksort on our machine.
 
 [head]
 
@@ -87,23 +87,23 @@ But for 32-bit numbers, which we actually care about, it tanks hard, because ite
 [tabulka]
 
 Radix Sort First Attempt
-When I look at that table, it feels like we’re so close, yet so far away from the solution. Clearly, bucket sort is horrible for 32-bit integers. But it’s so blazingly fast for 16-bit integers! Shouldn’t there be some kind of solution that sorts the numbers using two bucket sorts? Somehow, I would like to split each number into two 16-bit parts, run bucket sort on the left part, on the right part, and combine them to the final solution. 
+When I look at that table, it feels like we’re so close, yet so far away from the solution. Clearly, bucket sort is horrible for 32-bit integers. But it’s so blazingly fast for 16-bit integers! Shouldn’t there be some kind of solution that sorts the numbers using two bucket sorts? Somehow, I would like to split each number into two 16-bit parts, run bucket sort on the left part, on the right part, and combine them to the final solution.
 
 [mostly head, profit joke, potentially dog joke]
 
-This is pretty much what radix sort does, but no spoilers yet - let’s see how we can come up with the algorithm ourselves. 
+This is pretty much what radix sort does, but no spoilers yet - let’s see how we can come up with the algorithm ourselves.
 
 [head]
 
-Let’s first simplify our problem by imagining we have numbers from 0 to 99 instead of 32-bit integers. Our plan is to do two Bucketsorts, because each number has two digits. 
+Let’s first simplify our problem by imagining we have numbers from 0 to 99 instead of 32-bit integers. Our plan is to do two Bucketsorts, because each number has two digits.
 
 [zjeví se posloupnost]
 
-The left digit is literally more significant, so let’s try sorting by that using bucketsort. 
+The left digit is literally more significant, so let’s try sorting by that using bucketsort.
 
 [zvýrazní se left digit]
 
-So, we first create ten buckets. Then, we iterate over our numbers and put each number in a bucket based on its left digit. After that is done, we go over all buckets and merge their contents into output. 
+So, we first create ten buckets. Then, we iterate over our numbers and put each number in a bucket based on its left digit. After that is done, we go over all buckets and merge their contents into output.
 [animation of bucketsort by left digit]
 
 This looks pretty good, we are clearly making some progress! In the output, everything that starts with 0 is grouped together, then everything starting with 1, and so on.
@@ -112,7 +112,7 @@ This looks pretty good, we are clearly making some progress! In the output, ever
 
 The problem is that we still need to sort the numbers inside each group.
 
-Unfortunately, that’s harder than it looks. For example, let’s see what happens if we try sorting each group using a separate bucketsort algorithm. 
+Unfortunately, that’s harder than it looks. For example, let’s see what happens if we try sorting each group using a separate bucketsort algorithm.
 
 [začneme sortit grupy od 0, pak 1, možná 2. čísla z posloupnosti zůstávají nahoře, outputy se concatenují dole]
 
@@ -142,12 +142,12 @@ Radixsort solves this in the most elegant way possible – it starts by running 
 [vyznačí se čísla začínající šestkou, začne se pouštět bucketsort na LSD]
 
 
-The three numbers end up in totally different buckets, and the output sequence does not look much closer to being sorted. But the output has a really nice property – inside each group of numbers that start with 0, or 1, or 2, and so on, their order is already correct. 
+The three numbers end up in totally different buckets, and the output sequence does not look much closer to being sorted. But the output has a really nice property – inside each group of numbers that start with 0, or 1, or 2, and so on, their order is already correct.
 
 [vidíme že šedesátky jsou správně sesortěné atd.]
 
 
-We are now ready to do what we wanted in the first place – run the sequence through our left-digit Bucketsort. Stability comes to the rescue – the numbers come out from each bucket in sorted order, and that’s why the whole output is sorted. 
+We are now ready to do what we wanted in the first place – run the sequence through our left-digit Bucketsort. Stability comes to the rescue – the numbers come out from each bucket in sorted order, and that’s why the whole output is sorted.
 
 [shift kamery a děláme druhý bucketsort]
 
@@ -157,11 +157,11 @@ And that’s it, we have an algorithm that can sort two-digit numbers. It’s in
 [odzoomujeme a vidíme dva bucketsorty]
 
 
-The only problem is that our algorithm only works for numbers with two digits. What should we do with larger numbers? 
+The only problem is that our algorithm only works for numbers with two digits. What should we do with larger numbers?
 
 [head]
 
-For example in the case of three-digit numbers, the first two bucketsorts don’t sort the sequence. However, they ensure that all numbers starting with a 0 are in the correct order, as well as all numbers starting with a 1, 2, and so on. So, we just do one more bucketsort for the leftmost digit, and we are finished.  
+For example in the case of three-digit numbers, the first two bucketsorts don’t sort the sequence. However, they ensure that all numbers starting with a 0 are in the correct order, as well as all numbers starting with a 1, 2, and so on. So, we just do one more bucketsort for the leftmost digit, and we are finished.
 
 [2ciferný -> trojciferný, je vidět že to není sesortěný, zase ten samý vizuál že 0** je sesortěný, 1**, 2** atd. pak pustíme další bucketsort]
 
@@ -170,15 +170,15 @@ And if the numbers had even more digits, we would just keep bucketsorting. An in
 [3ciferný -> 4ciferný]
 
 Comparison
-Whenever you see an explanation of radixsort, it’s typically for numbers in base 10 to make it understandable, but don’t get fooled by that, the interesting bases are typically much larger. 
+Whenever you see an explanation of radixsort, it’s typically for numbers in base 10 to make it understandable, but don’t get fooled by that, the interesting bases are typically much larger.
 
 [head]
 
-To solve our interview question for example, it makes sense to choose the base to be 2^16. Put differently, we split our 32-bit integer into two 16-bit parts, each of which is just a smaller number. 
+To solve our interview question for example, it makes sense to choose the base to be 2^16. Put differently, we split our 32-bit integer into two 16-bit parts, each of which is just a smaller number.
 
 [obdélník, pod ním svorka a 32 bitů. rozsekne se na dva, dvě svorky 16 bitů]
 
-This way, we get an incredibly fast algorithm since we only run two bucketsorts, and we have already seen that bucketsorting a million numbers of size 2^16 is incredibly fast. Here’s how our radixsort implementation compares to Quicksort for 32-bit unsigned integers. It’s about 5 times faster, which is huge. 
+This way, we get an incredibly fast algorithm since we only run two bucketsorts, and we have already seen that bucketsorting a million numbers of size 2^16 is incredibly fast. Here’s how our radixsort implementation compares to Quicksort for 32-bit unsigned integers. It’s about 5 times faster, which is huge.
 
 [graf, zazoomován na >1e5]
 
@@ -189,17 +189,17 @@ So if you ever run into the guy from the interview, please forward him to this v
 
 —-----------------------
 
-V: Radix Sort is not just scalable, it’s also super old. Tom from our team went to the Technikum29 museum to find more. 
+V: Radix Sort is not just scalable, it’s also super old. Tom from our team went to the Technikum29 museum to find more.
 
-Tom: I went to the Techikum29 museum close to Frankfurt, Germany. Besides an amazing collection of first computers and other older machines, we found this sorting machine that implements radix sort in real life. 
+Tom: I went to the Techikum29 museum close to Frankfurt, Germany. Besides an amazing collection of first computers and other older machines, we found this sorting machine that implements radix sort in real life.
 
 Tom:
 
-This is a punch card from 1960s. Before the rise of the personal computer, cards like these were used by companies to store all kinds of information, such as spare parts for a car company, diatery preferences of patients in a hospital, and much more. 
+This is a punch card from 1960s. Before the rise of the personal computer, cards like these were used by companies to store all kinds of information, such as spare parts for a car company, diatery preferences of patients in a hospital, and much more.
 But with this much data, how do you keep it organized? This 1958 sorting machine can do it, and whats amazing is that its completely mechanical. You can implement radix sort without any need for CPU or RAM, just clever engineering
-The machine implements radix sort in base 10. Let’s see how it works on these example punch cards from 1 to 50. You can notice that each card has two holes punched out, each storing a single digit. 
-If you recall, we start by sorting the least significant digit. And, go. 
-You can see that all these cards end with 9, all these with 8, and so on. But each group is unsorted. 
+The machine implements radix sort in base 10. Let’s see how it works on these example punch cards from 1 to 50. You can notice that each card has two holes punched out, each storing a single digit.
+If you recall, we start by sorting the least significant digit. And, go.
+You can see that all these cards end with 9, all these with 8, and so on. But each group is unsorted.
 I will stack the cards now and run it again with the most significant digit. Collect them again, and we are done!
 
 
@@ -220,9 +220,9 @@ Fortunately, Tom from our team studies close to Frankfurt, and the amazing peopl
 
 [^ tom stands in the museum, interesting stuff in background]
 
-Hi. All kinds of data have been stored on punch cards like those ones. And, from time to time, these cards needed to be sorted. This was in fact so important that engineers in IBM constructed dedicated machines just to do this, like this one that’s currently stored in the Technikum29 museum in Germany close to Frankfurt. 
+Hi. All kinds of data have been stored on punch cards like those ones. And, from time to time, these cards needed to be sorted. This was in fact so important that engineers in IBM constructed dedicated machines just to do this, like this one that’s currently stored in the Technikum29 museum in Germany close to Frankfurt.
 
-It worked like this: suppose you have a stack of punch cards you want to sort first by value X, and then by value Y. You’d drop the cards in the input slot and start the machine, telling to sort by Y. The machine implements a bucketsort with base 10, so we end up with 10 piles that we take out. 
+It worked like this: suppose you have a stack of punch cards you want to sort first by value X, and then by value Y. You’d drop the cards in the input slot and start the machine, telling to sort by Y. The machine implements a bucketsort with base 10, so we end up with 10 piles that we take out.
 
 Then, we put the cards back again and tell it to sort by X. We take the cards back again, and we are done!
 
@@ -233,36 +233,36 @@ So, given how fast Radix Sort is, and how popular it was before computers, why i
 
 [hlava]
 
-First, let’s go back to our performance plot. We have seen that our Radixsort implementation is super fast for at least 10^5 integers, but what happens if the number of elements is less than that? 
+First, let’s go back to our performance plot. We have seen that our Radixsort implementation is super fast for at least 10^5 integers, but what happens if the number of elements is less than that?
 
 [protáhneme plot doleva]
 
-We can see that for, say, 100 numbers, the performance is abysmal. Why? Well, we picked our base to be 2^16, so we always have to pay a fixed time to iterate over 2^16 buckets. 
+We can see that for, say, 100 numbers, the performance is abysmal. Why? Well, we picked our base to be 2^16, so we always have to pay a fixed time to iterate over 2^16 buckets.
 
 [ukáže se vodorovná čára v grafu, “cost of iterating over buckets”]
 
-For fewer numbers, we could improve our algorithm by choosing a smaller base, but that implies more bucketsorts. So in the end, quicksort is going to outperform us either way. 
+For fewer numbers, we could improve our algorithm by choosing a smaller base, but that implies more bucketsorts. So in the end, quicksort is going to outperform us either way.
 
 [přidá se radix-8, radix-4]
 
-In practice, sorting a few numbers is more common than sorting a million of them, so this is definitely a big weakness. 
+In practice, sorting a few numbers is more common than sorting a million of them, so this is definitely a big weakness.
 
 [head]
 
-The second drawback of Radix Sort is that it only works for integers. In contrast, comparison-based algorithms like Quicksort, Mergesort, etc. are much more flexible. They don’t care if you’re sorting integers, floats, strings, or even arbitrary objects. They work by comparing two elements at a time, so if you have a function that can tell you which of two given elements is smaller, you’re good to go. 
+The second drawback of Radix Sort is that it only works for integers. In contrast, comparison-based algorithms like Quicksort, Mergesort, etc. are much more flexible. They don’t care if you’re sorting integers, floats, strings, or even arbitrary objects. They work by comparing two elements at a time, so if you have a function that can tell you which of two given elements is smaller, you’re good to go.
 
 [zobrazí se kolečka a v nich se zobrazují pojmy]
 
-Radix Sort is more picky. It relies on the assumption that we’re sorting unsigned integers. If you want to sort, say, floating-point numbers, you can’t use radixsort. 
+Radix Sort is more picky. It relies on the assumption that we’re sorting unsigned integers. If you want to sort, say, floating-point numbers, you can’t use radixsort.
 
 [head]
 
-Or can you? 
+Or can you?
 
 [Vsauce moment]
 
 Float trick
-Surprisingly, Radix Sort works not only for integers, but also floating point numbers, so we can actually use it in many practical scenarios. To see why, we need to understand one super important concept. 
+Surprisingly, Radix Sort works not only for integers, but also floating point numbers, so we can actually use it in many practical scenarios. To see why, we need to understand one super important concept.
 
 [head]
 
@@ -270,7 +270,7 @@ When you look into computer memory, you see only a bunch of zeros and ones. It i
 
 [objeví se bit stringy]
 
-Bit strings can be interpreted as a bunch of integers written in binary. 
+Bit strings can be interpreted as a bunch of integers written in binary.
 
 [objeví se první lupa, pod ní jsou to čísla]
 
@@ -278,36 +278,36 @@ But, using different lenses, we may see a bunch of floating-point numbers. The c
 
 [objeví se druhá lupa (asi jiná barva?), pod ní to jsou floaty]
 
-So, let’s talk a bit more about the floating point format. When we write down real numbers, we sometimes use scientific notation, where we first write the sign, then the mantissa, and then the exponent. The IEEE 754 floating-point standard defines how to store all this information in a single block of bits. 
+So, let’s talk a bit more about the floating point format. When we write down real numbers, we sometimes use scientific notation, where we first write the sign, then the mantissa, and then the exponent. The IEEE 754 floating-point standard defines how to store all this information in a single block of bits.
 
 [zobrazí se číslo, pod ním obdélníček a šipky to na sebe mapují]
 
-It was developed by researchers in 1980’s, including William Kahan, who later got Turing Award for his work. 
+It was developed by researchers in 1980’s, including William Kahan, who later got Turing Award for his work.
 
 [fotka kahana]
 
-I won’t explain all the details of this standard. It makes a lot of seemingly arbitrary decisions, like that we should first store the sign, then the exponent, and only then the mantissa. Also, the mantissa is stored in a nonstandard, so-called biased format. When I first heard about all this, these details seemed unimportant, and I quickly forgot them. But little did I know. 
+I won’t explain all the details of this standard. It makes a lot of seemingly arbitrary decisions, like that we should first store the sign, then the exponent, and only then the mantissa. Also, the mantissa is stored in a nonstandard, so-called biased format. When I first heard about all this, these details seemed unimportant, and I quickly forgot them. But little did I know.
 
 [head]
 
-Let me show you something: take two positive real numbers such that the left number is smaller than the right one. Let’s store them using the floating point format – so 32 bits for each. Now, let’s use our integer looking glass and see the bit strings as integers. Although the new numbers look very different from the original two, it is still true that the left integer is smaller than the right one. 
+Let me show you something: take two positive real numbers such that the left number is smaller than the right one. Let’s store them using the floating point format – so 32 bits for each. Now, let’s use our integer looking glass and see the bit strings as integers. Although the new numbers look very different from the original two, it is still true that the left integer is smaller than the right one.
 
-[ukázka pro e < pi 
+[ukázka pro e < pi
 je tam float lupa a uvnitř ní e a pi
 odjede float lupa a vidíme bity
-přijede int lupa a vidíme inty 
+přijede int lupa a vidíme inty
 dát mezery mezi číslice]
 
-The float format was designed so that this is always the case for positive numbers. 
+The float format was designed so that this is always the case for positive numbers.
 
 [head]
 
-Why is this so important? Because if you want to sort n positive floating-point numbers, you can simply run the same Radix Sort algorithm used for integers. There is literally zero computing work to be done. As long as you can convince your compiler that your float array is actually an integer array, the same algorithm works. 
+Why is this so important? Because if you want to sort n positive floating-point numbers, you can simply run the same Radix Sort algorithm used for integers. There is literally zero computing work to be done. As long as you can convince your compiler that your float array is actually an integer array, the same algorithm works.
 
 [head]
 [možná v C++ píšeme reinterpret_cast a do komentáře 🔥🐷🔥🐷🔥🐷]
 
-Frankly, I am mentioning this hack mostly to drive the comment section for this video – you either love it or hate it, there is nothing in between. So radixsort does work both for integers and floats, but there is no similar cute trick that’d allow us to use it to sort strings or even general objects implementing a comparison function. 
+Frankly, I am mentioning this hack mostly to drive the comment section for this video – you either love it or hate it, there is nothing in between. So radixsort does work both for integers and floats, but there is no similar cute trick that’d allow us to use it to sort strings or even general objects implementing a comparison function.
 
 [na “sort strings” dát poznámku pod čarou (you can sort strings, but it will be less efficient)]
 
@@ -320,9 +320,9 @@ So, if there is one thing to take from this video, it’s probably this:
 
 [I think bubblesort is not the way to go]
 
-Ok, but the second thing is that if you understand your problem well, you can often solve it much faster than by using the standard approach. 
+Ok, but the second thing is that if you understand your problem well, you can often solve it much faster than by using the standard approach.
 
-That’s not because people who wrote standard libraries were dumb, but they had to juggle many more constraints - the standard libraries are often very generic and support functionality you don’t need, and that trades off with speed. 
+That’s not because people who wrote standard libraries were dumb, but they had to juggle many more constraints - the standard libraries are often very generic and support functionality you don’t need, and that trades off with speed.
 
 There are many more examples of this that I’ve encountered. Take hash tables in C++, an incredibly important and fast data structure. Yet, there are slightly less general hash tables that are 5 times faster than the standard implementation.
 
@@ -431,45 +431,45 @@ napsat Tomaszovi czajkovi
 
 
 Time to get theoretical
-Time to get a bit more theoretical. Is radix sort a linear time algorithm? 
+Time to get a bit more theoretical. Is radix sort a linear time algorithm?
 
 This is actually a bit deeper question because to answer it, we have to answer the question: What is the mathematical model of computer? Oftentimes, people say without thinking “Turing machine”. And that’s for a good reason, Turing machine, is one of the most important conceptual developments of the last century. The only problem with Turing machine is that it sucks. For example, sorting numbers on Turing machine actually cannot be done faster than in quadratic time. The reason is that if the input sequence is sorted in the opp
 
-This model of computers is called the WordRAM model and it’s extremely important from the theoretical perspective. That’s because whenever we say that some algorithm, like mergesort, runs in n log(n) time, we want this to be a precise mathematical statement and for this we need a mathematical definition of a computer. The first stab at this 
+This model of computers is called the WordRAM model and it’s extremely important from the theoretical perspective. That’s because whenever we say that some algorithm, like mergesort, runs in n log(n) time, we want this to be a precise mathematical statement and for this we need a mathematical definition of a computer. The first stab at this
 
-The complexity of radix sort depends on how many bits the sorted integers have. Typically, this is 32 or 64, but from now on, let’s think about this as a variable that we will call w. This variable is typically called the word size and we are assuming that although w is not constant, doing operations on w-bits variables, like summing two of them or using them to index an array, takes just constant time. 
+The complexity of radix sort depends on how many bits the sorted integers have. Typically, this is 32 or 64, but from now on, let’s think about this as a variable that we will call w. This variable is typically called the word size and we are assuming that although w is not constant, doing operations on w-bits variables, like summing two of them or using them to index an array, takes just constant time.
 
 
 
- the complexity of radixsort with B buckets is 
-O((n+B) * (w / log_2 B)). 
-This is because each run of buckesort costs us O(n+B) time and we are splitting the w bits into pieces of length log B. The best choice of B that minimizes this expression is B = n. This way, the cost of each bucketsort is still O(n), and the number of bucketsort iterations is w/log(n). The overall complexity is then O(n * w/log(n)). 
+ the complexity of radixsort with B buckets is
+O((n+B) * (w / log_2 B)).
+This is because each run of buckesort costs us O(n+B) time and we are splitting the w bits into pieces of length log B. The best choice of B that minimizes this expression is B = n. This way, the cost of each bucketsort is still O(n), and the number of bucketsort iterations is w/log(n). The overall complexity is then O(n * w/log(n)).
 
-So, radixsort is in general not a linear time algorithm, because its complexity depends on w. In our scenario of sorting million 32-bit integers, we were simply lucky that we had w=32 and log_2(n)=20, so the terms were almost the same; in particular after choosing B = 2^16 we ran just two bucketsorts. Consequently, this is the sweet spot scenario for radixsort where it significantly outperforms quicksort. On the other hand, if we want to sort less than million integers or if the integers were 64-bit instead of 32, radixsort suddenly does not look so imposant anymore. 	
+So, radixsort is in general not a linear time algorithm, because its complexity depends on w. In our scenario of sorting million 32-bit integers, we were simply lucky that we had w=32 and log_2(n)=20, so the terms were almost the same; in particular after choosing B = 2^16 we ran just two bucketsorts. Consequently, this is the sweet spot scenario for radixsort where it significantly outperforms quicksort. On the other hand, if we want to sort less than million integers or if the integers were 64-bit instead of 32, radixsort suddenly does not look so imposant anymore.
 
 
 
  Kirkpatrick & Reisch sort
-But let’s stay theoretical for a minute. We can see that Radixsort is not necessarily the theoretially best sorting algorithm. So, can we do better? Yes! Let me sketch the ideas behind one sorting algorithm from 1980’s based on ideas behind a data structure called vam-emde-boas tree. 
+But let’s stay theoretical for a minute. We can see that Radixsort is not necessarily the theoretially best sorting algorithm. So, can we do better? Yes! Let me sketch the ideas behind one sorting algorithm from 1980’s based on ideas behind a data structure called vam-emde-boas tree.
 
-The main idea is the following. We will show how in linear time we can reduce the problem of sorting n w-bit integers to the problem of sorting n w/2-bit integers. If we can really show that, we can apply this process log(w) times until the problem becomes trivial and get a sorting algorithm with overall complexity O(n * log(w)) which is extremely close to linear time complexity. 
+The main idea is the following. We will show how in linear time we can reduce the problem of sorting n w-bit integers to the problem of sorting n w/2-bit integers. If we can really show that, we can apply this process log(w) times until the problem becomes trivial and get a sorting algorithm with overall complexity O(n * log(w)) which is extremely close to linear time complexity.
 
-Here is how the one reduction step works. 
+Here is how the one reduction step works.
 
-First, we split each input integer into two parts – the top part and the bottom part. 
+First, we split each input integer into two parts – the top part and the bottom part.
 
-We put all the top parts of the integers in a hash table. For each top part, the hash table stores a list of all input numbers with this top part. Actually, we can store just the bottom parts of those numbers in the list. Fortunately, hash tables can be implemented in linear time, so constructing them requires only linear time. 
+We put all the top parts of the integers in a hash table. For each top part, the hash table stores a list of all input numbers with this top part. Actually, we can store just the bottom parts of those numbers in the list. Fortunately, hash tables can be implemented in linear time, so constructing them requires only linear time.
 
-Now, to sort the original w-bit instance, we have to solve several smaller instances of the sorting problem. 
+Now, to sort the original w-bit instance, we have to solve several smaller instances of the sorting problem.
 
-First of all, we have to sort the top parts. But each top part has just w/2 bits, so this new sorting problem is just for w/2-bit integers. Also, in our hash table, each top part stores a list of bottom parts and each of these lists also has to be sorted. But again, these instances of the sorting problem are now just about w/2-bit integers. 
+First of all, we have to sort the top parts. But each top part has just w/2 bits, so this new sorting problem is just for w/2-bit integers. Also, in our hash table, each top part stores a list of bottom parts and each of these lists also has to be sorted. But again, these instances of the sorting problem are now just about w/2-bit integers.
 
-So, we need to solve a bunch of instances of sorting. One approach that almost works is to simply pool all the numbers from all the instances together. Then, we solve this simpler sorting instance recursively. Finally, we go through the sorted list and reconstruct the final output of the original sorting problem. 
+So, we need to solve a bunch of instances of sorting. One approach that almost works is to simply pool all the numbers from all the instances together. Then, we solve this simpler sorting instance recursively. Finally, we go through the sorted list and reconstruct the final output of the original sorting problem.
 [tady pomůže animace]
 
-The problem of this reduction is that in the new sorting problem, there can currently be up to 2n different numbers, because each original w-bit number may have contributed both its top and its bottom part to the new sorting instance. The way we can deal with that is that in our hash table, we additionally find the minimum inside each list of bottom parts. We don’t include this minimum number in the new sorting problem, we directly put it at the right place in the output array when we reconstruct the input. And this is the whole algorithm. 
+The problem of this reduction is that in the new sorting problem, there can currently be up to 2n different numbers, because each original w-bit number may have contributed both its top and its bottom part to the new sorting instance. The way we can deal with that is that in our hash table, we additionally find the minimum inside each list of bottom parts. We don’t include this minimum number in the new sorting problem, we directly put it at the right place in the output array when we reconstruct the input. And this is the whole algorithm.
 
-We have implemented this algorithm as follows for the problem of sorting 10**6 short strings. bla bla bla we applied this reduction just once and then solve the smaller instance using bucketsort.  
+We have implemented this algorithm as follows for the problem of sorting 10**6 short strings. bla bla bla we applied this reduction just once and then solve the smaller instance using bucketsort.
 
 
 
@@ -479,7 +479,7 @@ We have implemented this algorithm as follows for the problem of sorting 10**6 s
 MSD radix sort podle mě funguje -- prostě seřadíš nejdřív podle MSB, pak podle LSB, a pak procházíš výsledek a "transponuješ" ho. Neboli když procházíš čísla co končí na 1, tak když vidíš 81, hodíš to do pole 8* na konec (dopředu víš jak to pole má být dlouhé)
 
 
- 
+
 
 The closeness of theory and practice is one of the beautiful themes of computer science. And another theme is how ignorant we are about it – although our sorting algorithm is theoretically already very close to linear time complexity and although we know some algorithms with a tiny bit better complexity – O(n * sqrt(log log n)) – we actually don’t know whether a linear time algorithm for sorting n integers exists!
 
@@ -491,7 +491,7 @@ The closeness of theory and practice is one of the beautiful themes of computer 
 
 need a short detour into the 1980s. Back then, engineers were working out a standard floating-point format. They decided to make it so that comparing two floats bit-by-bit matches comparing them numerically.
 
-To explain, imagine that we have some real number and want to store it using 32 bits. 
+To explain, imagine that we have some real number and want to store it using 32 bits.
 
 3,141592653589…
 
@@ -503,9 +503,9 @@ Then, we switch to the so-called scientific notation:
 
 +1.100100 10000 11111 10110 10101 00010 00100… * 10^1
 
-The number has three parts, the sign, the mantissa, times the number 2 raised to the exponent. 
+The number has three parts, the sign, the mantissa, times the number 2 raised to the exponent.
 
-In the float format, the sign is stored by the leftmost bit. Next is the exponent, stored in the following 8 bits. These 8 bits can represent exponents from -126 to 127. However, those numbers are not stored as is typical – so exponent 0 is not stored using the bit string with all zeros. Instead, we use a “biased” format: -126 is stored how you’d normally store 1 (0000 0001), -125 is stored as 2 (0000 0010), and so on, up to 127. 
+In the float format, the sign is stored by the leftmost bit. Next is the exponent, stored in the following 8 bits. These 8 bits can represent exponents from -126 to 127. However, those numbers are not stored as is typical – so exponent 0 is not stored using the bit string with all zeros. Instead, we use a “biased” format: -126 is stored how you’d normally store 1 (0000 0001), -125 is stored as 2 (0000 0010), and so on, up to 127.
 
 The all-zero pattern is reserved for so-called signed zeros and subnormal numbers, while the all-ones pattern is for infinities and NaNs. We’ll assume we never encounter those special values.
 
@@ -516,16 +516,15 @@ The remaining 23 bits store the mantissa. A neat little trick is that the intege
 Now for the mind-bending part: if you find 32 bits in memory, they might represent an integer or a float. It depends on how you interpret them. One person’s array of ints can be someone else’s array of floats. And floats were purposely designed so that if you compare two positive floats bitwise, you’ll get the same ordering as if you compare them by their actual numeric values.
 
 [EPIC animation]
-Let’s see why. We’ll focus on two positive numbers, so the first bit is zero for both. Suppose you have two such numbers and you look at the first 8 bits after the sign. Let’s assume that left one’s 8 bits are smaller. By that I mean that when scanning from left to right, the first differing bit is 0 on the left and 1 on the right. 
+Let’s see why. We’ll focus on two positive numbers, so the first bit is zero for both. Suppose you have two such numbers and you look at the first 8 bits after the sign. Let’s assume that left one’s 8 bits are smaller. By that I mean that when scanning from left to right, the first differing bit is 0 on the left and 1 on the right.
 My claim is that the left number is smaller than the right one—whether we treat them as integers or floats.
 As integers, that’s obvious—something starting with an 8 is smaller than something starting with a 9 in the most significant digit, regardless of what digits follow.
 
 
 As floats, a smaller value in the exponent field means a smaller float, similar to how 1 point something × 10^3 is smaller than 1 point something × 10^4.
-And if both numbers share the same 8-bit block but differ in the last 24 bits, the comparison works out the same way. 
+And if both numbers share the same 8-bit block but differ in the last 24 bits, the comparison works out the same way.
 
 This design—storing the exponent before the mantissa, using biased exponents, etc.— all these decisions were made to ensure that integer-based bit comparisons also give the right float comparisons.
 
 [^head]
 [může se dát fotka kahana, ten za to dostal Turinga]
-

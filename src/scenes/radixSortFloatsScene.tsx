@@ -1,13 +1,5 @@
-import {
-  Code,
-  makeScene2D,
-  Rect,
-} from '@motion-canvas/2d';
-import {
-  all,
-  createRef,
-  waitFor,
-} from '@motion-canvas/core';
+import { Code, makeScene2D, Rect } from '@motion-canvas/2d';
+import { all, createRef, waitFor } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
 
@@ -17,9 +9,9 @@ export default makeScene2D(function* (view) {
 
   // Code container
   const codeRef = createRef<Code>();
-  
+
   const codeContainer = createRef<Rect>();
-  
+
   view.add(
     <Rect
       ref={codeContainer}
@@ -39,7 +31,7 @@ export default makeScene2D(function* (view) {
         fontFamily={'JetBrains Mono, Consolas, monospace'}
         fill={Solarized.text}
       />
-    </Rect>
+    </Rect>,
   );
 
   const fullCode = `void radix_sort_positive_floats(float* arr, int n) {
@@ -49,12 +41,12 @@ export default makeScene2D(function* (view) {
 
   // Animation sequence
   yield* waitFor(0.5);
-  
+
   // Fade in the container
   yield* codeContainer().opacity(1, 0.8);
-  
+
   yield* waitFor(0.5);
-  
+
   // Type the code letter by letter
   codeRef().code('');
   for (let i = 0; i <= fullCode.length; i++) {
@@ -62,27 +54,38 @@ export default makeScene2D(function* (view) {
     codeRef().code(currentCode);
     yield* waitFor(0.05); // 50ms per character
   }
-  
+
   yield* waitFor(1);
-  
+
   // Highlight the comment
-  yield* codeRef().selection([[1, 0], [1, Infinity]], 0.6);
-  
+  yield* codeRef().selection(
+    [
+      [1, 0],
+      [1, Infinity],
+    ],
+    0.6,
+  );
+
   yield* waitFor(1.5);
-  
+
   // Highlight the reinterpret_cast line
-  yield* codeRef().selection([[2, 0], [2, Infinity]], 0.6);
-  
+  yield* codeRef().selection(
+    [
+      [2, 0],
+      [2, Infinity],
+    ],
+    0.6,
+  );
+
   yield* waitFor(2);
-  
+
   // Remove selection
   yield* codeRef().selection([], 0.4);
-  
+
   yield* waitFor(1);
-  
+
   // Fade out
   yield* codeContainer().opacity(0, 0.8);
-  
+
   yield* waitFor(0.5);
 });
-

@@ -94,7 +94,7 @@
 
 ## Screen Dimensions in Motion Canvas
 - You can get screen dimensions dynamically using view or project settings
-  - From view object: 
+  - From view object:
     ```typescript
     const screenWidth = view.size().x;  // or view.width()
     const screenHeight = view.size().y; // or view.height()
@@ -126,7 +126,7 @@
 ## IEEE 754 Color Scheme
 - Use the global `IEEE754_COLORS` constant from `utilities_bit32.tsx` for consistent IEEE 754 bit representation colors:
   - **Sign bit**: Green (`IEEE754_COLORS.sign`)
-  - **Exponent bits**: Magenta (`IEEE754_COLORS.exponent`) 
+  - **Exponent bits**: Magenta (`IEEE754_COLORS.exponent`)
   - **Mantissa bits**: Yellow (`IEEE754_COLORS.mantissa`)
   - This ensures consistent colors across all scenes and components
 
@@ -149,14 +149,14 @@
   - Use consistent timing constants like `TIMING.MEDIUM` and `TIMING.SLOW` instead of hardcoded values
 
 ## Positioning Techniques
-- nextTo always centers the element in the other coordinate. 
+- nextTo always centers the element in the other coordinate.
 
 ## Bugs and Limitations
 - `alignTo` does not have option center, this is bug:  `alignTo(mantissaLabel(), mantissaHi(), 'center', 0, 0);`
 
 ## Logging Syntax
-- Logging works using the `useLogger()` hook 
-  - Example: 
+- Logging works using the `useLogger()` hook
+  - Example:
     ```typescript
     const logger = useLogger();
     logger.info('=== Float Format Scene 2 Starting ===');

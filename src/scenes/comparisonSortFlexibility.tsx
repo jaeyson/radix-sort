@@ -2,8 +2,8 @@ import { Layout, makeScene2D, Rect } from '@motion-canvas/2d';
 import { all, createRef, sequence, tween, Vector2, waitFor } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
-import { MyTxt } from '../utilities_text';
 import { BoundingRect } from '../utilities_components';
+import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   // Background
@@ -96,7 +96,12 @@ export default makeScene2D(function* (view) {
   // Position mark next to group
   function updateMarkPosition(group: Group) {
     const { mark, label } = group;
-    mark().position(group.group().position().add([label().width() / 2 + 40, 0]));
+    mark().position(
+      group
+        .group()
+        .position()
+        .add([label().width() / 2 + 40, 0]),
+    );
   }
 
   //////////////////////////////////////////////////////////////////////////
@@ -125,10 +130,7 @@ export default makeScene2D(function* (view) {
     const group = groups[i];
 
     // Arrive at top
-    yield* all(
-      group.group().opacity(1, 0.3),
-      group.group().position.x(0, 0.8),
-    );
+    yield* all(group.group().opacity(1, 0.3), group.group().position.x(0, 0.8));
 
     // Show checkmark
     group.mark().text('✓');
@@ -146,10 +148,7 @@ export default makeScene2D(function* (view) {
         rotateActiveGroups(),
         sequence(
           0.2, // Small delay before next arrival
-          all(
-            nextGroup.group().opacity(1, 0.3),
-            nextGroup.group().position.x(0, 0.8),
-          ),
+          all(nextGroup.group().opacity(1, 0.3), nextGroup.group().position.x(0, 0.8)),
         ),
       );
     }
@@ -172,7 +171,9 @@ export default makeScene2D(function* (view) {
   //////////////////////////////////////////////////////////////////////////
 
   // Replace central label with "Radixsort"
-  centralLabel().children().forEach((c) => c.remove());
+  centralLabel()
+    .children()
+    .forEach((c) => c.remove());
   centralLabel().add(<MyTxt text={'Radixsort'} fontSize={72} />);
   centralBox().position.x(1000);
   centralBox().opacity(1);
@@ -191,10 +192,7 @@ export default makeScene2D(function* (view) {
 
   // Process integers
   const integers = groupsSecond[0];
-  yield* all(
-    integers.group().opacity(1, 0.3),
-    integers.group().position.x(0, 0.8),
-  );
+  yield* all(integers.group().opacity(1, 0.3), integers.group().position.x(0, 0.8));
 
   integers.mark().text('✓');
   integers.mark().fill(Solarized.green);
@@ -214,10 +212,7 @@ export default makeScene2D(function* (view) {
     // Floats arrive
     sequence(
       0.2,
-      all(
-        floats.group().opacity(1, 0.3),
-        floats.group().position.x(0, 0.8),
-      ),
+      all(floats.group().opacity(1, 0.3), floats.group().position.x(0, 0.8)),
     ),
   );
 

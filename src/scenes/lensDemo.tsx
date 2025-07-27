@@ -1,4 +1,4 @@
-import { Circle, Line, Layout, makeScene2D } from '@motion-canvas/2d';
+import { Circle, Layout, Line, makeScene2D } from '@motion-canvas/2d';
 import { createRef, waitFor } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
@@ -32,12 +32,7 @@ export default makeScene2D(function* (view) {
   view.add(
     <Layout ref={glass} cache>
       {/* Glass circle */}
-      <Circle
-        size={R * 2}
-        stroke={primaryColor}
-        lineWidth={STROKE}
-        fill={tintedFill}
-      />
+      <Circle size={R * 2} stroke={primaryColor} lineWidth={STROKE} fill={tintedFill} />
 
       {/* Handle – simple line at 45° angle */}
       <Line
@@ -60,4 +55,4 @@ export default makeScene2D(function* (view) {
 
   // Hold so the viewer can see the final position.
   yield* waitFor(2);
-}); 
+});

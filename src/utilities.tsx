@@ -55,7 +55,7 @@ export const FONT_FAMILY = 'Computer Modern Serif, Noto Color Emoji, sans-serif'
 // Animation timing constants
 export const TIMING = {
   FAST: 0.5,
-  MEDIUM: 1,  
+  MEDIUM: 1,
   SLOW: 2,
   VERY_SLOW: 3,
   EXTRA_SLOW: 5,
@@ -152,7 +152,7 @@ export function dumpTree(n: Node, logger: ReturnType<typeof useLogger>, depth = 
   // show composite mode if present (lens may use it)
   const comp = (n as any).compositeOperation?.();
   if (comp) logger.info(`${pad}  compositeOperation=${comp}`);
-  for (const c of (n.children?.() ?? [])) dumpTree(c as Node, logger, depth + 1);
+  for (const c of n.children?.() ?? []) dumpTree(c as Node, logger, depth + 1);
 }
 
 /**
@@ -162,8 +162,8 @@ export function edgesInWorld(n: Node) {
   const w = (n as any).width?.() ?? 0;
   const h = (n as any).height?.() ?? 0;
   const toWorld = n.localToWorld();
-  const tl = toWorld.transformPoint({x: -w/2, y: -h/2});
-  const br = toWorld.transformPoint({x:  w/2, y:  h/2});
-  const c  = toWorld.transformPoint({x: 0,   y: 0});
-  return {tl, br, c, w, h};
+  const tl = toWorld.transformPoint({ x: -w / 2, y: -h / 2 });
+  const br = toWorld.transformPoint({ x: w / 2, y: h / 2 });
+  const c = toWorld.transformPoint({ x: 0, y: 0 });
+  return { tl, br, c, w, h };
 }

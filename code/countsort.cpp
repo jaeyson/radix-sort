@@ -11,4 +11,3 @@ template<class T> void countsort(std::vector<T> &a, size_t M = std::numeric_limi
 			a[j++] = i;
 	}
 }
-

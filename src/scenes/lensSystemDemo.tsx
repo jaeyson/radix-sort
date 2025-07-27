@@ -1,14 +1,9 @@
 import { makeScene2D, Node, Rect } from '@motion-canvas/2d';
-import { 
-  all,
-  createRef, 
-  Vector2, 
-  waitFor 
-} from '@motion-canvas/core';
+import { all, createRef, Vector2, waitFor } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
-import { MyTxt } from '../utilities_text';
 import { LensSystem } from '../utilities_lens';
+import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   // Background
@@ -16,7 +11,7 @@ export default makeScene2D(function* (view) {
 
   // Create background content - some simple shapes and text
   const backgroundContainer = createRef<Node>();
-  
+
   view.add(
     <Node ref={backgroundContainer}>
       {/* Some boring gray rectangles as background */}
@@ -32,7 +27,7 @@ export default makeScene2D(function* (view) {
       >
         <MyTxt text={'01101'} fontSize={24} fill={Solarized.base01} />
       </Rect>
-      
+
       <Rect
         x={-50}
         y={-100}
@@ -45,7 +40,7 @@ export default makeScene2D(function* (view) {
       >
         <MyTxt text={'11010'} fontSize={24} fill={Solarized.base01} />
       </Rect>
-      
+
       <Rect
         x={100}
         y={-100}
@@ -58,7 +53,7 @@ export default makeScene2D(function* (view) {
       >
         <MyTxt text={'00111'} fontSize={24} fill={Solarized.base01} />
       </Rect>
-      
+
       <Rect
         x={-200}
         y={100}
@@ -71,7 +66,7 @@ export default makeScene2D(function* (view) {
       >
         <MyTxt text={'10011'} fontSize={24} fill={Solarized.base01} />
       </Rect>
-      
+
       <Rect
         x={-50}
         y={100}
@@ -84,7 +79,7 @@ export default makeScene2D(function* (view) {
       >
         <MyTxt text={'01001'} fontSize={24} fill={Solarized.base01} />
       </Rect>
-      
+
       <Rect
         x={100}
         y={100}
@@ -97,7 +92,7 @@ export default makeScene2D(function* (view) {
       >
         <MyTxt text={'11100'} fontSize={24} fill={Solarized.base01} />
       </Rect>
-    </Node>
+    </Node>,
   );
 
   // Create the lens system
@@ -113,10 +108,10 @@ export default makeScene2D(function* (view) {
       <MyTxt text={'19'} fontSize={32} fill={Solarized.text} x={-200} y={100} />
       <MyTxt text={'9'} fontSize={32} fill={Solarized.text} x={-50} y={100} />
       <MyTxt text={'28'} fontSize={32} fill={Solarized.text} x={100} y={100} />
-    </Node>
+    </Node>,
   );
 
-  // Create content for "floats" layer  
+  // Create content for "floats" layer
   const floatsContainer = createRef<Node>();
   view.add(
     <Node ref={floatsContainer}>
@@ -126,7 +121,7 @@ export default makeScene2D(function* (view) {
       <MyTxt text={'1.9'} fontSize={32} fill={Solarized.text} x={-200} y={100} />
       <MyTxt text={'0.9'} fontSize={32} fill={Solarized.text} x={-50} y={100} />
       <MyTxt text={'2.8'} fontSize={32} fill={Solarized.text} x={100} y={100} />
-    </Node>
+    </Node>,
   );
 
   // Add layers to the lens system
@@ -134,14 +129,14 @@ export default makeScene2D(function* (view) {
     name: 'integers',
     backgroundColor: 'rgba(38, 139, 210, 0.2)', // blue tint
     content: integersContainer(),
-    opacity: 1
+    opacity: 1,
   });
 
   lens.addLayer({
-    name: 'floats', 
+    name: 'floats',
     backgroundColor: 'rgba(220, 50, 47, 0.2)', // red tint
     content: floatsContainer(),
-    opacity: 1
+    opacity: 1,
   });
 
   // Demo animation
@@ -154,7 +149,7 @@ export default makeScene2D(function* (view) {
   // Move to first position and show integers
   yield* all(
     lens.moveTo(new Vector2(-200, -100), 1.5),
-    lens.switchToLayer('integers', 0.8)
+    lens.switchToLayer('integers', 0.8),
   );
   yield* waitFor(1);
 
@@ -171,10 +166,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
 
   // Switch to red lens and floats
-  yield* all(
-    lens.changeColor('red', 1.0),
-    lens.switchToLayer('floats', 1.0)
-  );
+  yield* all(lens.changeColor('red', 1.0), lens.switchToLayer('floats', 1.0));
   yield* waitFor(1);
 
   // Move around with floats

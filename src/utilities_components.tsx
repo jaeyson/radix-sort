@@ -1,7 +1,8 @@
 import { Layout, Rect, View2D } from '@motion-canvas/2d';
 import { createRef } from '@motion-canvas/core';
+
 import { Solarized } from './utilities';
-import { MyTxt, MyLatex } from './utilities_text';
+import { MyLatex, MyTxt } from './utilities_text';
 
 // Box styling constants for consistent bounding rectangles
 export const BOX_STYLE = {
@@ -104,12 +105,12 @@ export const HighlightRect = ({
 // Dynamic TeX underbrace: re-typesets (no scaleX), full brace, correct length.
 type UnderbraceProps = {
   container: View2D | Layout; // parent you add the brace to
-  target: () => Layout;       // the group of boxes
+  target: () => Layout; // the group of boxes
   color: string;
-  fontSize?: number;          // px for 1em on the latex node
-  gap?: number;               // px gap below the boxes
-  depthEm?: number;           // visual depth of brace tip (~0.55–0.65)
-  minEm?: number;             // optional lower bound to avoid "wings only"
+  fontSize?: number; // px for 1em on the latex node
+  gap?: number; // px gap below the boxes
+  depthEm?: number; // visual depth of brace tip (~0.55–0.65)
+  minEm?: number; // optional lower bound to avoid "wings only"
   ref?: any;
 };
 
@@ -120,7 +121,7 @@ export function TeXUnderbraceRedraw({
   fontSize = 40,
   gap = 8,
   depthEm = 0.6,
-  minEm = 0,   // set to 3 if you *always* want a visible middle segment
+  minEm = 0, // set to 3 if you *always* want a visible middle segment
   ref,
 }: UnderbraceProps) {
   const latexRef = ref;
@@ -128,10 +129,10 @@ export function TeXUnderbraceRedraw({
   // width of target in the coordinate space of `container`
   const targetWidthPx = () => {
     const t = target();
-    const Lw = t.localToWorld().transformPoint({x: -t.width()/2, y: 0});
-    const Rw = t.localToWorld().transformPoint({x:  t.width()/2, y: 0});
-    const L  = container.worldToLocal().transformPoint(Lw).x;
-    const R  = container.worldToLocal().transformPoint(Rw).x;
+    const Lw = t.localToWorld().transformPoint({ x: -t.width() / 2, y: 0 });
+    const Rw = t.localToWorld().transformPoint({ x: t.width() / 2, y: 0 });
+    const L = container.worldToLocal().transformPoint(Lw).x;
+    const R = container.worldToLocal().transformPoint(Rw).x;
     return Math.abs(R - L);
   };
 
@@ -140,7 +141,7 @@ export function TeXUnderbraceRedraw({
     const t = target();
     const world = t.localToWorld().transformPoint({
       x: 0,
-      y: t.height()/2 + gap + depthEm*fontSize,
+      y: t.height() / 2 + gap + depthEm * fontSize,
     });
     return container.worldToLocal().transformPoint(world);
   };

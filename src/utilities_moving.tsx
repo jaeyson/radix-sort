@@ -12,8 +12,8 @@
 //  - Avoid expensive layout queries; compute bounds from node size + transforms.
 // -----------------------------------------------------------------------------
 
-import {Layout, Node, View2D} from '@motion-canvas/2d';
-import {all, Vector2, waitFor} from '@motion-canvas/core';
+import { Layout, Node, View2D } from '@motion-canvas/2d';
+import { all, Vector2, waitFor } from '@motion-canvas/core';
 
 // -----------------------------------------------------------------------------
 // Public options and auxiliary types
@@ -30,30 +30,30 @@ type Corner = 'UL' | 'UR' | 'DL' | 'DR';
  *      - omitted -> defaults to node.parent()
  * - viewForWorldEdges:
  *      - used by toEdge/toCorner for the "frame" in world mode. Defaults to node.view()
- * 
+ *
  * IMPORTANT: Coordinate Space Guidelines
- * 
+ *
  * Short answer:
- * With the helpers as written, set container to the parent of the node you're 
- * positioning. Ideally it's also the nearest common ancestor of the node and 
- * the thing you're positioning relative to. That guarantees the computed 
+ * With the helpers as written, set container to the parent of the node you're
+ * positioning. Ideally it's also the nearest common ancestor of the node and
+ * the thing you're positioning relative to. That guarantees the computed
  * coordinates match what node.position(...) expects (local-to-parent space).
- * 
+ *
  * Why:
- * When container !== null, the helpers compute positions in container space, 
- * then call node.position(...), which is in the node's parent space. Those 
+ * When container !== null, the helpers compute positions in container space,
+ * then call node.position(...), which is in the node's parent space. Those
  * only coincide when container === node.parent().
- * 
- * If the target lives somewhere else, that's fine—the code transforms the 
- * target into container space first—as long as you're ultimately writing a 
+ *
+ * If the target lives somewhere else, that's fine—the code transforms the
+ * target into container space first—as long as you're ultimately writing a
  * position in the same space your node expects (its parent's).
- * 
+ *
  * Rules of thumb:
- * 1. Safest: container = node.parent(); and if possible, make the target a 
+ * 1. Safest: container = node.parent(); and if possible, make the target a
  *    descendant of that same container.
- * 2. World mode: If node/target don't share a convenient container (or they 
+ * 2. World mode: If node/target don't share a convenient container (or they
  *    reparent/scale independently), use container: null (absolute/world space).
- * 3. Advanced: If you really want container to be some other ancestor (not 
+ * 3. Advanced: If you really want container to be some other ancestor (not
  *    the node's parent), add a tiny conversion step before setting the position.
  */
 type PlaceOpts = {
@@ -63,9 +63,12 @@ type PlaceOpts = {
 
 // Normalize options with sensible defaults.
 const defaultOpts = (node: Node, opts?: PlaceOpts): Required<PlaceOpts> => {
-  const hasContainer = !!opts && Object.prototype.hasOwnProperty.call(opts, 'container');
-  const container = hasContainer ? (opts!.container ?? null) : (node.parent() as Layout | View2D | null);
-  
+  const hasContainer =
+    !!opts && Object.prototype.hasOwnProperty.call(opts, 'container');
+  const container = hasContainer
+    ? (opts!.container ?? null)
+    : (node.parent() as Layout | View2D | null);
+
   return {
     container,
     viewForWorldEdges: opts?.viewForWorldEdges ?? node.view(),
@@ -83,7 +86,7 @@ const defaultOpts = (node: Node, opts?: PlaceOpts): Required<PlaceOpts> => {
 const pointInRef = (
   node: Layout | Node,
   ref: Layout | View2D | null, // null => world
-  pt: {x: number; y: number},
+  pt: { x: number; y: number },
 ) => {
   const world = node.localToWorld().transformPoint(pt);
   return ref ? ref.worldToLocal().transformPoint(world) : world;
@@ -95,16 +98,24 @@ const pointInRef = (
  * - We DO NOT rely on Flow layout; instead we use the node size + transforms.
  */
 const edgesInRef = (node: Layout | Node, ref: Layout | View2D | null) => {
-  let w = 0, h = 0;
+  let w = 0,
+    h = 0;
   if ('width' in node && typeof node.width === 'function') w = node.cacheBBox().width;
-  if ('height' in node && typeof node.height === 'function') h = node.cacheBBox().height;
+  if ('height' in node && typeof node.height === 'function')
+    h = node.cacheBBox().height;
 
-  const tl = pointInRef(node, ref, {x: -w / 2, y: -h / 2});
-  const br = pointInRef(node, ref, {x:  w / 2, y:  h / 2});
-  const c  = pointInRef(node, ref, {x: 0, y: 0});
+  const tl = pointInRef(node, ref, { x: -w / 2, y: -h / 2 });
+  const br = pointInRef(node, ref, { x: w / 2, y: h / 2 });
+  const c = pointInRef(node, ref, { x: 0, y: 0 });
   return {
-    left: tl.x, right: br.x, top: tl.y, bottom: br.y,
-    cx: c.x, cy: c.y, width: br.x - tl.x, height: br.y - tl.y,
+    left: tl.x,
+    right: br.x,
+    top: tl.y,
+    bottom: br.y,
+    cx: c.x,
+    cy: c.y,
+    width: br.x - tl.x,
+    height: br.y - tl.y,
   };
 };
 
@@ -143,7 +154,8 @@ const setPos = (
  * Returned in the container's LOCAL space.
  */
 const containerEdges = (ref: Layout | View2D) => {
-  let w = 0, h = 0;
+  let w = 0,
+    h = 0;
   if (ref instanceof View2D) {
     w = ref.size().x;
     h = ref.size().y;
@@ -165,10 +177,11 @@ const containerEdges = (ref: Layout | View2D) => {
  * Freeze the node's half sizes as plain numbers (safe to reuse in live).
  */
 const freezeHalfSize = (node: Layout | Node) => {
-  let w = 0, h = 0;
+  let w = 0,
+    h = 0;
   if ('width' in node && typeof node.width === 'function') w = node.width();
   if ('height' in node && typeof node.height === 'function') h = node.height();
-  return {halfW: w / 2, halfH: h / 2};
+  return { halfW: w / 2, halfH: h / 2 };
 };
 
 /**
@@ -177,8 +190,11 @@ const freezeHalfSize = (node: Layout | Node) => {
  */
 const freezeCenterInRef = (node: Layout | Node, ref: Layout | View2D | null) => {
   // IMPORTANT: do this ONCE before binding the reactive function.
-  return ref ? ref.worldToLocal().transformPoint(node.localToWorld().transformPoint({x: 0, y: 0}))
-             : node.absolutePosition();
+  return ref
+    ? ref
+        .worldToLocal()
+        .transformPoint(node.localToWorld().transformPoint({ x: 0, y: 0 }))
+    : node.absolutePosition();
 };
 
 // -----------------------------------------------------------------------------
@@ -193,19 +209,20 @@ export function* waitForLayout(node: Node, maxAttempts = 30) {
   let attempts = 0;
   while (attempts < maxAttempts) {
     // Check if node has width/height methods and non-zero dimensions
-    let hasWidth = false, hasHeight = false;
+    let hasWidth = false,
+      hasHeight = false;
     if ('width' in node && typeof node.width === 'function') {
       hasWidth = node.width() > 0;
     }
     if ('height' in node && typeof node.height === 'function') {
       hasHeight = node.height() > 0;
     }
-    
+
     if (hasWidth && hasHeight) {
       break; // Layout is ready
     }
-    
-    yield* waitFor(1/60); // Wait one frame
+
+    yield* waitFor(1 / 60); // Wait one frame
     attempts++;
   }
 }
@@ -226,10 +243,12 @@ export function moveTo(node: Node, to: Vector2 | Node, duration = 0, opts?: Plac
   // Resolve target in the correct space.
   const targetPos =
     to instanceof Node
-      ? (useWorld ? to.absolutePosition() : (() => {
-          const point = pointInRef(to, o.container, {x: 0, y: 0});
-          return new Vector2(point.x, point.y);
-        })())
+      ? useWorld
+        ? to.absolutePosition()
+        : (() => {
+            const point = pointInRef(to, o.container, { x: 0, y: 0 });
+            return new Vector2(point.x, point.y);
+          })()
       : to;
 
   if (duration <= 0) {
@@ -237,9 +256,9 @@ export function moveTo(node: Node, to: Vector2 | Node, duration = 0, opts?: Plac
     return (function* () {})();
   }
   return (function* () {
-    yield* (useWorld
+    yield* useWorld
       ? node.absolutePosition(targetPos as Vector2, duration)
-      : node.position(targetPos as Vector2, duration));
+      : node.position(targetPos as Vector2, duration);
   })();
 }
 
@@ -259,9 +278,9 @@ export function shift(node: Node, offset: Vector2, duration = 0, opts?: PlaceOpt
     return (function* () {})();
   }
   return (function* () {
-    yield* (useWorld
+    yield* useWorld
       ? node.absolutePosition(finalPos, duration)
-      : node.position(finalPos, duration));
+      : node.position(finalPos, duration);
   })();
 }
 
@@ -291,8 +310,10 @@ export function alignTo(
     let attempts = 0;
     while (attempts < 3) {
       let needsLayout = false;
-      if ('width' in node && typeof node.width === 'function' && node.width() === 0) needsLayout = true;
-      if ('height' in node && typeof node.height === 'function' && node.height() === 0) needsLayout = true;
+      if ('width' in node && typeof node.width === 'function' && node.width() === 0)
+        needsLayout = true;
+      if ('height' in node && typeof node.height === 'function' && node.height() === 0)
+        needsLayout = true;
       if (!needsLayout) break;
       yield;
       attempts++;
@@ -303,18 +324,29 @@ export function alignTo(
     const t = edgesInRef(target, o.container ?? null);
     let pos: Vector2;
     switch (direction) {
-      case 'left':  pos = new Vector2(t.left  + gap + n.width / 2, n.cy); break;
-      case 'right': pos = new Vector2(t.right - gap - n.width / 2, n.cy); break;
-      case 'up':    pos = new Vector2(n.cx, t.top    + gap + n.height / 2); break;
-      case 'down':  pos = new Vector2(n.cx, t.bottom - gap - n.height / 2); break;
-      default: throw new Error(`Invalid direction '${direction}' for alignTo. Must be 'left', 'right', 'up', or 'down'.`);
+      case 'left':
+        pos = new Vector2(t.left + gap + n.width / 2, n.cy);
+        break;
+      case 'right':
+        pos = new Vector2(t.right - gap - n.width / 2, n.cy);
+        break;
+      case 'up':
+        pos = new Vector2(n.cx, t.top + gap + n.height / 2);
+        break;
+      case 'down':
+        pos = new Vector2(n.cx, t.bottom - gap - n.height / 2);
+        break;
+      default:
+        throw new Error(
+          `Invalid direction '${direction}' for alignTo. Must be 'left', 'right', 'up', or 'down'.`,
+        );
     }
-    if (duration <= 0) { 
-      setPos(node, pos!, useWorld); 
+    if (duration <= 0) {
+      setPos(node, pos!, useWorld);
     } else {
-      yield* (useWorld
+      yield* useWorld
         ? node.absolutePosition(pos!, duration)
-        : node.position(pos!, duration));
+        : node.position(pos!, duration);
     }
   })();
 }
@@ -341,8 +373,10 @@ export function nextTo(
     let attempts = 0;
     while (attempts < 3) {
       let needsLayout = false;
-      if ('width' in node && typeof node.width === 'function' && node.width() === 0) needsLayout = true;
-      if ('height' in node && typeof node.height === 'function' && node.height() === 0) needsLayout = true;
+      if ('width' in node && typeof node.width === 'function' && node.width() === 0)
+        needsLayout = true;
+      if ('height' in node && typeof node.height === 'function' && node.height() === 0)
+        needsLayout = true;
       if (!needsLayout) break;
       yield;
       attempts++;
@@ -351,20 +385,31 @@ export function nextTo(
     // Compute target position
     const n = edgesInRef(node, o.container ?? null);
     const t = edgesInRef(target, o.container ?? null);
-  let pos: Vector2;
-  switch (direction) {
-    case 'left':  pos = new Vector2(t.left  - gap - n.width / 2, t.cy); break;
-    case 'right': pos = new Vector2(t.right + gap + n.width / 2, t.cy); break;
-    case 'up':    pos = new Vector2(t.cx, t.top    - gap - n.height / 2); break;
-    case 'down':  pos = new Vector2(t.cx, t.bottom + gap + n.height / 2); break;
-    default: throw new Error(`Invalid direction '${direction}' for nextTo. Must be 'left', 'right', 'up', or 'down'.`);
-  }
-    if (duration <= 0) { 
-      setPos(node, pos!, useWorld); 
+    let pos: Vector2;
+    switch (direction) {
+      case 'left':
+        pos = new Vector2(t.left - gap - n.width / 2, t.cy);
+        break;
+      case 'right':
+        pos = new Vector2(t.right + gap + n.width / 2, t.cy);
+        break;
+      case 'up':
+        pos = new Vector2(t.cx, t.top - gap - n.height / 2);
+        break;
+      case 'down':
+        pos = new Vector2(t.cx, t.bottom + gap + n.height / 2);
+        break;
+      default:
+        throw new Error(
+          `Invalid direction '${direction}' for nextTo. Must be 'left', 'right', 'up', or 'down'.`,
+        );
+    }
+    if (duration <= 0) {
+      setPos(node, pos!, useWorld);
     } else {
-      yield* (useWorld
+      yield* useWorld
         ? node.absolutePosition(pos!, duration)
-        : node.position(pos!, duration));
+        : node.position(pos!, duration);
     }
   })();
 }
@@ -390,8 +435,10 @@ export function betweenY(
     let attempts = 0;
     while (attempts < 3) {
       let needsLayout = false;
-      if ('width' in node && typeof node.width === 'function' && node.width() === 0) needsLayout = true;
-      if ('height' in node && typeof node.height === 'function' && node.height() === 0) needsLayout = true;
+      if ('width' in node && typeof node.width === 'function' && node.width() === 0)
+        needsLayout = true;
+      if ('height' in node && typeof node.height === 'function' && node.height() === 0)
+        needsLayout = true;
       if (!needsLayout) break;
       yield;
       attempts++;
@@ -402,19 +449,19 @@ export function betweenY(
     const lt = edgesInRef(lower, o.container ?? null).top;
     const pos = new Vector2(nCenter.x, (ub + lt) / 2);
 
-    if (duration <= 0) { 
-      setPos(node, pos, useWorld); 
+    if (duration <= 0) {
+      setPos(node, pos, useWorld);
     } else {
-      yield* (useWorld
+      yield* useWorld
         ? node.absolutePosition(pos, duration)
-        : node.position(pos, duration));
+        : node.position(pos, duration);
     }
   })();
 }
 
 /**
  * Move a node to touch the edge of a container/screen.
- * 
+ *
  * @param node - The node to position
  * @param direction - Which edge to move to: 'left', 'right', 'up', 'down'
  * @param gap - Distance between the node's edge and the container edge (default: 0)
@@ -428,17 +475,17 @@ export function betweenY(
  *     * 0.5 = center on perpendicular axis
  *     * 1 = align with end of perpendicular axis
  *     * 0.33 = position at 33% along perpendicular axis
- * 
+ *
  * Examples:
- * - toEdge(box, 'right', 20) 
+ * - toEdge(box, 'right', 20)
  *   → Move box to right edge with 20px gap, keep current Y
- * 
+ *
  * - toEdge(box, 'up', 50, 1.5, {position: 0.25})
  *   → Animate box to top edge over 1.5s, position at 25% from left
- * 
+ *
  * - toEdge(box, 'left', 10, 0, {container: null, gapMode: 'screen'})
  *   → Instantly move box to screen's left edge with 10 screen pixels gap
- * 
+ *
  * Behavior:
  * - The gap is always between the node's bounding box edge and the container edge
  * - Node will be fully visible within the container (not cut off)
@@ -451,12 +498,12 @@ export function toEdge(
   direction: Direction,
   gap = 0,
   duration = 0,
-  opts?: PlaceOpts & {gapMode?: GapMode; position?: number},
+  opts?: PlaceOpts & { gapMode?: GapMode; position?: number },
 ) {
   return (function* () {
     const o = defaultOpts(node, opts);
     const useWorld = o.container === null;
-    const ref = o.container ?? o.viewForWorldEdges;         // reference for frame edges
+    const ref = o.container ?? o.viewForWorldEdges; // reference for frame edges
     const gapMode = (opts?.gapMode ?? 'local') as GapMode;
     const position = opts?.position; // undefined means preserve current coordinate
 
@@ -464,96 +511,105 @@ export function toEdge(
     let attempts = 0;
     while (attempts < 3) {
       let needsLayout = false;
-      if ('width' in node && typeof node.width === 'function' && node.width() === 0) needsLayout = true;
-      if ('height' in node && typeof node.height === 'function' && node.height() === 0) needsLayout = true;
+      if ('width' in node && typeof node.width === 'function' && node.width() === 0)
+        needsLayout = true;
+      if ('height' in node && typeof node.height === 'function' && node.height() === 0)
+        needsLayout = true;
       if (!needsLayout) break;
       yield;
       attempts++;
     }
 
-  // get ref frame in ref LOCAL space
-  const frame = containerEdges(ref);
+    // get ref frame in ref LOCAL space
+    const frame = containerEdges(ref);
 
-  // compute the node size in the SAME ref space we're building the snap point in
-  // - local mode: ref === container; we'll set node.position (container space)
-  // - world mode: ref === view; we'll convert to world after computing the point
-  const n = edgesInRef(node, ref);
+    // compute the node size in the SAME ref space we're building the snap point in
+    // - local mode: ref === container; we'll set node.position (container space)
+    // - world mode: ref === view; we'll convert to world after computing the point
+    const n = edgesInRef(node, ref);
 
-  // convert a visual gap in screen pixels to ref-local units if requested
-  const scaleX = ref.absoluteScale().x || 1;
-  const scaleY = ref.absoluteScale().y || 1;
-  const gapX = gapMode === 'screen' ? gap / scaleX : gap;
-  const gapY = gapMode === 'screen' ? gap / scaleY : gap;
+    // convert a visual gap in screen pixels to ref-local units if requested
+    const scaleX = ref.absoluteScale().x || 1;
+    const scaleY = ref.absoluteScale().y || 1;
+    const gapX = gapMode === 'screen' ? gap / scaleX : gap;
+    const gapY = gapMode === 'screen' ? gap / scaleY : gap;
 
-  const computeLocalSnap = (): Vector2 => {
-    let result: Vector2;
-    // Calculate position along the perpendicular axis based on the position parameter (0-1)
-    const frameHeight = frame.bottom - frame.top;
-    const frameWidth = frame.right - frame.left;
-    
-    // Get current position in the reference space to preserve perpendicular coordinate
-    const currentPosInRef = edgesInRef(node, ref);
-    
-    switch (direction) {
-      case 'left':  
-        const leftY = position !== undefined 
-          ? frame.top + position * frameHeight 
-          : currentPosInRef.cy;
-        result = new Vector2(frame.left + gapX + n.width / 2, leftY); 
-        break;
-      case 'right': 
-        const rightY = position !== undefined 
-          ? frame.top + position * frameHeight 
-          : currentPosInRef.cy;
-        result = new Vector2(frame.right - gapX - n.width / 2, rightY); 
-        break;
-      case 'up':    
-        const upX = position !== undefined 
-          ? frame.left + position * frameWidth 
-          : currentPosInRef.cx;
-        result = new Vector2(upX, frame.top + gapY + n.height / 2); 
-        break;
-      case 'down':  
-        const downX = position !== undefined 
-          ? frame.left + position * frameWidth 
-          : currentPosInRef.cx;
-        result = new Vector2(downX, frame.bottom - gapY - n.height / 2); 
-        break;
-      default: throw new Error(`Invalid direction '${direction}' for toEdge. Must be 'left', 'right', 'up', or 'down'.`);
-    }
-    return result;
-  };
+    const computeLocalSnap = (): Vector2 => {
+      let result: Vector2;
+      // Calculate position along the perpendicular axis based on the position parameter (0-1)
+      const frameHeight = frame.bottom - frame.top;
+      const frameWidth = frame.right - frame.left;
 
-  const computeWorldSnap = (): Vector2 => {
-    // build point in ref LOCAL, then transform to WORLD
-    const local = computeLocalSnap();
-    const world = ref.localToWorld().transformPoint({x: local.x, y: local.y});
-    return new Vector2(world.x, world.y);
-  };
+      // Get current position in the reference space to preserve perpendicular coordinate
+      const currentPosInRef = edgesInRef(node, ref);
 
-  // Compute target position
-  const target = useWorld ? computeWorldSnap() : computeLocalSnap();
-  
+      switch (direction) {
+        case 'left':
+          const leftY =
+            position !== undefined
+              ? frame.top + position * frameHeight
+              : currentPosInRef.cy;
+          result = new Vector2(frame.left + gapX + n.width / 2, leftY);
+          break;
+        case 'right':
+          const rightY =
+            position !== undefined
+              ? frame.top + position * frameHeight
+              : currentPosInRef.cy;
+          result = new Vector2(frame.right - gapX - n.width / 2, rightY);
+          break;
+        case 'up':
+          const upX =
+            position !== undefined
+              ? frame.left + position * frameWidth
+              : currentPosInRef.cx;
+          result = new Vector2(upX, frame.top + gapY + n.height / 2);
+          break;
+        case 'down':
+          const downX =
+            position !== undefined
+              ? frame.left + position * frameWidth
+              : currentPosInRef.cx;
+          result = new Vector2(downX, frame.bottom - gapY - n.height / 2);
+          break;
+        default:
+          throw new Error(
+            `Invalid direction '${direction}' for toEdge. Must be 'left', 'right', 'up', or 'down'.`,
+          );
+      }
+      return result;
+    };
+
+    const computeWorldSnap = (): Vector2 => {
+      // build point in ref LOCAL, then transform to WORLD
+      const local = computeLocalSnap();
+      const world = ref.localToWorld().transformPoint({ x: local.x, y: local.y });
+      return new Vector2(world.x, world.y);
+    };
+
+    // Compute target position
+    const target = useWorld ? computeWorldSnap() : computeLocalSnap();
+
     // Apply movement (instant or animated)
     if (duration <= 0) {
       // Instant movement
       useWorld ? node.absolutePosition(target) : node.position(target);
     } else {
       // Animated movement
-      yield* (useWorld
+      yield* useWorld
         ? node.absolutePosition(target, duration)
-        : node.position(target, duration));
+        : node.position(target, duration);
     }
   })();
 }
 
 /**
  * Move a node to a corner of a container/screen.
- * 
+ *
  * @param node - The node to position
  * @param corner - Which corner to move to:
  *   - 'UL' = Upper Left
- *   - 'UR' = Upper Right  
+ *   - 'UR' = Upper Right
  *   - 'DL' = Down Left (bottom left)
  *   - 'DR' = Down Right (bottom right)
  * @param gapX - Horizontal distance from node's edge to container edge (default: 0)
@@ -562,17 +618,17 @@ export function toEdge(
  * @param opts - Additional options:
  *   - container: Reference frame for corners (null = screen corners, default: node's parent)
  *   - gapMode: 'local' = gaps in container's coordinate space, 'screen' = gaps in screen pixels
- * 
+ *
  * Examples:
  * - toCorner(box, 'UR', 20, 20)
  *   → Move box to upper-right corner with 20px gaps
- * 
+ *
  * - toCorner(box, 'DL', 50, 30, 1.5)
  *   → Animate box to bottom-left corner over 1.5s with different X/Y gaps
- * 
+ *
  * - toCorner(box, 'UL', 10, 10, 0, {container: null, gapMode: 'screen'})
  *   → Instantly move box to screen's upper-left with 10 screen pixels gap
- * 
+ *
  * Behavior:
  * - Single smooth animation directly to the corner (not two separate movements)
  * - The gaps are between the node's bounding box edges and container edges
@@ -588,7 +644,7 @@ export function toCorner(
   gapX = 0,
   gapY = 0,
   duration = 0,
-  opts?: PlaceOpts & {gapMode?: GapMode},
+  opts?: PlaceOpts & { gapMode?: GapMode },
 ) {
   return (function* () {
     // Validate corner input
@@ -596,75 +652,75 @@ export function toCorner(
     if (!validCorners.includes(corner)) {
       throw new Error(
         `Invalid corner '${corner}' for toCorner. Must be one of: ${validCorners.join(', ')}. ` +
-        `Common mistakes: use 'UR' instead of 'topRight', 'UL' instead of 'topLeft', etc.`
+          `Common mistakes: use 'UR' instead of 'topRight', 'UL' instead of 'topLeft', etc.`,
       );
     }
-    
+
     const o = defaultOpts(node, opts);
     const useWorld = o.container === null;
     const ref = o.container ?? o.viewForWorldEdges;
     const gapMode = (opts?.gapMode ?? 'local') as GapMode;
-    
+
     // Wait for layout to resolve
     yield* waitForLayout(node, 30);
-    
+
     // Get frame edges in ref LOCAL space
     const frame = containerEdges(ref);
-    
+
     // Get node size in the same ref space
     const n = edgesInRef(node, ref);
-    
+
     // Convert gaps to ref-local units if using screen mode
     const scaleX = ref.absoluteScale().x || 1;
     const scaleY = ref.absoluteScale().y || 1;
     const localGapX = gapMode === 'screen' ? gapX / scaleX : gapX;
     const localGapY = gapMode === 'screen' ? gapY / scaleY : gapY;
-  
+
     const computeCornerPosition = (): Vector2 => {
       let x: number, y: number;
-      
+
       // Determine X position based on left/right
       if (corner === 'UL' || corner === 'DL') {
         x = frame.left + localGapX + n.width / 2; // Left side
       } else {
         x = frame.right - localGapX - n.width / 2; // Right side
       }
-      
+
       // Determine Y position based on up/down
       if (corner === 'UL' || corner === 'UR') {
         y = frame.top + localGapY + n.height / 2; // Upper side: gap pushes down from top
       } else {
         y = frame.bottom - localGapY - n.height / 2; // Lower side: gap pushes up from bottom
       }
-      
+
       return new Vector2(x, y);
     };
-    
+
     const computeWorldPosition = (): Vector2 => {
       const local = computeCornerPosition();
-      const world = ref.localToWorld().transformPoint({x: local.x, y: local.y});
+      const world = ref.localToWorld().transformPoint({ x: local.x, y: local.y });
       return new Vector2(world.x, world.y);
     };
-    
+
     // Compute target position
     const target = useWorld ? computeWorldPosition() : computeCornerPosition();
-    
+
     // Apply movement (instant or animated)
     if (duration <= 0) {
       // Instant movement
       useWorld ? node.absolutePosition(target) : node.position(target);
     } else {
       // Animated movement
-      yield* (useWorld
+      yield* useWorld
         ? node.absolutePosition(target, duration)
-        : node.position(target, duration));
+        : node.position(target, duration);
     }
   })();
 }
 
 /**
  * Slide `node` in from outside the screen to a target position.
- * 
+ *
  * @param node - The node to animate
  * @param targetPosition - Where the node should end up
  * @param fromDirection - Direction to slide from: 'left', 'right', 'up', 'down'
@@ -676,19 +732,19 @@ export function slideIn(
   targetPosition: Vector2,
   fromDirection: Direction,
   duration = 1.2,
-  opts?: PlaceOpts
+  opts?: PlaceOpts,
 ) {
   const o = defaultOpts(node, opts);
   const useWorld = o.container === null;
   const view = o.viewForWorldEdges;
-  
+
   // Use the provided target position
   const targetPos = targetPosition;
-  
+
   // Calculate off-screen starting position
   const screenSize = view.size();
   const margin = 200; // Extra margin to ensure completely off-screen
-  
+
   let startPos: Vector2;
   switch (fromDirection) {
     case 'left':
@@ -704,9 +760,11 @@ export function slideIn(
       startPos = new Vector2(targetPos.x, screenSize.y / 2 + margin);
       break;
     default:
-      throw new Error(`Invalid direction '${fromDirection}' for slideIn. Must be 'left', 'right', 'up', or 'down'.`);
+      throw new Error(
+        `Invalid direction '${fromDirection}' for slideIn. Must be 'left', 'right', 'up', or 'down'.`,
+      );
   }
-  
+
   // Set starting position and opacity
   if (useWorld) {
     node.absolutePosition(startPos);
@@ -714,14 +772,14 @@ export function slideIn(
     node.position(startPos);
   }
   node.opacity(0);
-  
+
   // Animate to target position with fade in
   return (function* () {
     yield* all(
-      useWorld 
+      useWorld
         ? node.absolutePosition(targetPos, duration)
         : node.position(targetPos, duration),
-      node.opacity(1, duration * 0.8) // Fade in slightly faster than movement
+      node.opacity(1, duration * 0.8), // Fade in slightly faster than movement
     );
   })();
 }
