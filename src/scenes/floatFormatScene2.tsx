@@ -90,6 +90,7 @@ export default makeScene2D(function* (view) {
     container: null,
   });
 
+  yield* rightBitBlock.setOpacity(1, 0);
   // Then animate it sliding left to the final position
   yield* shift(rightBitBlock.getLayout(), new Vector2(-view.size().x, 0), 1.2, {
     container: null,
@@ -111,6 +112,7 @@ export default makeScene2D(function* (view) {
     style: 'colored',
     gap: 5,
   });
+  // floatLeftBlock.container().scale(0.5); // for testing
   floatLeftBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
   // Start hidden - will be shown by lens system
   yield* floatLeftBlock.setOpacity(0, 0);

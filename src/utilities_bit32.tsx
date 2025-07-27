@@ -60,7 +60,7 @@ export class Bit32Block {
   private config: Required<Bit32BlockConfig>;
 
   // Core components
-  private container = createRef<Node>();
+  public container = createRef<Node>();
   private layout = createRef<Layout>();
   private signGroup = createRef<Layout>();
   private exponentGroup = createRef<Layout>();

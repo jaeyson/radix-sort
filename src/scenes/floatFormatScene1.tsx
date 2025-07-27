@@ -735,7 +735,8 @@ export default makeScene2D(function* (view) {
           .worldToLocal()
           .transformPoint(signHighlight().localToWorld().transformPoint({ x: 0, y: 0 }))
       }
-      scale={() => signHighlight().scale()}
+      scale={() => signHighlight().absoluteScale()}
+      opacity={0}
     >
       <MyTxt
         ref={duplicateText}
@@ -752,10 +753,12 @@ export default makeScene2D(function* (view) {
 
   yield* all(
     moveTo(duplicateSignBox(), signGroup(), transformDuration),
+    duplicateSignBox().scale(1, transformDuration),
     duplicateSignBox().width(BIT_BLOCK.BOX_SIZE, transformDuration),
     duplicateSignBox().height(BIT_BLOCK.BOX_SIZE, transformDuration),
     duplicateSignBox().radius(BIT_BLOCK.RADIUS, transformDuration),
     duplicateSignBox().lineWidth(BIT_BLOCK.LINE_WIDTH, transformDuration),
+    duplicateSignBox().opacity(1, transformDuration),
     duplicateText().opacity(1, transformDuration),
     duplicateText().fontSize(BIT_BLOCK.FONT_SIZE, transformDuration),
   );
@@ -1037,11 +1040,12 @@ export default makeScene2D(function* (view) {
 
   // Start with container in center and visible
   kahanContainer().position({ x: 0, y: 0 });
-  kahanContainer().opacity(1);
+  kahanContainer().opacity(0);
 
   // Position the name below the image using nextTo
   nextTo(kahanName(), kahanImage(), 'down', 20);
 
+  yield* kahanContainer().opacity(1, TIMING.MEDIUM);
   // Wait a moment to see it in center
   yield* waitFor(TIMING.MEDIUM);
 
