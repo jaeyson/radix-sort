@@ -96,8 +96,8 @@ const pointInRef = (
  */
 const edgesInRef = (node: Layout | Node, ref: Layout | View2D | null) => {
   let w = 0, h = 0;
-  if ('width' in node && typeof node.width === 'function') w = node.width();
-  if ('height' in node && typeof node.height === 'function') h = node.height();
+  if ('width' in node && typeof node.width === 'function') w = node.cacheBBox().width;
+  if ('height' in node && typeof node.height === 'function') h = node.cacheBBox().height;
 
   const tl = pointInRef(node, ref, {x: -w / 2, y: -h / 2});
   const br = pointInRef(node, ref, {x:  w / 2, y:  h / 2});
