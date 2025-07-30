@@ -8,8 +8,14 @@ export const suckSound = sound('../../audio/49969__simonrue__studsboll-sug-v3.wa
   .gain(-12)
   .playbackRate(2);
 
-export const marbleSounds = Array.from({ length: 50 }, (_, i) =>
+export const marbleBounceSounds = Array.from({ length: 50 }, (_, i) =>
   sound(
     `../../audio/marble_combined/marble_combined_${i.toString().padStart(2, '0')}.wav`,
   ),
 );
+
+export const marbleHitSounds = [1, 2, 5, 7, 8, 15].map((i) =>
+  sound(`../../audio/marble_hit/marble_hit_${i.toString().padStart(2, '0')}.wav`),
+);
+
+export const doorSound = sound('../../audio/door/door.wav');

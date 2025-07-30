@@ -18,7 +18,7 @@ import {
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
-import { marbleSounds, suckSound } from '../utilities_audio';
+import { doorSound, marbleBounceSounds, marbleHitSounds, suckSound } from '../utilities_audio';
 
 export interface SorterProps extends NodeProps {
   nBuckets?: number;
@@ -150,17 +150,10 @@ export class Sorter extends Node {
     this.nodesInBuckets[bucket].push(headSortableNode);
 
     // bfsSounds[bucket].play();
-    marbleSounds[random.nextInt(0, marbleSounds.length)]
+    marbleBounceSounds[random.nextInt(0, marbleBounceSounds.length)]
       // .detune(random.nextInt(-100, 100))
       .gain(-6)
       .play(0);
-
-    // [0.22, 0.44, 0.54, 0.6].forEach((delaySec, i) => {
-    //   marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
-    //     .detune(random.nextInt(-100, 100))
-    //     .gain(-i * 6)
-    //     .play(delaySec);
-    // });
 
     yield* all(
       headNode.position(
@@ -208,9 +201,12 @@ export class Sorter extends Node {
     }
 
     const delayPerStep = 0.2;
+    const fallLengthBase = 0.3;
     let outputArray: SortableNode[] = [];
     let animsPerBucket = [];
     let delaySec = 0;
+
+    const random = useRandom();
 
     for (let i = 0; i < this.nBuckets; i++) {
       const anims = [];
@@ -221,20 +217,26 @@ export class Sorter extends Node {
           this.queueOffset * outputArray.length,
           0,
         ]);
+        const fallLength = fallLengthBase + 0.1 * j;
         anims.push(
           chain(
             sortableNode.node.position(
               [sortableNode.node.x(), outputStartVec.y],
-              0.3 + 0.1 * j,
+              fallLength,
               easeInQuad,
             ),
             sortableNode.node.position(targetPosition, 0.5, easeInQuad),
           ),
         );
         outputArray.push(sortableNode);
+
+        marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
+          .detune(random.nextInt(-100, 100))
+          .gain(-6)
+          .play(delaySec + (1 + j) * delayPerStep + fallLength);
       }
 
-      const openDoor = chain(this.bucketFloors[i].end(0, delayPerStep));
+      const openDoor = this.bucketFloors[i].end(0, delayPerStep);
 
       let animGroup;
       if (nInBucket === 0) {
@@ -242,6 +244,7 @@ export class Sorter extends Node {
       } else {
         animGroup = chain(openDoor, sequence(delayPerStep, ...anims));
       }
+      doorSound.play(delaySec);
 
       animsPerBucket.push(delay(delaySec, animGroup));
       delaySec += delayPerStep * (1 + nInBucket);
