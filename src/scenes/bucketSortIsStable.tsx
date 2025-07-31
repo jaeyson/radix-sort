@@ -13,8 +13,8 @@ import {
 
 import { Sorter } from '../components/sorter';
 import { Solarized } from '../utilities';
-import { MyTxt } from '../utilities_text';
 import { playSuckSound } from '../utilities_audio';
+import { MyTxt } from '../utilities_text';
 
 function zip<T, U>(a: T[], b: U[]): [T, U][] {
   return a.map((k, i) => [k, b[i]]);
@@ -75,16 +75,20 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
   yield* sorter().opacity(0, 1);
 
-  const arrows = highlights.map(({ index, color }) => {
+  const FADED_ARROW_OPACITY = 0.3;
+  const arrows = Array.from({ length: numbers.length }, (_, i) => {
     const arrow = createRef<Line>();
+    const highlightColor =
+      highlights.find(({ index }) => index === i)?.color || Solarized.gray;
     view.add(
       <Line
         ref={arrow}
-        points={[copiedNumbers[index].position(), numbersRefs[index]().position()]}
-        stroke={color}
+        points={() => [copiedNumbers[i].position(), numbersRefs[i]().position()]}
+        stroke={highlightColor}
         lineWidth={5}
-        start={0.1}
+        start={0.05}
         end={0.1}
+        opacity={highlightColor === Solarized.gray ? FADED_ARROW_OPACITY : 1.0}
         endArrow
       />,
     );
@@ -93,11 +97,12 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
   // Arrows show that the sort is stable
-  yield* all(...arrows.map((arrow, i) => arrow().end(0.94, 1)));
+  yield* sequence(0.1, ...arrows.map((arrow, i) => arrow().end(0.94, 1)));
   yield* waitFor(2);
 
   yield* all(
-    ...arrows.map((arrow) => arrow().opacity(0, 1)),
+    ...arrows.map((arrow) => arrow().opacity(FADED_ARROW_OPACITY, 1)),
+    ...arrows.map((arrow) => arrow().stroke(Solarized.gray, 1)),
     ...highlights.map(({ index }) => numbersRefs[index]().fill(Solarized.gray, 1)),
     ...highlights.map(({ index }) => copiedNumbers[index].fill(Solarized.gray, 1)),
   );
@@ -119,6 +124,7 @@ export default makeScene2D(function* (view) {
     yield* all(
       ...indices.map((i) => copiedNumbers[i].position.add([0, 100], 0.5)),
       ...indices.map((i) => numbersRefs[i]().position.add([0, -100], 0.5)),
+      ...indices.map((i) => arrows[i]().opacity(1.0, 0.5)),
     );
 
     const sortedIndices = indices
@@ -140,24 +146,31 @@ export default makeScene2D(function* (view) {
       indices.length === sortedIndices.length &&
       indices.every((v, i) => v === sortedIndices[i])
     ) {
-      yield* waitFor(0.5);
+      yield* waitFor(0.2);
+      yield* all(...indices.map((i) => arrows[i]().opacity(FADED_ARROW_OPACITY, 0.5)));
+
       continue;
     }
 
+    yield* waitFor(0.5);
     playSuckSound(0, -800);
-    playSuckSound(0.3, -500);
+    playSuckSound(0.1, -500);
 
     yield* all(
       ...zip(indices, sortedIndices).map(([iFr, iTo]) =>
         copiedNumbers[iTo].position.x(copiedNumbers[iFr].position().x, 0.5),
       ),
       delay(
-        0.3,
+        0.1,
         all(
           ...zip(indices, sortedIndices).map(([iFr, iTo]) =>
             numbersRefs[iTo]().position.x(numbersRefs[iFr]().position().x, 0.5),
           ),
         ),
+      ),
+      delay(
+        0.6,
+        all(...indices.map((i) => arrows[i]().opacity(FADED_ARROW_OPACITY, 0.5))),
       ),
     );
   }
