@@ -1,5 +1,6 @@
 import { makeProject } from '@motion-canvas/core';
 
+import './monkeypatch';
 import './global.css';
 
 import arrangeInGridDemo from './scenes/arrangeInGridDemo?scene';
