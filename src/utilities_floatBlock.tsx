@@ -53,10 +53,10 @@ export abstract class VariableFloatBlock {
   protected exponentTexts: MyTxt[] = [];
   protected mantissaTexts: MyTxt[] = [];
 
-  // Field sizes - override in subclasses
-  protected abstract readonly SIGN_BITS: number;
-  protected abstract readonly EXPONENT_BITS: number;
-  protected abstract readonly MANTISSA_BITS: number;
+  // Field sizes - override in subclasses using getters
+  protected abstract get SIGN_BITS(): number;
+  protected abstract get EXPONENT_BITS(): number;
+  protected abstract get MANTISSA_BITS(): number;
 
   constructor(view: View2D, config: FloatBlockConfig = {}) {
     this.view = view;
@@ -111,7 +111,7 @@ export abstract class VariableFloatBlock {
     // Override in subclasses for custom layouts
     // Default implementation for single-row layouts
     this.view.add(
-      <Node ref={this.container} opacity={0}>
+      <Node ref={this.container} opacity={1}>
         <Layout
           ref={this.layout}
           layout
@@ -355,27 +355,45 @@ export abstract class VariableFloatBlock {
 
 // 16-bit BFloat16
 export class FloatBlock16 extends VariableFloatBlock {
-  protected readonly SIGN_BITS = 1;
-  protected readonly EXPONENT_BITS = 8;
-  protected readonly MANTISSA_BITS = 7;
+  protected get SIGN_BITS() {
+    return 1;
+  }
+  protected get EXPONENT_BITS() {
+    return 8;
+  }
+  protected get MANTISSA_BITS() {
+    return 7;
+  }
 }
 
 // 32-bit float
 export class FloatBlock32 extends VariableFloatBlock {
-  protected readonly SIGN_BITS = 1;
-  protected readonly EXPONENT_BITS = 8;
-  protected readonly MANTISSA_BITS = 23;
+  protected get SIGN_BITS() {
+    return 1;
+  }
+  protected get EXPONENT_BITS() {
+    return 8;
+  }
+  protected get MANTISSA_BITS() {
+    return 23;
+  }
 }
 
 // 64-bit double (displayed as two rows)
 export class FloatBlock64 extends VariableFloatBlock {
-  protected readonly SIGN_BITS = 1;
-  protected readonly EXPONENT_BITS = 11;
-  protected readonly MANTISSA_BITS = 52;
+  protected get SIGN_BITS() {
+    return 1;
+  }
+  protected get EXPONENT_BITS() {
+    return 11;
+  }
+  protected get MANTISSA_BITS() {
+    return 52;
+  }
 
   protected createBlocks(): void {
     this.view.add(
-      <Node ref={this.container} opacity={0}>
+      <Node ref={this.container} opacity={1}>
         <Layout
           ref={this.layout}
           layout
