@@ -1,7 +1,7 @@
 import { Layout, makeScene2D } from '@motion-canvas/2d';
 import { all, createRef, Vector2, waitFor } from '@motion-canvas/core';
 
-import { Solarized } from '../utilities';
+import { Solarized, TIMING } from '../utilities';
 import {
   FloatBlock8,
   FloatBlock16,
@@ -12,12 +12,6 @@ import { nextTo, slideIn } from '../utilities_moving';
 import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
-  const TIMING = {
-    SLIDE_IN: 0.8,
-    LABEL_IN: 0.6,
-    PAUSE_BETWEEN: 0.3,
-  };
-
   // Apply Solarized background so all scenes match
   view.fill(Solarized.background);
 
@@ -25,6 +19,13 @@ export default makeScene2D(function* (view) {
   const screenWidth = view.size().x;
   const BIT_AREA_RATIO = 0.65; // Portion of the width reserved for bit blocks (labels take the rest)
   const bitAreaWidth = screenWidth * BIT_AREA_RATIO;
+
+  // Column centers for alignment (centered table)
+  const gapBetweenColumns = 100;
+  const labelColumnX = -gapBetweenColumns / 2 - 200; // Left column for labels
+  const blockColumnX = gapBetweenColumns / 2; // Right column for blocks
+  const rowStartY = -150; // Center vertically
+  const rowGap = 100;
 
   // Helper that returns an appropriate square size so a given number of bits fits the bit area
   const sizeForBits = (bitsPerRow: number, gap: number = 5) => {
@@ -101,11 +102,10 @@ export default makeScene2D(function* (view) {
     view.add(
       <Layout
         ref={formatContainers[index]}
-        direction="row"
-        gap={80}
+        layout={false} // No auto-flow
+        offset={[0.5, 0.5]} // Center origin
         opacity={0}
-        alignItems="center"
-        position={new Vector2(0, -2000)} // Start off-screen
+        position={[0, -2000]} // Start off-screen
       >
         <MyTxt
           ref={labelRefs[index]}
@@ -114,8 +114,7 @@ export default makeScene2D(function* (view) {
           fontWeight={700}
           opacity={0}
         />
-
-        {/* Placeholder for float block container - will be added dynamically */}
+        {/* Float block will be added dynamically */}
       </Layout>,
     );
 
@@ -123,36 +122,27 @@ export default makeScene2D(function* (view) {
     floatBlocks[index].setFromBinary(format.exampleBinary);
   });
 
-  // Animation: Slide in each format row by row, positioning them below each other
+  // Position all elements statically first
   for (let i = 0; i < formats.length; i++) {
-    // Position the row using nextTo (below the previous row)
-    if (i === 0) {
-      // First row - position at the top center
-      yield* formatContainers[i]().position(new Vector2(0, -300), 0);
-    } else {
-      // Position below the previous row
-      yield* nextTo(formatContainers[i](), formatContainers[i - 1](), 'down', 60, 0);
-    }
+    const rowY = rowStartY + i * rowGap;
 
-    // Make container visible
+    // Position the row container
+    formatContainers[i]().position([0, rowY]);
     formatContainers[i]().opacity(1);
 
     // Add the float block to the container
-    formatContainers[i]().add(floatBlocks[i].container());
+    const blockNode = floatBlocks[i].container();
+    formatContainers[i]().add(blockNode);
 
-    // Position float block properly before sliding
-    floatBlocks[i].container().position(new Vector2(1000, 0)); // Start off-screen right
-    floatBlocks[i].container().opacity(1);
+    // Position label and block in their columns
+    const labelTarget = new Vector2(labelColumnX, rowY);
+    const blockTarget = new Vector2(blockColumnX, rowY);
 
-    // Slide in bit blocks from right
-    yield* floatBlocks[i].moveTo(new Vector2(0, 0), TIMING.SLIDE_IN);
+    labelRefs[i]().absolutePosition(labelTarget);
+    labelRefs[i]().opacity(1);
 
-    yield* waitFor(0.1);
-
-    // Slide in label from left
-    yield* slideIn(labelRefs[i](), new Vector2(-300, 0), 'left', TIMING.LABEL_IN);
-
-    yield* waitFor(TIMING.PAUSE_BETWEEN);
+    blockNode.absolutePosition(blockTarget);
+    blockNode.opacity(1);
   }
 
   yield* waitFor(2);
