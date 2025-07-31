@@ -906,7 +906,7 @@ export function arrangeInGrid(
 
       const x = offsetX + colPositions[col];
       const y = offsetY + rowPositions[row];
-      const position = new Vector2(x, y);
+      const position = new Vector2(x, y).add(node.view().position());
 
       // Debug individual node positioning with current absolute position
       const currentAbsPos = node.absolutePosition();
