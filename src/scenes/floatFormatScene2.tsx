@@ -31,7 +31,7 @@ import { lensSounds } from '../utilities_audio';
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { LensSystem } from '../utilities_lens';
-import { alignTo, moveTo, nextTo, shift, toCorner, toEdge } from '../utilities_moving';
+import { alignTo, nextTo, shift, toCorner, toEdge } from '../utilities_moving';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
@@ -138,9 +138,7 @@ export default makeScene2D(function* (view) {
   // Start hidden - will be shown by lens system
   yield* floatLeftBlock.setOpacity(0, 0);
   // Position exactly where the main bit block is
-  yield* moveTo(floatLeftBlock.getLayout(), mainBitBlock.getLayout(), 0, {
-    container: null,
-  });
+  floatLeftBlock.getLayout().to(mainBitBlock.getLayout());
 
   const floatRightBlock = new Bit32Block(view, {
     position: new Vector2(0, 0),
@@ -151,9 +149,7 @@ export default makeScene2D(function* (view) {
   // Start hidden - will be shown by lens system
   yield* floatRightBlock.setOpacity(0, 0);
   // Position exactly where the right bit block is
-  yield* moveTo(floatRightBlock.getLayout(), rightBitBlock.getLayout(), 0, {
-    container: null,
-  });
+  floatRightBlock.getLayout().to(rightBitBlock.getLayout());
 
   // Create uncolored bit blocks for blue lens (integer interpretation)
   const intLeftBlock = new Bit32Block(view, {
@@ -165,9 +161,7 @@ export default makeScene2D(function* (view) {
   // Start hidden - will be shown by lens system
   yield* intLeftBlock.setOpacity(0, 0);
   // Position exactly where the main bit block is
-  yield* moveTo(intLeftBlock.getLayout(), mainBitBlock.getLayout(), 0, {
-    container: null,
-  });
+  intLeftBlock.getLayout().to(mainBitBlock.getLayout());
 
   const intRightBlock = new Bit32Block(view, {
     position: new Vector2(0, 0),
@@ -178,9 +172,7 @@ export default makeScene2D(function* (view) {
   // Start hidden - will be shown by lens system
   yield* intRightBlock.setOpacity(0, 0);
   // Position exactly where the right bit block is
-  yield* moveTo(intRightBlock.getLayout(), rightBitBlock.getLayout(), 0, {
-    container: null,
-  });
+  intRightBlock.getLayout().to(rightBitBlock.getLayout());
 
   // Create floating point value label references
   const floatLeftLabel = createRef<MyTxt>();

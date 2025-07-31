@@ -30,15 +30,7 @@ import {
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { LensSystem } from '../utilities_lens';
-import {
-  alignTo,
-  moveTo,
-  nextTo,
-  shift,
-  slideIn,
-  toCorner,
-  toEdge,
-} from '../utilities_moving';
+import { alignTo, nextTo, shift, slideIn, toCorner, toEdge } from '../utilities_moving';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 //--------------------------------------------------------------------
@@ -760,7 +752,7 @@ export default makeScene2D(function* (view) {
   const transformDuration = TIMING.MEDIUM;
 
   yield* all(
-    moveTo(duplicateSignBox(), signGroup(), transformDuration),
+    duplicateSignBox().to(signGroup(), transformDuration),
     duplicateSignBox().scale(1, transformDuration),
     duplicateSignBox().width(BIT_BLOCK.BOX_SIZE, transformDuration),
     duplicateSignBox().height(BIT_BLOCK.BOX_SIZE, transformDuration),
@@ -838,7 +830,7 @@ export default makeScene2D(function* (view) {
   const mantissaHeight = mantissaGroup().height();
 
   yield* all(
-    moveTo(duplicateMantissaBox(), mantissaGroup(), 1.2),
+    duplicateMantissaBox().to(mantissaGroup(), 1.2),
     duplicateMantissaBox().width(mantissaWidth, 1.2),
     duplicateMantissaBox().height(mantissaHeight, 1.2),
     duplicateMantissaBox().radius(5, 1.2),
@@ -903,7 +895,7 @@ export default makeScene2D(function* (view) {
   const exponentHeight = exponentGroup().height();
 
   yield* all(
-    moveTo(duplicateExponentBox(), exponentGroup(), 1.2),
+    duplicateExponentBox().to(exponentGroup(), 1.2),
     duplicateExponentBox().width(exponentWidth, 1.2),
     duplicateExponentBox().height(exponentHeight, 1.2),
     duplicateExponentBox().radius(5, 1.2),

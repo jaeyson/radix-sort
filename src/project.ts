@@ -18,6 +18,7 @@ import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import radixSortSecondAttempt from './scenes/radixSortSecondAttempt?scene';
 import soundCheckScene from './scenes/soundCheck?scene';
+import utilities_movingDemo from './scenes/utilities_movingDemo';
 
 export default makeProject({
   experimentalFeatures: true,

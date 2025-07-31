@@ -63,6 +63,7 @@ type PlaceOpts = {
 
 // Normalize options with sensible defaults.
 const defaultOpts = (node: Node, opts?: PlaceOpts): Required<PlaceOpts> => {
+  //return { container: null, viewForWorldEdges: null };
   const hasContainer =
     !!opts && Object.prototype.hasOwnProperty.call(opts, 'container');
 
@@ -249,38 +250,9 @@ const freezeCenterInRef = (node: Layout | Node, ref: Layout | View2D | null) => 
 
 /**
  * Move `node` to a given Vector2 or to another node's center.
- * - Space is controlled by opts.container (null => world, node => local).
- * - If duration === 0 => immediate; else animate.
  */
-export function moveTo(node: Node, to: Vector2 | Node, duration = 0, opts?: PlaceOpts) {
-  // Safety check for undefined node
-  if (!node) {
-    throw new Error('moveTo: node parameter is undefined or null');
-  }
-
-  const o = defaultOpts(node, opts);
-  const useWorld = o.container === null;
-
-  // Resolve target in the correct space.
-  const targetPos =
-    to instanceof Node
-      ? useWorld
-        ? to.absolutePosition()
-        : (() => {
-            const point = pointInRef(to, o.container, { x: 0, y: 0 });
-            return new Vector2(point.x, point.y);
-          })()
-      : to;
-
-  if (duration <= 0) {
-    setPos(node, targetPos, useWorld);
-    return (function* () {})();
-  }
-  return (function* () {
-    yield* useWorld
-      ? node.absolutePosition(targetPos as Vector2, duration)
-      : node.position(targetPos as Vector2, duration);
-  })();
+export function moveTo() {
+  throw new Error('Deprecated, use node.to(other, duration).');
 }
 
 /**
