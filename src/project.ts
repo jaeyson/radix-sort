@@ -8,7 +8,6 @@ import bitLensScene from './scenes/bitLensScene?scene';
 import bucketSortIntro from './scenes/bucketSortIntro?scene';
 import bucketSortIsStable from './scenes/bucketSortIsStable?scene';
 import comparisonSortFlexibility from './scenes/comparisonSortFlexibility?scene';
-import debugToCornerScene from './scenes/debugToCornerScene?scene';
 import floatFormatScene1 from './scenes/floatFormatScene1?scene';
 import floatFormatScene2 from './scenes/floatFormatScene2?scene';
 import floatFormatsComparison from './scenes/floatFormatsComparison?scene';
@@ -21,7 +20,6 @@ import soundCheckScene from './scenes/soundCheck?scene';
 export default makeProject({
   experimentalFeatures: true,
   scenes: [
-    debugToCornerScene,
     bucketSortIntro,
     bucketSortIsStable,
     radixSortFirstAttempt,
