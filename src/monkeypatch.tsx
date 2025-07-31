@@ -1,15 +1,30 @@
 import { Node } from '@motion-canvas/2d';
-import { PossibleVector2, SimpleVector2Signal } from '@motion-canvas/core';
+import {
+  PossibleVector2,
+  SimpleVector2Signal,
+  Vector2,
+  Vector2Signal,
+} from '@motion-canvas/core';
 
 const nodeHelpers = {
+  viewPosition(pos: PossibleVector2, duration?: number) {
+    if (pos === undefined) {
+      const res = this.view().worldToLocal().transformPoint(this.absolutePosition());
+      return new Vector2(res.x, res.y);
+    }
+    return this.absolutePosition(
+      this.view().localToWorld().transformPoint(pos),
+      duration,
+    );
+  },
   to(other: Node, duration?: number): SimpleVector2Signal<Node> {
     return this.absolutePosition(other.absolutePosition(), duration);
   },
   shift(offset: PossibleVector2, duration?: number) {
-    return this.position(this.position.add(offset));
+    return this.position(this.position().add(offset), duration);
   },
   absoluteShift(offset: PossibleVector2, duration?: number) {
-    return this.absolutePosition(this.absolutePosition().add(offset), duration);
+    return this.viewPosition(this.viewPosition().add(offset), duration);
   },
 };
 

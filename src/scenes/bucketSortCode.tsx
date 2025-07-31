@@ -49,6 +49,10 @@ export default makeScene2D(function* (view) {
     />
   );
   view.add(latex);
-  yield* all(img().shift([-250, 0], 1), latex.opacity(1, 1), img().scale(0.35, 1));
+  yield* all(
+    img().absoluteShift([-250, 0], 1),
+    latex.opacity(1, 1),
+    img().scale(0.35, 1),
+  );
   yield* waitFor(2);
 });
