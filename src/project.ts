@@ -5,6 +5,7 @@ import './global.css';
 import arrangeInGridDemo from './scenes/arrangeInGridDemo?scene';
 import biasedFormatScene from './scenes/biasedFormatScene?scene';
 import bitLensScene from './scenes/bitLensScene?scene';
+import bucketSortCode from './scenes/bucketSortCode';
 import bucketSortIntro from './scenes/bucketSortIntro?scene';
 import bucketSortIsStable from './scenes/bucketSortIsStable?scene';
 import comparisonSortFlexibility from './scenes/comparisonSortFlexibility?scene';
@@ -21,6 +22,7 @@ export default makeProject({
   experimentalFeatures: true,
   scenes: [
     bucketSortIntro,
+    bucketSortCode,
     bucketSortIsStable,
     radixSortFirstAttempt,
     radixSortSecondAttempt,
