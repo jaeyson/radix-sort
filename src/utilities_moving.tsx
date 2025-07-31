@@ -791,7 +791,7 @@ export function slideIn(
  * @param gapX - Additional horizontal gap between elements (added to computed spacing)
  * @param gapY - Additional vertical gap between elements (added to computed spacing)
  * @param duration - Animation duration (0 for instant)
- * @param center - Center point of the grid in world coordinates (default: Vector2(0, 0) - screen center)
+ * @param center - Center point of the grid in view coordinates (default: Vector2(0, 0) - screen center)
  * @param opts - Placement options (ignored - always uses world coordinates)
  */
 export function arrangeInGrid(
@@ -800,7 +800,7 @@ export function arrangeInGrid(
   cols = 0,
   gapX = 20,
   gapY = 20,
-  duration = 0,
+  duration: number | undefined = undefined,
   center = new Vector2(0, 0),
   opts?: PlaceOpts,
 ) {
@@ -888,70 +888,41 @@ export function arrangeInGrid(
   );
   logger.info('===========================');
 
-  return (function* () {
-    const animations = [];
+  const animations = [];
 
-    // Position each node in the grid
-    for (let i = 0; i < nodes.length; i++) {
-      const node = nodes[i];
+  // Position each node in the grid
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
 
-      // Skip undefined nodes
-      if (!node) {
-        console.warn(`arrangeInGrid: Node at index ${i} is undefined, skipping`);
-        continue;
-      }
-
-      const row = Math.floor(i / cols);
-      const col = i % cols;
-
-      const x = offsetX + colPositions[col];
-      const y = offsetY + rowPositions[row];
-      const position = new Vector2(x, y).add(node.view().position());
-
-      // Debug individual node positioning with current absolute position
-      const currentAbsPos = node.absolutePosition();
-      const worldSize = edgesInWorld(node);
-      logger.info(
-        `Node ${i} (${row},${col}): size=${Math.round(worldSize.width)}×${Math.round(worldSize.height)}`,
-      );
-      logger.info(
-        `  Current abs pos: (${Math.round(currentAbsPos.x)}, ${Math.round(currentAbsPos.y)})`,
-      );
-      logger.info(`  Target abs pos:  (${Math.round(x)}, ${Math.round(y)})`);
-      logger.info(
-        `  Movement: Δx=${Math.round(x - currentAbsPos.x)}, Δy=${Math.round(y - currentAbsPos.y)}`,
-      );
-
-      if (duration === 0) {
-        // Instant positioning - always use world coordinates
-        node.absolutePosition(position);
-        logger.info(`  Applied instantly`);
-      } else {
-        // Animated positioning - always use world coordinates
-        animations.push(
-          (function* () {
-            yield* node.absolutePosition(position, duration);
-          })(),
-        );
-        logger.info(`  Will animate over ${duration}s`);
-      }
+    // Skip undefined nodes
+    if (!node) {
+      console.warn(`arrangeInGrid: Node at index ${i} is undefined, skipping`);
+      continue;
     }
 
-    if (animations.length > 0) {
-      yield* all(...animations);
-    }
+    const row = Math.floor(i / cols);
+    const col = i % cols;
 
-    // Debug final positions after arrangement
-    logger.info('=== Final Absolute Positions ===');
-    for (let i = 0; i < nodes.length; i++) {
-      const node = nodes[i];
-      if (!node) continue;
+    const x = offsetX + colPositions[col];
+    const y = offsetY + rowPositions[row];
+    const position = new Vector2(x, y).add(node.view().position());
 
-      const finalAbsPos = node.absolutePosition();
-      logger.info(
-        `Node ${i}: final abs pos (${Math.round(finalAbsPos.x)}, ${Math.round(finalAbsPos.y)})`,
-      );
-    }
-    logger.info('===============================');
-  })();
+    // Debug individual node positioning with current absolute position
+    const currentAbsPos = node.absolutePosition();
+    const worldSize = edgesInWorld(node);
+    logger.info(
+      `Node ${i} (${row},${col}): size=${Math.round(worldSize.width)}×${Math.round(worldSize.height)}`,
+    );
+    logger.info(
+      `  Current abs pos: (${Math.round(currentAbsPos.x)}, ${Math.round(currentAbsPos.y)})`,
+    );
+    logger.info(`  Target abs pos:  (${Math.round(x)}, ${Math.round(y)})`);
+    logger.info(
+      `  Movement: Δx=${Math.round(x - currentAbsPos.x)}, Δy=${Math.round(y - currentAbsPos.y)}`,
+    );
+
+    animations.push(node.absolutePosition(position, duration));
+  }
+
+  return all(...animations);
 }
