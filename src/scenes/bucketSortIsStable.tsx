@@ -14,6 +14,7 @@ import {
 import { Sorter } from '../components/sorter';
 import { Solarized } from '../utilities';
 import { MyTxt } from '../utilities_text';
+import { playSuckSound } from '../utilities_audio';
 
 function zip<T, U>(a: T[], b: U[]): [T, U][] {
   return a.map((k, i) => [k, b[i]]);
@@ -114,6 +115,7 @@ export default makeScene2D(function* (view) {
 
     if (indices.length === 0) continue;
 
+    playSuckSound();
     yield* all(
       ...indices.map((i) => copiedNumbers[i].position.add([0, 100], 0.5)),
       ...indices.map((i) => numbersRefs[i]().position.add([0, -100], 0.5)),
@@ -134,8 +136,6 @@ export default makeScene2D(function* (view) {
       })
       .map(({ i }) => i);
 
-    useLogger().info(JSON.stringify([indices, sortedIndices]));
-
     if (
       indices.length === sortedIndices.length &&
       indices.every((v, i) => v === sortedIndices[i])
@@ -144,15 +144,18 @@ export default makeScene2D(function* (view) {
       continue;
     }
 
+    playSuckSound(0, -800);
+    playSuckSound(0.3, -500);
+
     yield* all(
       ...zip(indices, sortedIndices).map(([iFr, iTo]) =>
-        copiedNumbers[iTo].position.x(copiedNumbers[iFr].position().x, 1),
+        copiedNumbers[iTo].position.x(copiedNumbers[iFr].position().x, 0.5),
       ),
       delay(
         0.3,
         all(
           ...zip(indices, sortedIndices).map(([iFr, iTo]) =>
-            numbersRefs[iTo]().position.x(numbersRefs[iFr]().position().x, 1),
+            numbersRefs[iTo]().position.x(numbersRefs[iFr]().position().x, 0.5),
           ),
         ),
       ),

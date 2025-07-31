@@ -11,18 +11,17 @@ import {
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
+import { lensSounds, playSuckSound } from '../utilities_audio';
 import { IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { MyTxt } from '../utilities_text';
 
 // Scene constants
-const LENS_RADIUS = 300;
+const LENS_RADIUS = 450;
 const LENS_STROKE = 12;
 const SPAWN_INTERVAL = 0.1; // spawn quickly
 const BIT_COUNT = 20; // about 20 bit strings as requested
-const ARRIVAL_DURATION = 0.8; // time for bit strings to arrive at their positions
-const ARRIVAL_PHASE_DURATION = 5; // time for all strings to arrive
-const LENS_PHASE_DURATION = 25; // remaining time for lens movement
-const PHASE_DURATION = 12.5; // each lens phase (blue=integers/red=floats) lasts 12.5 seconds
+const ARRIVAL_DURATION = 0.5; // time for bit strings to arrive at their positions
+const PHASE_DURATION = 8; // each lens phase (blue=integers/red=floats)
 
 // 8-bit minifloat encoding: S.EEEE.MMM (1 sign + 4 exponent + 3 mantissa)
 // Simplified version without NaNs and infinities
@@ -79,7 +78,6 @@ export default makeScene2D(function* (view) {
 
   // ---- Containers ---------------------------------------------------------
   const bitsContainer = createRef<Node>();
-  const eraseCircle = createRef<Circle>();
   const intsMaskGroup = createRef<Node>();
   const intsContainer = createRef<Node>();
   const floatsMaskGroup = createRef<Node>();
@@ -90,18 +88,6 @@ export default makeScene2D(function* (view) {
 
   // Layer 1: Bit strings (removed cache to fix composite operations)
   view.add(<Node ref={bitsContainer}>{/* All bit strings will be added here */}</Node>);
-
-  // Layer 2: Hole cutter as separate node to ensure proper compositing
-  view.add(
-    <Circle
-      ref={eraseCircle}
-      size={LENS_RADIUS * 2}
-      fill={'#000000'} // black will cut a hole
-      compositeOperation={'destination-out'}
-      position={() => lens().position()}
-      opacity={0}
-    />,
-  );
 
   // Layer 3: Opaque background to block any bleed-through
   const opaqueBackground = createRef<Circle>();
@@ -336,6 +322,8 @@ export default makeScene2D(function* (view) {
     );
 
     // Animate arrival with fade-in effect
+    playSuckSound(spawnDelay);
+
     bitAnims.push(
       delay(
         spawnDelay,
@@ -364,45 +352,45 @@ export default makeScene2D(function* (view) {
     // Fade in all lens-related elements
     yield* all(
       lens().opacity(1, 0.8),
-      eraseCircle().opacity(1, 0.8),
       opaqueBackground().opacity(1, 0.8),
       intsMaskGroup().opacity(1, 0.8),
     );
 
     // PHASE 1: Blue lens with integers
-    const phase1Cycles = Math.floor(PHASE_DURATION / 2);
-
-    for (let i = 0; i < phase1Cycles; i++) {
-      yield* waitFor(1.0); // 1 second stay
-      const target = new Vector2(rand.nextInt(-500, 500), rand.nextInt(-300, 300));
-      yield* lens().position(target, 1.0, easeInOutCubic); // 1 second move
-    }
-
-    // PHASE TRANSITION: Blue lens fades out, red lens fades in
-    yield* all(
-      intsMaskGroup().opacity(0, 1.0), // fade out integers
-      lensCircle().stroke(Solarized.red, 1.0), // change lens to red
-      lensHandle().stroke(Solarized.red, 1.0),
-      lensCircle().fill('rgba(220, 50, 47, 0.20)', 1.0), // red tint
-      floatsMaskGroup().opacity(1, 1.0), // fade in floats
-    );
-
     // PHASE 2: Red lens with floats
-    const phase2Cycles = Math.floor(PHASE_DURATION / 2);
+    for (let phase = 0; phase < 2; phase++) {
+      const offsets = [
+        [-700, -400, -200, 0],
+        [-700, -400, -200, -400],
+      ][phase];
 
-    for (let i = 0; i < phase2Cycles; i++) {
-      yield* waitFor(1.0); // 1 second stay
-      const target = new Vector2(rand.nextInt(-500, 500), rand.nextInt(-300, 300));
-      yield* lens().position(target, 1.0, easeInOutCubic); // 1 second move
+      for (let i = 0; i < Math.floor(PHASE_DURATION / 2); i++) {
+        yield* waitFor(0.7);
+
+        // Some lens sounds are clipping so just use the first one
+        lensSounds[0].gain(-6).detune(offsets[i]).play();
+
+        const target = new Vector2(rand.nextInt(-500, 500), rand.nextInt(-300, 300));
+        yield* lens().position(target, 0.8, easeInOutCubic);
+      }
+
+      if (phase === 0) {
+        // PHASE TRANSITION: Blue lens fades out, red lens fades in
+        yield* all(
+          intsMaskGroup().opacity(0, 1.0), // fade out integers
+          lensCircle().stroke(Solarized.red, 1.0), // change lens to red
+          lensHandle().stroke(Solarized.red, 1.0),
+          lensCircle().fill('rgba(220, 50, 47, 0.20)', 1.0), // red tint
+          floatsMaskGroup().opacity(1, 1.0), // fade in floats
+        );
+      }
     }
 
-    // Hold at last position
     yield* waitFor(2);
   }
 
   // Run lens animation
   yield* lensAnimation();
 
-  // Final pause
   yield* waitFor(1);
 });

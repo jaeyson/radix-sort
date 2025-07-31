@@ -27,3 +27,8 @@ export const marbleHitSounds = [1, 2, 5, 7, 8, 15].map((i) =>
 );
 
 export const doorSound = sound('../../audio/door/door.wav');
+
+// Some of these seem to be clipping
+export const lensSounds = Array.from({ length: 7 }, (_, i) =>
+  sound(`../../audio/lens/lens_${i.toString().padStart(1, '0')}.wav`),
+);
