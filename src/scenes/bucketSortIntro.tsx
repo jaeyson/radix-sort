@@ -12,7 +12,9 @@ export default makeScene2D(function* (view) {
   const numbersRefs = [];
 
   const sorter = createRef<Sorter>();
-  view.add(<Sorter ref={sorter} opacity={0} />);
+  view.add(<Sorter ref={sorter} />);
+  sorter().buckets().opacity(0);
+  sorter().funnel().opacity(0);
 
   for (let i = 0; i < numbers.length; i++) {
     const num = createRef<MyTxt>();
@@ -58,8 +60,18 @@ export default makeScene2D(function* (view) {
   }
   yield* sequence(0.1, arrowWithLabel().opacity(1, 1), ...queueUpAnims);
 
+  yield* waitFor(2);
+  const txt = (
+    <MyTxt fontSize={128} y={-400} opacity={0}>
+      Bucketsort
+    </MyTxt>
+  );
+  view.add(txt);
+  yield* arrowWithLabel().opacity(0, 1);
   yield* waitFor(1);
-  yield* all(sorter().opacity(1, 1), arrowWithLabel().opacity(0, 1));
+  yield* all(sorter().buckets().opacity(1, 1), txt.opacity(1, 1));
+  yield* waitFor(1);
+  yield* sorter().funnel().opacity(1, 1);
 
   // Make sure the sorter's funnel is in front of the numbers
   sorter().moveToTop();
