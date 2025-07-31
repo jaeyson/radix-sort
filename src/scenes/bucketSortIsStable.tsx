@@ -31,7 +31,7 @@ export default makeScene2D(function* (view) {
   for (let i = 0; i < numbers.length; i++) {
     const num = createRef<MyTxt>();
     view.add(
-      <MyTxt ref={num} text={`${numbers[i]}`} fontSize={64} x={1000} y={-140} />,
+      <MyTxt ref={num} text={`${numbers[i]}`} fontSize={64} x={1000} y={-180} />,
     );
     numbersRefs.push(num);
   }

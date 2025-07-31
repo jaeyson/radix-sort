@@ -1,4 +1,4 @@
-import { sound } from '@motion-canvas/core';
+import { sound, useRandom } from '@motion-canvas/core';
 
 // export const bfsSounds = Array.from({ length: 22 }, (_, i) =>
 //   sound(`../../audio/bfs/bfs_${i.toString().padStart(3, '0')}.wav`),
@@ -7,6 +7,14 @@ import { sound } from '@motion-canvas/core';
 export const suckSound = sound('../../audio/49969__simonrue__studsboll-sug-v3.wav')
   .gain(-12)
   .playbackRate(2);
+
+export const playSuckSound = (delay: number = 0, detune: number = 0) => {
+  const random = useRandom();
+  suckSound
+    .detune(detune + random.nextInt(-100, 100))
+    .gain(random.nextInt(-14, -12))
+    .play(delay);
+};
 
 export const marbleBounceSounds = Array.from({ length: 50 }, (_, i) =>
   sound(

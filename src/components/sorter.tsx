@@ -22,6 +22,7 @@ import {
   doorSound,
   marbleBounceSounds,
   marbleHitSounds,
+  playSuckSound,
   suckSound,
 } from '../utilities_audio';
 
@@ -136,7 +137,7 @@ export class Sorter extends Node {
     const { node: headNode, value } = headSortableNode;
 
     const random = useRandom();
-    suckSound.detune(random.nextInt(-300, 300)).gain(random.nextInt(-15, -10)).play();
+    playSuckSound(0, 500);
 
     yield* headNode.position(this.position().add(this.funnel().position()), 0.5);
 
@@ -149,6 +150,7 @@ export class Sorter extends Node {
     }
 
     yield* moveAtConstantSpeed(headNode, this.bucketPos(-1.5).addY(yOffset));
+    playSuckSound(0.1, 1200);
     yield* headNode.position(this.bucketPos(bucket).addY(yOffset), 0.5);
 
     const previousNNodes = this.nodesInBuckets[bucket].length;
@@ -207,6 +209,7 @@ export class Sorter extends Node {
 
     const delayPerStep = 0.2;
     const fallLengthBase = 0.3;
+    const horizontalMoveTime = 0.5;
     let outputArray: SortableNode[] = [];
     let animsPerBucket = [];
     let delaySec = 0;
@@ -230,15 +233,22 @@ export class Sorter extends Node {
               fallLength,
               easeInQuad,
             ),
-            sortableNode.node.position(targetPosition, 0.5, easeInQuad),
+            sortableNode.node.position(targetPosition, horizontalMoveTime, easeInQuad),
           ),
         );
         outputArray.push(sortableNode);
 
+        const hitGroundDelay = delaySec + (1 + j) * delayPerStep + fallLength;
         marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
           .detune(random.nextInt(-100, 100))
-          .gain(-6)
-          .play(delaySec + (1 + j) * delayPerStep + fallLength);
+          .gain(-5)
+          .play(hitGroundDelay);
+
+        // Horizontal hit
+        marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
+          .detune(random.nextInt(-100, 100))
+          .gain(-10)
+          .play(hitGroundDelay + horizontalMoveTime);
       }
 
       const openDoor = this.bucketFloors[i].end(0, delayPerStep);
@@ -249,7 +259,7 @@ export class Sorter extends Node {
       } else {
         animGroup = chain(openDoor, sequence(delayPerStep, ...anims));
       }
-      doorSound.play(delaySec);
+      doorSound.gain(-3).play(delaySec);
 
       animsPerBucket.push(delay(delaySec, animGroup));
       delaySec += delayPerStep * (1 + nInBucket);
@@ -274,7 +284,12 @@ export class Sorter extends Node {
     yield* queuedNode.node.position(targetPosition, 0.5);
   }
 
-  *queueUpAll(queuedNodes: SortableNode[], delay: number = 0.1) {
+  *queueUpAll(queuedNodes: SortableNode[], delay: number = 0.17) {
+    const random = useRandom();
+    for (let i = 0; i < queuedNodes.length; i++) {
+      playSuckSound(delay * i);
+    }
+
     yield* sequence(
       delay,
       ...queuedNodes.map((queuedNode) => this.queueUp(queuedNode)),

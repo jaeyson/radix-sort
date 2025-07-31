@@ -39,7 +39,7 @@ export default makeScene2D(function* (view) {
 
   for (let i = 0; i < numbers.length; i++) {
     const num = createRef<MyTxt>();
-    view.add(<Digits x={1000} y={-140} layout={true} ref={num} num={numbers[i]} />);
+    view.add(<Digits x={1000} y={-180} layout={true} ref={num} num={numbers[i]} />);
     numbersRefs.push(num);
   }
 
@@ -109,8 +109,11 @@ export default makeScene2D(function* (view) {
 
     if (queuedNodes.length === 0) continue;
 
-    yield* all(sorter().closeDoors(), sorter().queueUpAll(queuedNodes));
-    yield* all(...queuedNodes.map((num) => num.node.highlight(0, 0.5)));
+    yield* all(
+      sorter().closeDoors(),
+      sorter().queueUpAll(queuedNodes),
+      ...queuedNodes.map((num) => num.node.highlight(0, 0.5)),
+    );
     yield* sorter().consumeAll((x) => Math.floor(x % 10));
     yield* sorter().outputAll([-850 + nSeen * sorter().queueOffset, 400]);
     yield* all(...queuedNodes.map((num) => num.node.unhighlight(0.5)));

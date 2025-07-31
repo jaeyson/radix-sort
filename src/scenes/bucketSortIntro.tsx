@@ -1,5 +1,5 @@
 import { Circle, Line, makeScene2D, Node, Rect } from '@motion-canvas/2d';
-import { all, chain, createRef, sequence, waitFor } from '@motion-canvas/core';
+import { all, chain, createRef, Reference, sequence, waitFor } from '@motion-canvas/core';
 
 import { Sorter } from '../components/sorter';
 import { Solarized } from '../utilities';
@@ -9,7 +9,7 @@ export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
 
   const numbers = [8, 4, 5, 8, 3, 1, 0, 9, 8, 5, 6, 4, 6, 6, 3, 7];
-  const numbersRefs = [];
+  const numbersRefs: Reference<MyTxt>[] = [];
 
   const sorter = createRef<Sorter>();
   view.add(<Sorter ref={sorter} />);
@@ -19,7 +19,7 @@ export default makeScene2D(function* (view) {
   for (let i = 0; i < numbers.length; i++) {
     const num = createRef<MyTxt>();
     view.add(
-      <MyTxt ref={num} text={`${numbers[i]}`} fontSize={64} x={1000} y={-140} />,
+      <MyTxt ref={num} text={`${numbers[i]}`} fontSize={64} x={1000} y={-180} />,
     );
     numbersRefs.push(num);
   }
@@ -54,13 +54,17 @@ export default makeScene2D(function* (view) {
     </Rect>,
   );
 
-  const queueUpAnims = [];
-  for (let i = 0; i < numbers.length; i++) {
-    queueUpAnims.push(sorter().queueUp({ node: numbersRefs[i](), value: numbers[i] }));
-  }
-  yield* sequence(0.1, arrowWithLabel().opacity(1, 1), ...queueUpAnims);
+  yield* all(
+    sorter().queueUpAll(
+      numbers.map((num, i) => ({
+        node: numbersRefs[i](),
+        value: typeof num === 'string' ? parseInt(num) : num,
+      })),
+    ),
+    arrowWithLabel().opacity(1, 1),
+  );
 
-  yield* waitFor(2);
+  yield* waitFor(1);
   const txt = (
     <MyTxt fontSize={128} y={-400} opacity={0}>
       Bucketsort
@@ -68,7 +72,6 @@ export default makeScene2D(function* (view) {
   );
   view.add(txt);
   yield* arrowWithLabel().opacity(0, 1);
-  yield* waitFor(1);
   yield* all(sorter().buckets().opacity(1, 1), txt.opacity(1, 1));
   yield* waitFor(1);
   yield* sorter().funnel().opacity(1, 1);
@@ -85,5 +88,5 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
   sorter().queueOffset = 70;
   yield* sorter().outputAll();
-  yield* waitFor(5);
+  yield* waitFor(3);
 });
