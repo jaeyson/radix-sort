@@ -23,8 +23,8 @@ export default makeProject({
   scenes: [
     bucketSortIntro,
     bucketSortCode,
-    bucketSortIsStable,
     radixSortFirstAttempt,
+    bucketSortIsStable,
     radixSortSecondAttempt,
     bitLensScene,
     floatFormatScene1,
