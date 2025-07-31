@@ -18,7 +18,12 @@ import {
 } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
-import { doorSound, marbleBounceSounds, marbleHitSounds, suckSound } from '../utilities_audio';
+import {
+  doorSound,
+  marbleBounceSounds,
+  marbleHitSounds,
+  suckSound,
+} from '../utilities_audio';
 
 export interface SorterProps extends NodeProps {
   nBuckets?: number;

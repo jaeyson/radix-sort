@@ -96,7 +96,7 @@ export default makeScene2D(function* (view) {
   );
 
   // Create the lens system
-  const lens = new LensSystem(view, backgroundContainer());
+  const lens = new LensSystem(view, {});
 
   // Create content for "integers" layer
   const integersContainer = createRef<Node>();
@@ -125,18 +125,18 @@ export default makeScene2D(function* (view) {
   );
 
   // Add layers to the lens system
-  lens.addLayer({
-    name: 'integers',
-    backgroundColor: 'rgba(38, 139, 210, 0.2)', // blue tint
-    content: integersContainer(),
-    opacity: 1,
+  lens.addLayer('integers', {
+    backgroundInside: 'rgba(38, 139, 210, 0.2)', // blue tint
+    buildInside: (container) => container.add(integersContainer()),
+    buildOutside: (container) => container.add(backgroundContainer()),
+    initialOpacity: 1,
   });
 
-  lens.addLayer({
-    name: 'floats',
-    backgroundColor: 'rgba(220, 50, 47, 0.2)', // red tint
-    content: floatsContainer(),
-    opacity: 1,
+  lens.addLayer('floats', {
+    backgroundInside: 'rgba(220, 50, 47, 0.2)', // red tint
+    buildInside: (container) => container.add(floatsContainer()),
+    buildOutside: (container) => container.add(backgroundContainer()),
+    initialOpacity: 1,
   });
 
   // Demo animation

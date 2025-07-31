@@ -292,7 +292,11 @@ export default makeScene2D(function* (view) {
         {/* mantissa group - split into whole and decimal parts */}
         <Layout direction={'row'} alignItems={'baseline'}>
           <Layout>
-            <MyTxt ref={mantissaWholeTxt} text="1" {...FONT} />
+            <MyTxt
+              ref={mantissaWholeTxt}
+              text={decimalSciNotation.mantissa.split('.')[0]}
+              {...FONT}
+            />
             <Rect
               ref={mantissaWholeHi}
               layout={false}
@@ -308,7 +312,11 @@ export default makeScene2D(function* (view) {
             />
           </Layout>
           <Layout>
-            <MyTxt ref={mantissaDecimalTxt} text=".125" {...FONT} />
+            <MyTxt
+              ref={mantissaDecimalTxt}
+              text={'.' + (decimalSciNotation.mantissa.split('.')[1] || '0')}
+              {...FONT}
+            />
             <Rect
               ref={mantissaDecimalHi}
               layout={false}
@@ -1011,7 +1019,7 @@ export default makeScene2D(function* (view) {
   /* phase 11.5 – add William Kahan image ----------------------------- */
   // Create container for Kahan image and name
   const kahanContainer = createRef<Layout>();
-  const kahanImage = createRef<Rect>();
+  const kahanImage = createRef<Img>();
   const kahanName = createRef<MyTxt>();
 
   view.add(
@@ -1022,11 +1030,10 @@ export default makeScene2D(function* (view) {
       gap={20}
       opacity={0}
     >
-      <Rect
+      <Img
         ref={kahanImage}
-        width={394}
+        src={'./src/fig/William_Kahan.jpg'}
         height={300}
-        fill={Solarized.green}
         radius={10}
       />
       <MyTxt
@@ -1038,48 +1045,24 @@ export default makeScene2D(function* (view) {
     </Layout>,
   );
 
-  // Start with container in center and visible
-  kahanContainer().position({ x: 0, y: 0 });
-  kahanContainer().opacity(0);
-
   // Position the name below the image using nextTo
   nextTo(kahanName(), kahanImage(), 'down', 20);
 
+  // Start with container directly at the corner position (instant positioning)
+  yield* toCorner(kahanContainer(), 'UR', 50, 50, 0, { container: null });
+
+  // Start invisible
+  kahanContainer().opacity(0);
+
+  // Fade in at the final position
   yield* kahanContainer().opacity(1, TIMING.MEDIUM);
-  // Wait a moment to see it in center
-  yield* waitFor(TIMING.MEDIUM);
-
-  // Debug: check image and container sizes before positioning
-  logger.info('=== Before toCorner ===');
-  logger.info(`Img width: ${kahanImage().width()}, height: ${kahanImage().height()}`);
-  logger.info(
-    `Container width: ${kahanContainer().width()}, height: ${kahanContainer().height()}`,
-  );
-  logger.info(`Container scale: ${kahanContainer().scale()}`);
-  logger.info(`View size: ${view.size()}`);
-  logger.info(
-    `Screen edges: L=${-view.size().x / 2}, R=${view.size().x / 2}, T=${-view.size().y / 2}, B=${view.size().y / 2}`,
-  );
-
-  // Manual calculation of what toCorner should do
-  const containerWidth = kahanContainer().width();
-  const containerHeight = kahanContainer().height();
-  const expectedX = view.size().x / 2 - 50 - containerWidth / 2;
-  const expectedY = -view.size().y / 2 + 50 + containerHeight / 2;
-  logger.info(`Expected position for UR corner: x=${expectedX}, y=${expectedY}`);
-  logger.info(
-    `Expected edges: L=${expectedX - containerWidth / 2}, R=${expectedX + containerWidth / 2}, T=${expectedY - containerHeight / 2}, B=${expectedY + containerHeight / 2}`,
-  );
-
-  // Now animate to corner to test toCorner function (explicitly use world coordinates)
-  yield* toCorner(kahanContainer(), 'UR', 50, 50, TIMING.SLOW, { container: null });
 
   // Debug: check actual position after animation
   logger.info('=== After toCorner ===');
   logger.info(`Actual position: ${kahanContainer().position()}`);
   const actualPos = kahanContainer().position();
   logger.info(
-    `Actual edges: L=${actualPos.x - containerWidth / 2}, R=${actualPos.x + containerWidth / 2}, T=${actualPos.y - containerHeight / 2}, B=${actualPos.y + containerHeight / 2}`,
+    `Actual edges: L=${actualPos.x - kahanContainer().width() / 2}, R=${actualPos.x + kahanContainer().width() / 2}, T=${actualPos.y - kahanContainer().height() / 2}, B=${actualPos.y + kahanContainer().height() / 2}`,
   );
   yield* waitFor(TIMING.SLOW);
 

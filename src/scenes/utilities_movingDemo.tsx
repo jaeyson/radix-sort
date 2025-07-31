@@ -110,16 +110,16 @@ export default makeScene2D(function* (view) {
 
   // --- SNAP PHASE ----------------------------------------------------
   // Snap satellites relative to MAIN (reactive: they keep following as MAIN moves).
-  nextTo(satR(), main(), 'right', 16, 0, { container: layer(), live: true });
-  nextTo(satD(), main(), 'down', 16, 0, { container: layer(), live: true });
+  nextTo(satR(), main(), 'right', 16, 0, { container: layer() });
+  nextTo(satD(), main(), 'down', 16, 0, { container: layer() });
 
-  // Align the caption to MAIN’s top edge (reactive).
-  alignTo(cap(), main(), 'up', 10, 0, { container: layer(), live: true });
+  // Align the caption to MAIN's top edge.
+  alignTo(cap(), main(), 'up', 10, 0, { container: layer() });
 
-  // Place the mid symbol midway between top/bot (reactive).
-  betweenY(mid(), top(), bot(), 0, { container: layer(), live: true });
-  // Keep it horizontally centered with MAIN as MAIN moves (reactive).
-  alignTo(mid(), main(), 'left', 0, 0, { container: layer(), live: true });
+  // Place the mid symbol midway between top/bot.
+  betweenY(mid(), top(), bot(), 0, { container: layer() });
+  // Keep it horizontally centered with MAIN.
+  alignTo(mid(), main(), 'left', 0, 0, { container: layer() });
 
   yield* waitFor(0.4);
 

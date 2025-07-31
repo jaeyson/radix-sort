@@ -51,14 +51,14 @@ export default makeScene2D(function* (view) {
       </Layout>
     ) as Node;
     cameraRef().add(numberNode);
-    numbersNodes.push(numberNode);
+    numbersNodes.push(numberNode as MyTxt);
   }
 
   yield* waitFor(1);
 
   const queuedNodes = numbers.map((num, i) => ({
     node: numbersNodes[i],
-    value: num,
+    value: parseInt(num),
   }));
   yield* sorter1().queueUpAll(queuedNodes);
 
@@ -69,10 +69,12 @@ export default makeScene2D(function* (view) {
     .map((num, i) => {
       return { num, i };
     })
-    .filter(({ num }) => Math.floor(num / 10) === digitToHighlight)
+    .filter(({ num }) => Math.floor(parseInt(num) / 10) === digitToHighlight)
     .map(({ num, i }) => {
       return numbersNodes[i].children().map((child, i) => {
-        child.fontWeight(600); // TODO
+        if ('fontWeight' in child && typeof child.fontWeight === 'function') {
+          child.fontWeight(600);
+        }
       });
     });
 

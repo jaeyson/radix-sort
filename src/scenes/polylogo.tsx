@@ -32,7 +32,8 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 import { Colorize } from '@motion-canvas/ui';
-import chroma from 'chroma-js';
+
+// import chroma from 'chroma-js';
 
 import { Solarized } from '../utilities';
 import { MyTxt } from '../utilities_text';

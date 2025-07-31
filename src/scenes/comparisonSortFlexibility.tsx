@@ -42,6 +42,9 @@ export default makeScene2D(function* (view) {
 
   const groups: Group[] = [];
 
+  // Track each group's current angle
+  const angleById = new Map<Group, number>();
+
   // Helper to compute orbit radius dynamically based on central box width
   const orbitRadiusX = () => (centralBox().width() / 2 + 120) * 1.2;
   const ELLIPSE_FACTOR = 0.6; // vertical flattening
@@ -113,9 +116,10 @@ export default makeScene2D(function* (view) {
   // Helper to rotate all active groups by 90 degrees
   function* rotateActiveGroups() {
     yield* all(
-      ...activeGroups.map((g, idx) => {
-        const currentAngle = 270 - idx * 90; // Current position
-        const nextAngle = currentAngle - 90; // Next position
+      ...activeGroups.map((g) => {
+        const currentAngle = angleById.get(g)!;
+        const nextAngle = currentAngle - 90; // Rotate 90 degrees clockwise
+        angleById.set(g, nextAngle); // Update stored angle
         return tween(1.0, (t) => {
           const angle = currentAngle + (nextAngle - currentAngle) * t;
           g.group().position(ellipsePoint(angle));
@@ -129,7 +133,8 @@ export default makeScene2D(function* (view) {
   for (let i = 0; i < 4; i++) {
     const group = groups[i];
 
-    // Arrive at top
+    // Arrive at top (270 degrees)
+    angleById.set(group, 270);
     yield* all(group.group().opacity(1, 0.3), group.group().position.x(0, 0.8));
 
     // Show checkmark
@@ -192,6 +197,7 @@ export default makeScene2D(function* (view) {
 
   // Process integers
   const integers = groupsSecond[0];
+  angleById.set(integers, 270); // Integers start at top
   yield* all(integers.group().opacity(1, 0.3), integers.group().position.x(0, 0.8));
 
   integers.mark().text('✓');
@@ -205,16 +211,22 @@ export default makeScene2D(function* (view) {
   yield* all(
     // Integers rotate 90 degrees to 9 o'clock
     tween(1.0, (t) => {
-      const angle = 270 + (180 - 270) * t;
+      const currentAngle = angleById.get(integers)!;
+      const nextAngle = currentAngle - 90;
+      const angle = currentAngle + (nextAngle - currentAngle) * t;
       integers.group().position(ellipsePoint(angle));
       updateMarkPosition(integers);
+      if (t === 1) angleById.set(integers, nextAngle); // Update angle at end
     }),
-    // Floats arrive
+    // Floats arrive at top
     sequence(
       0.2,
       all(floats.group().opacity(1, 0.3), floats.group().position.x(0, 0.8)),
     ),
   );
+
+  // Set angle for floats after they arrive
+  angleById.set(floats, 270);
 
   // Show red cross for floats
   floats.mark().text('✗');
@@ -237,9 +249,9 @@ export default makeScene2D(function* (view) {
   // Transform red cross into a questioning yellow mark and zoom on "floats"
   floats.mark().text('?');
   floats.mark().fill(Solarized.orange);
-  // Zoom in effect centred on floats
+  // Zoom in effect centred on floats text label
   const zoomFactor = 2.2;
-  const focusPoint = floats.group().position();
+  const focusPoint = floats.label().absolutePosition();
   // When scaling, we need to adjust the position to keep the focus point centered
   const shift = focusPoint.mul(1 - zoomFactor);
   yield* all(

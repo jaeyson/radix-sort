@@ -15,7 +15,7 @@
 - Motion Canvas Positioning Utilities
 
   The utilities_moving.tsx module provides a comprehensive set of functions for positioning and animating nodes in Motion Canvas. All functions support both instant positioning
-  (duration=0) and smooth animations (duration>0), and can work in either local coordinate space (relative to a container) or world coordinate space (absolute screen positioning).
+  (duration=0) and smooth animations (duration>0), and can work in either local coordinate space (relative to a container) or world coordinate space (absolute screen positioning). However, absolute screen positioning is always preferred unless stated otherwise.
 
   Core Positioning Functions
 
@@ -24,17 +24,12 @@
   // Move box to coordinates (100, 50) instantly
   yield* moveTo(box, new Vector2(100, 50));
 
-  // Animate box to center on another element over 1.5 seconds
-  yield* moveTo(box, targetElement, 1.5);
-
-  shift(node, offset, duration, opts) - Moves a node by a relative offset from its current position. Perfect for nudging elements or creating relative movements.
   // Move box 50 pixels right and 30 pixels down
   yield* shift(box, new Vector2(50, 30), 1.0);
 
   Edge and Corner Positioning
 
-  toEdge(node, direction, gap, duration, opts) - Snaps a node to the edge of a container or screen while preserving the perpendicular coordinate. The gap creates space between the
-   node's edge and the container edge. Use the optional position parameter (0-1) to override the perpendicular coordinate.
+  toEdge(node, direction, gap, duration, opts) - Snaps a node to the edge of a container or screen while preserving the perpendicular coordinate. The gap creates space between the node's edge and the container edge. Use the optional position parameter (0-1) to override the perpendicular coordinate.
   // Move box to right edge with 20px gap, keep current Y position
   yield* toEdge(box, 'right', 20);
 
@@ -44,8 +39,7 @@
   // Snap to screen's left edge (world mode)
   yield* toEdge(box, 'left', 10, 0, {container: null});
 
-  toCorner(node, corner, gapX, gapY, duration, opts) - Positions a node at a corner with separate horizontal and vertical gaps. Uses single smooth animation (not two separate
-  movements). Corners are specified as 'UL' (upper-left), 'UR' (upper-right), 'DL' (down-left), 'DR' (down-right).
+  toCorner(node, corner, gapX, gapY, duration, opts) - Positions a node at a corner with separate horizontal and vertical gaps. Corners are specified as 'UL' (upper-left), 'UR' (upper-right), 'DL' (down-left), 'DR' (down-right).
   // Move to upper-right corner with 30px gaps
   yield* toCorner(logo, 'UR', 30, 30);
 
@@ -56,29 +50,21 @@
 
   nextTo(node, target, direction, gap, duration, opts) - Places a node adjacent to another node with automatic center alignment on the perpendicular axis. Essential for creating
   layouts where elements need to be positioned relative to each other.
-  // Place button to the right of text, centered vertically
-  yield* nextTo(button, textLabel, 'right', 20);
 
   // Animate title above the main content
   yield* nextTo(title, content, 'up', 40, 1.5);
 
-  alignTo(node, target, direction, gap, duration, opts) - Aligns one edge of a node with the same edge of another node, useful when you want edges to line up rather than
-  centering.
+  alignTo(node, target, direction, gap, duration, opts) - Aligns one edge of a node with the same edge of another node, useful when you want edges to line up rather than centering.
   // Align left edges of two elements
   yield* alignTo(sidebar, mainContent, 'left', 0);
 
-  // Align bottom edges with some separation
-  yield* alignTo(footer, container, 'down', -10);
-
-  betweenY(node, upper, lower, duration, opts) - Positions a node vertically centered between two other nodes while preserving its X coordinate. Perfect for placing comparison
-  symbols, arrows, or labels between elements.
+  betweenY(node, upper, lower, duration, opts) - Positions a node vertically centered between two other nodes while preserving its X coordinate. Perfect for placing comparison symbols, arrows, or labels between elements.
   // Place comparison arrow between two numbers
   yield* betweenY(arrow, topNumber, bottomNumber);
 
   Advanced Features
 
-  slideIn(node, targetPosition, fromDirection, duration, opts) - Animates a node sliding in from off-screen to a target position with fade-in effect. Great for introducing
-  elements dramatically.
+  slideIn(node, targetPosition, fromDirection, duration, opts) - Animates a node sliding in from off-screen to a target position with fade-in effect. Great for introducing elements dramatically.
   // Slide title in from the left
   yield* slideIn(title, new Vector2(0, -200), 'left', 1.5);
 
@@ -119,7 +105,7 @@
 - There should be as few "magic" numbers inside the code as possible -- Ideally, all important numbers are defined as constants at the top of the file
 - The code should be structured - You should create new classes whenever the same code might be used in the future
 
-## Naming Conventions
+## Custom classes in utilities_text.mdx
 - You should always use MyTxt, never Txt
 - You should always use MyLatex, never Latex
 
@@ -161,4 +147,13 @@
     const logger = useLogger();
     logger.info('=== Float Format Scene 2 Starting ===');
     ```
-  - do not use console.log
+  - Do not use console.log. You are doing this error often, please keep this in mind!!
+
+## Node Sizing and Bounding Box Techniques
+
+Not all `Node`s expose `width()` and `height()` methods — especially when layout is disabled (`layout={false}`), like in `Rect`, `Line`, `Txt`, etc.
+
+* `cacheBBox()` gives the **rendered** bounding box after transforms (without triggering reflows).
+* This allows you to compute "what's the size of this thing in its own local coordinates".
+
+If you're sure you're only dealing with `Layout`s with known `width()` and `height()`, you could skip `cacheBBox()` — but for general utilities like `edgesInRef`, it's the right call, and it never hurts to use it.

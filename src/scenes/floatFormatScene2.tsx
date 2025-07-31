@@ -52,6 +52,8 @@ export default makeScene2D(function* (view) {
   // Show the block immediately (it should already be visible from scene 1)
   yield* mainBitBlock.setOpacity(1, 0);
 
+  // Green test rectangle will be added to lens layer instead of main view
+
   yield* waitFor(TIMING.MEDIUM);
 
   // Continue from where scene 1 left off - move to left edge and upper area in single movement
@@ -99,6 +101,24 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
 
   // Create the new lens system with improved inside/outside architecture
+  //
+  // HOW THE LENS SYSTEM WORKS:
+  // ==========================
+  // The lens uses Canvas2D `destination-out` compositing to create a "hole" effect.
+  // It maintains two separate cached subtrees:
+  //
+  // 1. OUTSIDE ROOT: Content rendered in world space with a circular hole punched out
+  //    - Uses `destination-out` to erase pixels where the lens circle is
+  //    - Only affects content that is a CHILD of this cached subtree
+  //    - Content in the main scene graph (view) is NOT affected by the hole
+  //
+  // 2. INSIDE ROOT: Content rendered only within the circular lens area
+  //    - Uses circular clipping to show content only inside the lens
+  //    - Can have different content than what's outside
+  //    - Often used to show "alternate views" of the same data
+  //
+  // KEY PRINCIPLE: For content to be masked by the lens hole, it MUST be added
+  // to the lens layers via buildOutside(), not directly to the main view.
   const lensSystem = new LensSystem(view, {
     radius: 800,
     stroke: 12,
@@ -166,153 +186,178 @@ export default makeScene2D(function* (view) {
   const floatRightLabel = createRef<MyTxt>();
   const comparisonSymbol = createRef<MyTxt>();
 
-  // Create container with colored bit blocks and labels
-  const floatContentContainer = createRef<Node>();
-  view.add(
-    <Node ref={floatContentContainer}>
-      {/* Colored bit blocks */}
-      {floatLeftBlock.getNode()}
-      {floatRightBlock.getNode()}
-      {/* Float value labels (positioned relative to bit blocks) */}
-      <MyTxt
-        ref={floatLeftLabel}
-        text={TEXT_CONTENT.FLOAT_EXAMPLE_1}
-        fontSize={48}
-        fill={Solarized.text}
-        opacity={0}
-      />
-      <MyTxt
-        ref={floatRightLabel}
-        text={TEXT_CONTENT.FLOAT_EXAMPLE_2}
-        fontSize={48}
-        fill={Solarized.text}
-        opacity={0}
-      />
-      <MyTxt
-        ref={comparisonSymbol}
-        text={'<'}
-        fontSize={72}
-        fill={Solarized.text}
-        opacity={0}
-      />
-    </Node>,
-  );
+  // Float content will be added directly to lens layers instead of main view
 
-  // Create integer interpretation content
-  const intContentContainer = createRef<Node>();
+  // Integer content will be added directly to lens layers instead of main view
   const intLeftLabel = createRef<MyTxt>();
   const intRightLabel = createRef<MyTxt>();
   const intComparisonSymbol = createRef<MyTxt>();
 
-  view.add(
-    <Node ref={intContentContainer}>
-      {/* Uncolored bit blocks */}
-      {intLeftBlock.getNode()}
-      {intRightBlock.getNode()}
-      {/* Integer value labels */}
-      <MyTxt
-        ref={intLeftLabel}
-        text={TEXT_CONTENT.INT_EXAMPLE_1}
-        fontSize={40}
-        fill={Solarized.text}
-      />
-      <MyTxt
-        ref={intRightLabel}
-        text={TEXT_CONTENT.INT_EXAMPLE_2}
-        fontSize={40}
-        fill={Solarized.text}
-      />
-      <MyTxt
-        ref={intComparisonSymbol}
-        text={'<'}
-        fontSize={72}
-        fill={Solarized.text}
-        x={0}
-        y={0}
-      />
-    </Node>,
-  );
+  // Integer label positioning will be done after creation in the animation sequence
 
-  // Position integer labels at y=0 aligned to block edges (same as float labels)
-  alignTo(intLeftLabel(), intLeftBlock.getLayout(), 'right', 0, 0);
-  intLeftLabel().position.y(0);
-  alignTo(intRightLabel(), intRightBlock.getLayout(), 'left', 0, 0);
-  intRightLabel().position.y(0);
+  // Add scene layer with green test rectangle (will be masked by lens hole)
+  //
+  // LENS LAYER EXPLANATION:
+  // =======================
+  // Each layer defines what content appears inside vs outside the lens:
+  //
+  // - buildOutside(container): Content added here is rendered in world space
+  //   but gets a circular HOLE punched out where the lens is positioned.
+  //   This creates the effect of content "disappearing under the lens".
+  //
+  // - buildInside(container): Content added here is rendered ONLY within
+  //   the circular lens area (clipped to the circle). This is what you
+  //   "see through the lens".
+  //
+  // The green test rectangle below should demonstrate this: it will be
+  // visible everywhere EXCEPT where the red lens covers it.
+  lensSystem.addLayer('scene', {
+    buildOutside: (container) => {
+      // Green test rectangle - will be hidden outside the lens
+      // This demonstrates the lens masking: the green rect will have a
+      // circular hole punched out where the lens is positioned
+      container.add(<Rect width={200} height={150} fill={'green'} position={[0, 0]} />);
+      // OPTIONAL: Move gray bit blocks here too if you want them masked
+      // container.add(mainBitBlock.getNode());
+      // container.add(rightBitBlock.getNode());
+    },
+    buildInside: () => {
+      // Nothing extra inside for scene layer - we want to see the hole effect
+    },
+    initialOpacity: 1,
+  });
 
-  // Add layers to the new lens system using the inside/outside approach
+  // FLOAT INTERPRETATION LAYER:
+  // ============================
+  // This layer shows colored bit blocks (IEEE 754 breakdown) and float values
+  // ONLY inside the red lens. The buildOutside is empty, so there's no content
+  // to be masked - everything appears exclusively within the lens circle.
   lensSystem.addLayer('floats', {
-    backgroundInside: 'rgba(211, 54, 130, 0.2)', // magenta tint
+    backgroundInside: 'rgba(211, 54, 130, 0.2)', // magenta tint inside lens
     buildInside: (container) => {
+      // All this content appears ONLY inside the circular lens area
       container.add(floatLeftBlock.getNode());
       container.add(floatRightBlock.getNode());
-      container.add(floatContentContainer());
+      // Add float labels directly to lens interior
+      container.add(
+        <MyTxt
+          ref={floatLeftLabel}
+          text={TEXT_CONTENT.FLOAT_EXAMPLE_1}
+          fontSize={48}
+          fill={Solarized.text}
+          opacity={0}
+        />,
+      );
+      container.add(
+        <MyTxt
+          ref={floatRightLabel}
+          text={TEXT_CONTENT.FLOAT_EXAMPLE_2}
+          fontSize={48}
+          fill={Solarized.text}
+          opacity={0}
+        />,
+      );
+      container.add(
+        <MyTxt
+          ref={comparisonSymbol}
+          text={'<'}
+          fontSize={72}
+          fill={Solarized.text}
+          opacity={0}
+        />,
+      );
     },
     buildOutside: () => {
-      // Float blocks should only appear inside the lens
+      // Empty - float blocks should only appear inside the lens, not outside
     },
     initialOpacity: 0,
   });
 
+  // INTEGER INTERPRETATION LAYER:
+  // ==============================
+  // This layer shows uncolored bit blocks (raw binary) and integer values
+  // ONLY inside the blue lens. Like the float layer, buildOutside is empty.
   lensSystem.addLayer('integers', {
-    backgroundInside: 'rgba(38, 139, 210, 0.2)', // blue tint
+    backgroundInside: 'rgba(38, 139, 210, 0.2)', // blue tint inside lens
     buildInside: (container) => {
+      // All this content appears ONLY inside the circular lens area
       container.add(intLeftBlock.getNode());
       container.add(intRightBlock.getNode());
-      container.add(intContentContainer());
+      // Add integer labels directly to lens interior
+      container.add(
+        <MyTxt
+          ref={intLeftLabel}
+          text={TEXT_CONTENT.INT_EXAMPLE_1}
+          fontSize={40}
+          fill={Solarized.text}
+          opacity={0}
+        />,
+      );
+      container.add(
+        <MyTxt
+          ref={intRightLabel}
+          text={TEXT_CONTENT.INT_EXAMPLE_2}
+          fontSize={40}
+          fill={Solarized.text}
+          opacity={0}
+        />,
+      );
+      container.add(
+        <MyTxt
+          ref={intComparisonSymbol}
+          text={'<'}
+          fontSize={72}
+          fill={Solarized.text}
+          opacity={0}
+        />,
+      );
     },
     buildOutside: () => {
-      // Integer blocks should only appear inside the lens
+      // Empty - integer blocks should only appear inside the lens, not outside
     },
     initialOpacity: 0,
   });
-
-  // Debug probe to test if rightBitBlock is just under the overlay
-  const probe = createRef<Rect>();
-  view.add(
-    <Rect
-      ref={probe}
-      size={16}
-      fill={'lime'}
-      position={() => rightBitBlock.getLayout().absolutePosition()}
-    />,
-  );
-
-  // Add topmost crosshair probe (guaranteed on top)
-  const cross = createRef<Node>();
-  view.add(
-    <Node ref={cross} zIndex={1e6}>
-      <Line
-        points={[
-          [-30, 0],
-          [30, 0],
-        ]}
-        stroke={'#00ff00'}
-        lineWidth={4}
-      />
-      <Line
-        points={[
-          [0, -30],
-          [0, 30],
-        ]}
-        stroke={'#00ff00'}
-        lineWidth={4}
-      />
-    </Node>,
-  );
-  // stick it to the right block center in WORLD space
-  cross().absolutePosition(() => rightBitBlock.getLayout().absolutePosition());
 
   // No special z-index needed - lens now uses clipping instead of global composites
 
+  // LENS ANIMATION SEQUENCE:
+  // ========================
+  // 1. Show scene layer first - this makes the green test rectangle visible
+  //    via buildOutside(). The rectangle appears in world space initially.
+  // 2. When the lens moves over it, the green rectangle will have a circular
+  //    hole punched out (destination-out compositing effect).
+  // 3. When we switch to float/integer layers, only the lens interior content
+  //    becomes visible (buildInside content).
+
+  // Show scene layer initially (with green test rectangle visible everywhere)
+  yield* lensSystem.switchToLayer('scene', 0);
+
+  yield* waitFor(TIMING.MEDIUM);
+
   // Red lens moves from left and shows float interpretation
+  // The green rectangle should now have a circular hole where the lens is
   yield* all(
     lensSystem.show(TIMING.MEDIUM),
     lensSystem.moveTo(new Vector2(0, 0), TIMING.SLOW),
-    lensSystem.switchToLayer('floats', 0), // instant switch to show background immediately
+    lensSystem.switchToLayer('floats', 0), // switch to show float content inside lens
     // Show the float blocks when lens is active
     floatLeftBlock.setOpacity(1, TIMING.MEDIUM),
     floatRightBlock.setOpacity(1, TIMING.MEDIUM),
   );
+
+  // Debug: Dump tree structure when red lens arrives
+  logger.info('=== TREE DUMP AFTER RED LENS ARRIVES ===');
+  dumpTree(view as unknown as Node, logger);
+
+  // Debug: Check lens system internal structure
+  logger.info('=== LENS SYSTEM INTERNAL STRUCTURE ===');
+  const lensNode = (lensSystem as any).container || (lensSystem as any).root;
+  if (lensNode) {
+    logger.info('Lens system root node found, dumping lens subtree:');
+    dumpTree(lensNode, logger);
+  } else {
+    logger.info('Could not find lens system root node');
+  }
 
   // No compositing fix needed - lens now clips only its own content
 
@@ -388,14 +433,33 @@ export default makeScene2D(function* (view) {
     intRightBlock.setOpacity(1, TIMING.MEDIUM),
   );
 
+  yield* waitFor(TIMING.MEDIUM);
+
+  // Position integer labels at y=0 aligned to block edges
+  alignTo(intLeftLabel(), intLeftBlock.getLayout(), 'right', 0, 0);
+  intLeftLabel().position.y(0);
+  alignTo(intRightLabel(), intRightBlock.getLayout(), 'left', 0, 0);
+  intRightLabel().position.y(0);
+  intComparisonSymbol().position([0, 0]);
+
+  // Show the integer values
+  yield* all(
+    intLeftLabel().opacity(1, TIMING.MEDIUM),
+    intRightLabel().opacity(1, TIMING.MEDIUM),
+    intComparisonSymbol().opacity(1, TIMING.MEDIUM),
+  );
+
   yield* waitFor(TIMING.SLOW);
 
   // Blue lens moves away
   yield* all(
     lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW),
-    // Hide integer blocks when lens moves away
+    // Hide integer blocks and labels when lens moves away
     intLeftBlock.setOpacity(0, TIMING.MEDIUM),
     intRightBlock.setOpacity(0, TIMING.MEDIUM),
+    intLeftLabel().opacity(0, TIMING.MEDIUM),
+    intRightLabel().opacity(0, TIMING.MEDIUM),
+    intComparisonSymbol().opacity(0, TIMING.MEDIUM),
   );
 
   yield* waitFor(TIMING.MEDIUM);
@@ -462,13 +526,7 @@ export default makeScene2D(function* (view) {
       gap={20}
       opacity={0}
     >
-      <Rect
-        ref={kahanImage}
-        width={394}
-        height={300}
-        fill={Solarized.blue}
-        radius={10}
-      />
+      <Img ref={kahanImage} src={'./src/fig/kahan-swag.png'} height={300} radius={10} />
       <MyTxt
         ref={turingAwardText}
         text={'Turing award (1989)'}
@@ -478,25 +536,17 @@ export default makeScene2D(function* (view) {
     </Layout>,
   );
 
-  // Start with container in center and visible
-  kahanContainer().position({ x: 0, y: 0 });
-  kahanContainer().opacity(1);
-
   // Position the award text below the image using nextTo
   nextTo(turingAwardText(), kahanImage(), 'down', 20);
 
-  // Wait a moment to see it in center
-  yield* waitFor(TIMING.MEDIUM);
+  // Start with container directly at the corner position (instant positioning)
+  yield* toCorner(kahanContainer(), 'UR', 50, 50, 0, { container: null });
 
-  // Debug container dimensions before toCorner
-  logger.info('=== Before toCorner (Rect test) ===');
-  logger.info(
-    `Container width: ${kahanContainer().width()}, height: ${kahanContainer().height()}`,
-  );
-  logger.info(`Container position: ${kahanContainer().position()}`);
+  // Start invisible
+  kahanContainer().opacity(0);
 
-  // Now animate to corner to test toCorner function (explicitly use world coordinates)
-  yield* toCorner(kahanContainer(), 'UR', 50, 50, TIMING.SLOW, { container: null });
+  // Fade in at the final position
+  yield* kahanContainer().opacity(1, TIMING.MEDIUM);
 
   // Debug after toCorner
   logger.info('=== After toCorner (Rect test) ===');

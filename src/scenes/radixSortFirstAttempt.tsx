@@ -34,7 +34,7 @@ export default makeScene2D(function* (view) {
 
   const queuedNodes = numbers.map((num, i) => ({
     node: numbersRefs[i](),
-    value: num,
+    value: typeof num === 'string' ? parseInt(num) : num,
   }));
   yield* sorter().queueUpAll(queuedNodes);
 
@@ -59,7 +59,16 @@ export default makeScene2D(function* (view) {
       x().position(
         x()
           .position()
-          .add([0, Math.floor(numbers[i] / 10) % 2 ? 20 : -20]),
+          .add([
+            0,
+            Math.floor(
+              (typeof numbers[i] === 'string'
+                ? parseInt(numbers[i] as string)
+                : (numbers[i] as number)) / 10,
+            ) % 2
+              ? 20
+              : -20,
+          ]),
         1,
       ),
     ),
@@ -69,7 +78,10 @@ export default makeScene2D(function* (view) {
   let nSeen = 0;
   for (let j = 0; j < 10; j++) {
     const queuedNodes = numbers
-      .map((value, i) => ({ node: numbersRefs[i](), value }))
+      .map((value, i) => ({
+        node: numbersRefs[i](),
+        value: typeof value === 'string' ? parseInt(value) : value,
+      }))
       .filter(({ value }) => j * 10 <= value && value < (j + 1) * 10);
 
     if (queuedNodes.length === 0) continue;

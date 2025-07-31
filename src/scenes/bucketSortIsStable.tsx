@@ -47,7 +47,7 @@ export default makeScene2D(function* (view) {
   yield* sorter().queueUpAll(
     numbers.map((num, i) => ({
       node: numbersRefs[i](),
-      value: num,
+      value: typeof num === 'string' ? parseInt(num) : num,
     })),
   );
 
@@ -108,7 +108,7 @@ export default makeScene2D(function* (view) {
     numbersRefs[0]().position.add(1, 1);
 
     const indices = numbers
-      .map((num, idx) => ({ num, idx }))
+      .map((num, idx) => ({ num: typeof num === 'string' ? parseInt(num) : num, idx }))
       .filter(({ num }) => Math.floor(num / 10) === j)
       .map(({ idx }) => idx);
 
@@ -121,7 +121,17 @@ export default makeScene2D(function* (view) {
 
     const sortedIndices = indices
       .map((i) => ({ i, x: copiedNumbers[i].position().x }))
-      .sort((a, b) => numbers[a.i] - numbers[b.i])
+      .sort((a, b) => {
+        const aVal =
+          typeof numbers[a.i] === 'string'
+            ? parseInt(numbers[a.i] as string)
+            : (numbers[a.i] as number);
+        const bVal =
+          typeof numbers[b.i] === 'string'
+            ? parseInt(numbers[b.i] as string)
+            : (numbers[b.i] as number);
+        return aVal - bVal;
+      })
       .map(({ i }) => i);
 
     useLogger().info(JSON.stringify([indices, sortedIndices]));

@@ -58,20 +58,37 @@ type Corner = 'UL' | 'UR' | 'DL' | 'DR';
  */
 type PlaceOpts = {
   container?: (Layout | View2D) | null;
-  viewForWorldEdges?: View2D;
+  viewForWorldEdges?: View2D | null;
 };
 
 // Normalize options with sensible defaults.
 const defaultOpts = (node: Node, opts?: PlaceOpts): Required<PlaceOpts> => {
   const hasContainer =
     !!opts && Object.prototype.hasOwnProperty.call(opts, 'container');
-  const container = hasContainer
-    ? (opts!.container ?? null)
-    : (node.parent() as Layout | View2D | null);
+
+  let container: (Layout | View2D) | null;
+  if (hasContainer) {
+    container = opts!.container ?? null;
+  } else {
+    // Safely check for parent
+    try {
+      container = node.parent() as Layout | View2D | null;
+    } catch {
+      container = null;
+    }
+  }
+
+  // Safely get view, with fallback to a reasonable default
+  let viewForWorldEdges: View2D | null = null;
+  try {
+    viewForWorldEdges = opts?.viewForWorldEdges ?? node.view() ?? null;
+  } catch {
+    viewForWorldEdges = null;
+  }
 
   return {
     container,
-    viewForWorldEdges: opts?.viewForWorldEdges ?? node.view(),
+    viewForWorldEdges,
   };
 };
 
@@ -116,6 +133,35 @@ const edgesInRef = (node: Layout | Node, ref: Layout | View2D | null) => {
     cy: c.y,
     width: br.x - tl.x,
     height: br.y - tl.y,
+  };
+};
+
+/**
+ * Compute node dimensions in world space (absolute coordinates).
+ * This handles transforms and parent scaling correctly.
+ */
+const edgesInWorld = (node: Node) => {
+  const bb = node.cacheBBox(); // local size
+  const M = node.localToWorld();
+  const pts = [
+    M.transformPoint({ x: -bb.width / 2, y: -bb.height / 2 }),
+    M.transformPoint({ x: bb.width / 2, y: -bb.height / 2 }),
+    M.transformPoint({ x: bb.width / 2, y: bb.height / 2 }),
+    M.transformPoint({ x: -bb.width / 2, y: bb.height / 2 }),
+  ];
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const left = Math.min(...xs);
+  const right = Math.max(...xs);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  return {
+    left,
+    right,
+    top,
+    bottom,
+    width: right - left,
+    height: bottom - top,
   };
 };
 
@@ -207,6 +253,11 @@ const freezeCenterInRef = (node: Layout | Node, ref: Layout | View2D | null) => 
  * - If duration === 0 => immediate; else animate.
  */
 export function moveTo(node: Node, to: Vector2 | Node, duration = 0, opts?: PlaceOpts) {
+  // Safety check for undefined node
+  if (!node) {
+    throw new Error('moveTo: node parameter is undefined or null');
+  }
+
   const o = defaultOpts(node, opts);
   const useWorld = o.container === null;
 
@@ -445,6 +496,13 @@ export function toEdge(
   const o = defaultOpts(node, opts);
   const useWorld = o.container === null;
   const ref = o.container ?? o.viewForWorldEdges; // reference for frame edges
+
+  // If we don't have a reference for edges, we can't proceed
+  if (!ref) {
+    throw new Error(
+      'toEdge: Unable to determine reference frame - both container and viewForWorldEdges are null',
+    );
+  }
   const gapMode = (opts?.gapMode ?? 'local') as GapMode;
   const position = opts?.position; // undefined means preserve current coordinate
 
@@ -586,6 +644,13 @@ export function toCorner(
   const o = defaultOpts(node, opts);
   const useWorld = o.container === null;
   const ref = o.container ?? o.viewForWorldEdges;
+
+  // If we don't have a reference for edges, we can't proceed
+  if (!ref) {
+    throw new Error(
+      'toCorner: Unable to determine reference frame - both container and viewForWorldEdges are null',
+    );
+  }
   const gapMode = (opts?.gapMode ?? 'local') as GapMode;
 
   // Get frame edges in ref LOCAL space
@@ -664,6 +729,13 @@ export function slideIn(
   const useWorld = o.container === null;
   const view = o.viewForWorldEdges;
 
+  // If we don't have a view for screen edges, we can't proceed
+  if (!view) {
+    throw new Error(
+      'slideIn: Unable to determine view for screen edges - viewForWorldEdges is null',
+    );
+  }
+
   // Use the provided target position
   const targetPos = targetPosition;
 
@@ -707,5 +779,179 @@ export function slideIn(
         : node.position(targetPos, duration),
       node.opacity(1, duration * 0.8), // Fade in slightly faster than movement
     );
+  })();
+}
+
+/**
+ * Arrange nodes in a grid layout (like Manim's arrange_in_grid)
+ * Always uses world-space coordinates regardless of node parent structure.
+ * @param nodes - Array of nodes to arrange
+ * @param rows - Number of rows in the grid (if 0, auto-calculate based on cols)
+ * @param cols - Number of columns in the grid (if 0, auto-calculate based on rows)
+ * @param gapX - Additional horizontal gap between elements (added to computed spacing)
+ * @param gapY - Additional vertical gap between elements (added to computed spacing)
+ * @param duration - Animation duration (0 for instant)
+ * @param center - Center point of the grid in world coordinates (default: Vector2(0, 0) - screen center)
+ * @param opts - Placement options (ignored - always uses world coordinates)
+ */
+export function arrangeInGrid(
+  nodes: Node[],
+  rows = 0,
+  cols = 0,
+  gapX = 20,
+  gapY = 20,
+  duration = 0,
+  center = new Vector2(0, 0),
+  opts?: PlaceOpts,
+) {
+  if (nodes.length === 0) {
+    return (function* () {})();
+  }
+
+  // Auto-calculate grid dimensions if not provided
+  const nodeCount = nodes.length;
+  if (rows === 0 && cols === 0) {
+    // Default to roughly square grid
+    cols = Math.ceil(Math.sqrt(nodeCount));
+    rows = Math.ceil(nodeCount / cols);
+  } else if (rows === 0) {
+    rows = Math.ceil(nodeCount / cols);
+  } else if (cols === 0) {
+    cols = Math.ceil(nodeCount / rows);
+  }
+
+  // Calculate maximum widths for each column and heights for each row IN WORLD SPACE
+  const colWidths: number[] = new Array(cols).fill(0);
+  const rowHeights: number[] = new Array(rows).fill(0);
+
+  for (let i = 0; i < nodes.length; i++) {
+    const node = nodes[i];
+    if (!node) continue;
+
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+
+    // Get node dimensions in world space (handles transforms and parent scaling)
+    const { width, height } = edgesInWorld(node);
+
+    // Update maximum dimensions for this column/row
+    colWidths[col] = Math.max(colWidths[col], width);
+    rowHeights[row] = Math.max(rowHeights[row], height);
+  }
+
+  // Calculate cumulative positions for each column and row
+  const colPositions: number[] = [];
+  const rowPositions: number[] = [];
+
+  // Calculate column positions (center of each column)
+  let currentX = 0;
+  for (let col = 0; col < cols; col++) {
+    colPositions[col] = currentX + colWidths[col] / 2;
+    currentX += colWidths[col] + gapX;
+  }
+
+  // Calculate row positions (center of each row)
+  let currentY = 0;
+  for (let row = 0; row < rows; row++) {
+    rowPositions[row] = currentY + rowHeights[row] / 2;
+    currentY += rowHeights[row] + gapY;
+  }
+
+  // Calculate total grid dimensions and adjust for centering
+  const totalWidth = currentX - gapX; // Remove last gap
+  const totalHeight = currentY - gapY; // Remove last gap
+
+  const offsetX = center.x - totalWidth / 2;
+  const offsetY = center.y - totalHeight / 2;
+
+  // Debug output
+  const logger = useLogger();
+  logger.info('=== arrangeInGrid Debug ===');
+  logger.info(`Grid: ${rows}×${cols}, ${nodes.length} nodes`);
+  logger.info(
+    `Column widths (world): [${colWidths.map((w) => Math.round(w)).join(', ')}]`,
+  );
+  logger.info(
+    `Row heights (world): [${rowHeights.map((h) => Math.round(h)).join(', ')}]`,
+  );
+  logger.info(`Total grid size: ${Math.round(totalWidth)}×${Math.round(totalHeight)}`);
+  logger.info(`Requested center: (${center.x}, ${center.y})`);
+  logger.info(`Grid offset: (${Math.round(offsetX)}, ${Math.round(offsetY)})`);
+  logger.info(
+    `Grid bounds: left=${Math.round(offsetX)}, right=${Math.round(offsetX + totalWidth)}, top=${Math.round(offsetY)}, bottom=${Math.round(offsetY + totalHeight)}`,
+  );
+  logger.info(
+    `Column positions: [${colPositions.map((x) => Math.round(offsetX + x)).join(', ')}]`,
+  );
+  logger.info(
+    `Row positions: [${rowPositions.map((y) => Math.round(offsetY + y)).join(', ')}]`,
+  );
+  logger.info('===========================');
+
+  return (function* () {
+    const animations = [];
+
+    // Position each node in the grid
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+
+      // Skip undefined nodes
+      if (!node) {
+        console.warn(`arrangeInGrid: Node at index ${i} is undefined, skipping`);
+        continue;
+      }
+
+      const row = Math.floor(i / cols);
+      const col = i % cols;
+
+      const x = offsetX + colPositions[col];
+      const y = offsetY + rowPositions[row];
+      const position = new Vector2(x, y);
+
+      // Debug individual node positioning with current absolute position
+      const currentAbsPos = node.absolutePosition();
+      const worldSize = edgesInWorld(node);
+      logger.info(
+        `Node ${i} (${row},${col}): size=${Math.round(worldSize.width)}×${Math.round(worldSize.height)}`,
+      );
+      logger.info(
+        `  Current abs pos: (${Math.round(currentAbsPos.x)}, ${Math.round(currentAbsPos.y)})`,
+      );
+      logger.info(`  Target abs pos:  (${Math.round(x)}, ${Math.round(y)})`);
+      logger.info(
+        `  Movement: Δx=${Math.round(x - currentAbsPos.x)}, Δy=${Math.round(y - currentAbsPos.y)}`,
+      );
+
+      if (duration === 0) {
+        // Instant positioning - always use world coordinates
+        node.absolutePosition(position);
+        logger.info(`  Applied instantly`);
+      } else {
+        // Animated positioning - always use world coordinates
+        animations.push(
+          (function* () {
+            yield* node.absolutePosition(position, duration);
+          })(),
+        );
+        logger.info(`  Will animate over ${duration}s`);
+      }
+    }
+
+    if (animations.length > 0) {
+      yield* all(...animations);
+    }
+
+    // Debug final positions after arrangement
+    logger.info('=== Final Absolute Positions ===');
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      if (!node) continue;
+
+      const finalAbsPos = node.absolutePosition();
+      logger.info(
+        `Node ${i}: final abs pos (${Math.round(finalAbsPos.x)}, ${Math.round(finalAbsPos.y)})`,
+      );
+    }
+    logger.info('===============================');
   })();
 }
