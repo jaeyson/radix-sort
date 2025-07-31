@@ -31,7 +31,7 @@ import { lensSounds } from '../utilities_audio';
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { LensSystem } from '../utilities_lens';
-import { alignTo, nextTo, shift, toCorner, toEdge } from '../utilities_moving';
+import { alignTo, nextTo, toCorner, toEdge } from '../utilities_moving';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
@@ -89,15 +89,11 @@ export default makeScene2D(function* (view) {
   });
 
   // Then shift it further right (off-screen)
-  shift(rightBitBlock.getLayout(), new Vector2(view.size().x, 0), 0, {
-    container: null,
-  });
+  rightBitBlock.getLayout().absoluteShift([view.size().x, 0]);
 
   yield* rightBitBlock.setOpacity(1, 0);
   // Then animate it sliding left to the final position
-  yield* shift(rightBitBlock.getLayout(), new Vector2(-view.size().x, 0), 1.2, {
-    container: null,
-  });
+  yield* rightBitBlock.getLayout().absoluteShift([-view.size().x, 0], 1.2);
 
   yield* waitFor(1);
 

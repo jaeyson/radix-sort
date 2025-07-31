@@ -30,7 +30,7 @@ import {
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { LensSystem } from '../utilities_lens';
-import { alignTo, nextTo, shift, slideIn, toCorner, toEdge } from '../utilities_moving';
+import { alignTo, nextTo, slideIn, toCorner, toEdge } from '../utilities_moving';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 //--------------------------------------------------------------------
@@ -708,9 +708,9 @@ export default makeScene2D(function* (view) {
   // Shifting animations in order: green (sign), yellow (mantissa), magenta (exponent)
   yield* sequence(
     TIMING.DELAY_MEDIUM,
-    shift(signGroup(), new Vector2(0, -100), TIMING.MEDIUM, { container: null }),
-    shift(mantissaGroup(), new Vector2(0, -100), TIMING.MEDIUM, { container: null }),
-    shift(exponentGroup(), new Vector2(0, -100), TIMING.MEDIUM, { container: null }),
+    signGroup().absoluteShift([0, -100], TIMING.MEDIUM),
+    mantissaGroup().absoluteShift([0, -100], TIMING.MEDIUM),
+    exponentGroup().absoluteShift([0, -100], TIMING.MEDIUM),
   );
 
   // Keep arrows and labels visible during the flying animations

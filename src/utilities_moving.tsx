@@ -248,33 +248,12 @@ const freezeCenterInRef = (node: Layout | Node, ref: Layout | View2D | null) => 
 // Public API: motion helpers
 // -----------------------------------------------------------------------------
 
-/**
- * Move `node` to a given Vector2 or to another node's center.
- */
 export function moveTo() {
   throw new Error('Deprecated, use node.to(other, duration).');
 }
 
-/**
- * Shift `node` by an offset vector in its current space.
- * - Uses absolutePosition for world mode, position for local mode.
- * - If duration === 0 => immediate; else animate.
- */
-export function shift(node: Node, offset: Vector2, duration = 0, opts?: PlaceOpts) {
-  const o = defaultOpts(node, opts);
-  const useWorld = o.container === null;
-  const cur = useWorld ? node.absolutePosition() : node.position();
-  const finalPos = cur.add(offset);
-
-  if (duration <= 0) {
-    setPos(node, finalPos, useWorld);
-    return (function* () {})();
-  }
-  return (function* () {
-    yield* useWorld
-      ? node.absolutePosition(finalPos, duration)
-      : node.position(finalPos, duration);
-  })();
+export function shift() {
+  throw new Error('Deprecated, use node.shift or node.absoluteShift.');
 }
 
 /**
