@@ -14,6 +14,7 @@ import {
 import { indicate, Solarized } from '../utilities';
 import { EXAMPLE_1_BITS } from '../utilities_8bitFloat';
 import { MyTxt } from '../utilities_text';
+import { playSuckSound } from '../utilities_audio';
 
 export default makeScene2D(function* (view) {
   // Background
@@ -298,6 +299,7 @@ export default makeScene2D(function* (view) {
   // ─────────────────────────────────────────────────────────
   yield* all(...bitStringRefs.slice(16, 32).map((ref) => ref().opacity(1, 0.1)));
 
+  playSuckSound(0, -3000);
   // Shift 0000 left 7 times to position it below -7
   yield* cyclicalShift(7, 2.0); // 7 positions left, 2 seconds duration
 

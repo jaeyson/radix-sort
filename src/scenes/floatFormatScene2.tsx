@@ -27,6 +27,7 @@ import {
   FLOAT_8BIT_EXAMPLES,
   TEXT_CONTENT,
 } from '../utilities_8bitFloat';
+import { lensSounds } from '../utilities_audio';
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { LensSystem } from '../utilities_lens';
@@ -333,6 +334,7 @@ export default makeScene2D(function* (view) {
   yield* lensSystem.switchToLayer('scene', 0);
 
   yield* waitFor(TIMING.MEDIUM);
+  lensSounds[0].detune(-1200).play(0.5);
 
   // Red lens moves from left and shows float interpretation
   // The green rectangle should now have a circular hole where the lens is
@@ -404,6 +406,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.SLOW);
 
   // Move lens off-screen and switch to blue for integer interpretation
+  lensSounds[0].detune(-1700).play(0);
   yield* all(
     lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW),
     // Hide floating point labels and blocks
@@ -417,6 +420,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.FAST);
 
   // Change to blue lens and move from left for integer interpretation
+  lensSounds[0].detune(-1000).play(0.5);
   yield* all(
     lensSystem.changeColor('blue', TIMING.FAST),
     lensSystem.moveTo(new Vector2(-2000, 0), 0), // instantly move to left
@@ -452,6 +456,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.SLOW);
 
   // Blue lens moves away
+  lensSounds[0].detune(-1500).play(0);
   yield* all(
     lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW),
     // Hide integer blocks and labels when lens moves away
