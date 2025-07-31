@@ -219,31 +219,6 @@ const containerEdges = (ref: Layout | View2D) => {
   };
 };
 
-// ---------- small utils to avoid loops in live mode ----------
-/**
- * Freeze the node's half sizes as plain numbers (safe to reuse in live).
- */
-const freezeHalfSize = (node: Layout | Node) => {
-  let w = 0,
-    h = 0;
-  if ('width' in node && typeof node.width === 'function') w = node.width();
-  if ('height' in node && typeof node.height === 'function') h = node.height();
-  return { halfW: w / 2, halfH: h / 2 };
-};
-
-/**
- * Freeze the node center in the chosen reference space (container or world).
- * Use only once when binding reactively; do not recompute this per frame.
- */
-const freezeCenterInRef = (node: Layout | Node, ref: Layout | View2D | null) => {
-  // IMPORTANT: do this ONCE before binding the reactive function.
-  return ref
-    ? ref
-        .worldToLocal()
-        .transformPoint(node.localToWorld().transformPoint({ x: 0, y: 0 }))
-    : node.absolutePosition();
-};
-
 // -----------------------------------------------------------------------------
 // Public API: motion helpers
 // -----------------------------------------------------------------------------
@@ -356,51 +331,6 @@ export function nextTo(
       ? node.absolutePosition(pos!, duration)
       : node.position(pos!, duration);
   }
-}
-
-/**
- * Set `node`'s Y coordinate exactly half-way between `upper` and `lower`.
- * X is preserved.
- * - Useful for placing a comparison symbol or label exactly centered vertically
- *   between two moving blocks.
- */
-export function betweenY(
-  node: Node,
-  upper: Node,
-  lower: Node,
-  duration = 0,
-  opts?: PlaceOpts,
-) {
-  return (function* () {
-    const o = defaultOpts(node, opts);
-    const useWorld = o.container === null;
-
-    // Wait for layout to resolve if node has zero size
-    let attempts = 0;
-    while (attempts < 3) {
-      let needsLayout = false;
-      if ('width' in node && typeof node.width === 'function' && node.width() === 0)
-        needsLayout = true;
-      if ('height' in node && typeof node.height === 'function' && node.height() === 0)
-        needsLayout = true;
-      if (!needsLayout) break;
-      yield;
-      attempts++;
-    }
-
-    const nCenter = freezeCenterInRef(node, o.container ?? null);
-    const ub = edgesInRef(upper, o.container ?? null).bottom;
-    const lt = edgesInRef(lower, o.container ?? null).top;
-    const pos = new Vector2(nCenter.x, (ub + lt) / 2);
-
-    if (duration <= 0) {
-      setPos(node, pos, useWorld);
-    } else {
-      yield* useWorld
-        ? node.absolutePosition(pos, duration)
-        : node.position(pos, duration);
-    }
-  })();
 }
 
 /**
