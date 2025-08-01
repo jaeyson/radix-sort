@@ -434,47 +434,33 @@ export class FloatBlock64 extends VariableFloatBlock {
       this.createBitBox(this.signGroup(), this.signBit[i] || '0', 'sign');
     }
 
-    // Create upper 7 exponent bits (first row)
-    for (let i = 0; i < 7; i++) {
+    // Create all 11 exponent bits (first row)
+    for (let i = 0; i < 11; i++) {
       this.createBitBox(this.exponentGroup(), this.exponentBits[i] || '0', 'exponent');
     }
 
-    // Create upper 24 mantissa bits (first row)
-    for (let i = 0; i < 24; i++) {
+    // Create first 20 mantissa bits (first row) - total 32 bits
+    for (let i = 0; i < 20; i++) {
       this.createBitBox(this.mantissaGroup(), this.mantissaBits[i] || '0', 'mantissa');
     }
 
     // Get second row
     const secondRow = this.layout().children()[1] as Layout;
 
-    // Create layout containers for second row
-    const lowerExponentGroup = createRef<Layout>();
+    // Create layout container for second row - only mantissa bits
     const lowerMantissaGroup = createRef<Layout>();
 
     secondRow.add(
-      <>
-        <Layout
-          ref={lowerExponentGroup}
-          layout
-          direction={'row'}
-          gap={this.config.innerGap}
-        />
-        <Layout
-          ref={lowerMantissaGroup}
-          layout
-          direction={'row'}
-          gap={this.config.innerGap}
-        />
-      </>,
+      <Layout
+        ref={lowerMantissaGroup}
+        layout
+        direction={'row'}
+        gap={this.config.innerGap}
+      />,
     );
 
-    // Create lower 4 exponent bits (second row)
-    for (let i = 7; i < 11; i++) {
-      this.createBitBox(lowerExponentGroup(), this.exponentBits[i] || '0', 'exponent');
-    }
-
-    // Create lower 28 mantissa bits (second row)
-    for (let i = 24; i < 52; i++) {
+    // Create remaining 32 mantissa bits (second row)
+    for (let i = 20; i < 52; i++) {
       this.createBitBox(lowerMantissaGroup(), this.mantissaBits[i] || '0', 'mantissa');
     }
   }

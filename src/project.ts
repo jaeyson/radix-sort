@@ -38,6 +38,5 @@ export default makeProject({
     radixSortFloatsScene,
     soundCheckScene,
     comparisonSortFlexibility,
-    arrangeInGridDemo,
   ],
 });

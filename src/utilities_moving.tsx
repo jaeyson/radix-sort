@@ -38,12 +38,15 @@ export function toCorner() {
  * @param fromDirection - Direction to slide from: 'left', 'right', 'up', 'down'
  * @param duration - Animation duration
  */
-export function slideIn(node: Node, fromDirection: Direction, duration = 1.2) {
+export function slideIn(node: Node, fromDirection: Direction, duration = 1) {
   const pos = node.position();
   node.opacity(0);
   node.nextTo(node.view(), fromDirection, 200);
   return all(node.position(pos, duration), node.opacity(1, 0.8 * duration));
 }
+
+type HorizontalAlignment = 'left' | 'center' | 'right';
+type VerticalAlignment = 'top' | 'center' | 'bottom';
 
 /**
  * Arrange nodes in a grid layout (like Manim's arrange_in_grid)
@@ -55,6 +58,8 @@ export function slideIn(node: Node, fromDirection: Direction, duration = 1.2) {
  * @param gapY - Additional vertical gap between elements (added to computed spacing)
  * @param duration - Animation duration (0 for instant)
  * @param center - Center point of the grid in view coordinates (default: Vector2(0, 0) - screen center)
+ * @param horizontalAlignment - Alignment for each column ('left', 'center', 'right')
+ * @param verticalAlignment - Alignment for each row ('top', 'center', 'bottom')
  */
 export function arrangeInGrid(
   nodes: Node[],
@@ -64,6 +69,8 @@ export function arrangeInGrid(
   gapY = 20,
   duration?: number,
   center = new Vector2(0, 0),
+  horizontalAlignment: HorizontalAlignment | HorizontalAlignment[] = 'center',
+  verticalAlignment: VerticalAlignment | VerticalAlignment[] = 'center',
 ) {
   if (nodes.length === 0) {
     return (function* () {})();
@@ -80,6 +87,43 @@ export function arrangeInGrid(
   } else if (cols === 0) {
     cols = Math.ceil(nodeCount / rows);
   }
+
+  // Validate and normalize alignment parameters
+  const validateAlignment = (
+    alignment:
+      | HorizontalAlignment
+      | VerticalAlignment
+      | (HorizontalAlignment | VerticalAlignment)[],
+    expectedLength: number,
+    type: 'horizontal' | 'vertical',
+  ): (HorizontalAlignment | VerticalAlignment)[] => {
+    if (typeof alignment === 'string') {
+      return new Array(expectedLength).fill(alignment);
+    }
+
+    if (!Array.isArray(alignment)) {
+      throw new Error(`${type}Alignment must be a string or array of strings`);
+    }
+
+    if (alignment.length !== expectedLength) {
+      throw new Error(
+        `${type}Alignment array length (${alignment.length}) must match ${type === 'horizontal' ? 'columns' : 'rows'} count (${expectedLength})`,
+      );
+    }
+
+    return alignment;
+  };
+
+  const horizontalAlignments = validateAlignment(
+    horizontalAlignment,
+    cols,
+    'horizontal',
+  ) as HorizontalAlignment[];
+  const verticalAlignments = validateAlignment(
+    verticalAlignment,
+    rows,
+    'vertical',
+  ) as VerticalAlignment[];
 
   // Calculate maximum widths for each column and heights for each row IN WORLD SPACE
   const colWidths: number[] = new Array(cols).fill(0);
@@ -140,8 +184,51 @@ export function arrangeInGrid(
     const row = Math.floor(i / cols);
     const col = i % cols;
 
-    const x = offsetX + colPositions[col];
-    const y = offsetY + rowPositions[row];
+    // Get node dimensions for alignment calculations
+    const { w: width, h: height } = node.viewBBox();
+
+    // Calculate column left edge
+    let colLeft = 0;
+    for (let c = 0; c < col; c++) {
+      colLeft += colWidths[c] + gapX;
+    }
+
+    // Calculate row top edge
+    let rowTop = 0;
+    for (let r = 0; r < row; r++) {
+      rowTop += rowHeights[r] + gapY;
+    }
+
+    // Apply horizontal alignment within the column
+    const hAlign = horizontalAlignments[col];
+    let x: number;
+    switch (hAlign) {
+      case 'left':
+        x = offsetX + colLeft + width / 2;
+        break;
+      case 'right':
+        x = offsetX + colLeft + colWidths[col] - width / 2;
+        break;
+      default: // 'center'
+        x = offsetX + colPositions[col];
+        break;
+    }
+
+    // Apply vertical alignment within the row
+    const vAlign = verticalAlignments[row];
+    let y: number;
+    switch (vAlign) {
+      case 'top':
+        y = offsetY + rowTop + height / 2;
+        break;
+      case 'bottom':
+        y = offsetY + rowTop + rowHeights[row] - height / 2;
+        break;
+      default: // 'center'
+        y = offsetY + rowPositions[row];
+        break;
+    }
+
     const position = new Vector2(x, y);
 
     animations.push(node.viewPosition(position, duration));
