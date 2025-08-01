@@ -18,15 +18,22 @@ template<class T> void fill(std::vector<T> &a, size_t M = std::numeric_limits<T>
 		x = distribution(generator);
 }
 
-template<class T> double measure(void (*sort_fn)(std::vector<T> &, size_t), std::vector<T> &a, size_t M = std::numeric_limits<T>::max()) {
+template<class T> double measure(void (*sort_fn)(std::vector<T> &, size_t), size_t N, size_t M = std::numeric_limits<T>::max()) {
+	int batch_size = 1 + ((1 << 20) - 1) / N;
+	std::vector<T> a[batch_size];
+	for (auto &&b: a)
+		b.resize(N);
 	double dur = 0;
 	int i = 0;
-	for (; dur < 5; i++) {
-		fill(a, M);
+	for (; dur < 5; i += batch_size) {
+		for (auto &&b: a)
+			fill(b, M);
 		double start = current_timestamp();
-		sort_fn(a, M);
+		for (auto &&b: a)
+			sort_fn(b, M);
 		dur += current_timestamp() - start;
-		assert(std::is_sorted(a.begin(), a.end()));
+		for (auto &&b: a)
+			assert(std::is_sorted(b.begin(), b.end()));
 	}
 	return dur / i;
 }

@@ -4,11 +4,10 @@
 
 template<class T> void test_once(size_t N, int b) {
 	size_t M = 1ULL << b;
-	std::vector<T> a(N);
-	std::cout << N << "\t" << sizeof(T) * 8 << "\t" << b << "\tstd\t" << measure(stdsort, a, M) << std::endl;
-	std::cout << N << "\t" << sizeof(T) * 8 << "\t" << b << "\tradix8\t" << measure(radixsort8, a, M) << std::endl;
-	std::cout << N << "\t" << sizeof(T) * 8 << "\t" << b << "\tradix11\t" << measure(radixsort11, a, M) << std::endl;
-	std::cout << N << "\t" << sizeof(T) * 8 << "\t" << b << "\tradix16\t" << measure(radixsort16, a, M) << std::endl;
+	std::cout << N << "\t" << sizeof(T) * 8 << "\t" << b << "\tstd\t" << measure(stdsort, N, M) << std::endl;
+	std::cout << N << "\t" << sizeof(T) * 8 << "\t" << b << "\tradix8\t" << measure(radixsort8, N, M) << std::endl;
+	std::cout << N << "\t" << sizeof(T) * 8 << "\t" << b << "\tradix11\t" << measure(radixsort11, N, M) << std::endl;
+	std::cout << N << "\t" << sizeof(T) * 8 << "\t" << b << "\tradix16\t" << measure(radixsort16, N, M) << std::endl;
 }
 
 int main(void) {

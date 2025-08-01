@@ -44,3 +44,7 @@ template<class T> void radixsort11(std::vector<T> &a, size_t M) {
 template<class T> void radixsort8(std::vector<T> &a, size_t M) {
 	return radixsort<T, 8>(a, M);
 }
+
+template<class T> void radixsort4(std::vector<T> &a, size_t M) {
+	return radixsort<T, 4>(a, M);
+}
