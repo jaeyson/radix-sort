@@ -1,5 +1,5 @@
-import { Layout, makeScene2D } from '@motion-canvas/2d';
-import { all, createRef, Vector2, waitFor } from '@motion-canvas/core';
+import { makeScene2D, Node } from '@motion-canvas/2d';
+import { createRef, Vector2, waitFor } from '@motion-canvas/core';
 
 import { Solarized, TIMING } from '../utilities';
 import {
@@ -8,6 +8,7 @@ import {
   FloatBlock32,
   FloatBlock64,
 } from '../utilities_floatBlock';
+import { arrangeInGrid } from '../utilities_moving';
 import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
@@ -26,12 +27,15 @@ export default makeScene2D(function* (view) {
     return (bitAreaWidth - totalGaps) / bitsPerRow;
   };
 
-  // Format specifications with calculated box sizes
+  // Use the smallest block size for all formats (Double format size)
+  const uniformBlockSize = sizeForBits(32); // Same as Double was using
+
+  // Format specifications with uniform box size
   const formats = [
     {
       name: 'Mini Float',
       bits: 8,
-      blockSize: sizeForBits(8) * 0.7, // Make mini float squares smaller
+      blockSize: uniformBlockSize,
       createBlock: (size: number) =>
         new FloatBlock8(view, {
           style: 'colored',
@@ -44,7 +48,7 @@ export default makeScene2D(function* (view) {
     {
       name: 'BFloat16',
       bits: 16,
-      blockSize: sizeForBits(16),
+      blockSize: uniformBlockSize,
       createBlock: (size: number) =>
         new FloatBlock16(view, {
           style: 'colored',
@@ -57,7 +61,7 @@ export default makeScene2D(function* (view) {
     {
       name: 'Float',
       bits: 32,
-      blockSize: sizeForBits(32),
+      blockSize: uniformBlockSize,
       createBlock: (size: number) =>
         new FloatBlock32(view, {
           style: 'colored',
@@ -71,7 +75,7 @@ export default makeScene2D(function* (view) {
     {
       name: 'Double',
       bits: 64,
-      blockSize: sizeForBits(32), // Two rows of 32 bits – same size as 32-bit float
+      blockSize: uniformBlockSize,
       createBlock: (size: number) =>
         new FloatBlock64(view, {
           style: 'colored',
@@ -84,9 +88,8 @@ export default makeScene2D(function* (view) {
     },
   ];
 
-  // Create containers for each format
-  const mainContainer = createRef<Layout>();
-  const formatContainers = formats.map(() => createRef<Layout>());
+  // Create all elements as individual nodes
+  const allElements: Node[] = [];
   const labelRefs = formats.map(() => createRef<MyTxt>());
   const floatBlocks = formats.map((format, i) => format.createBlock(format.blockSize));
 
@@ -95,52 +98,49 @@ export default makeScene2D(function* (view) {
     floatBlocks[index].setFromBinary(format.exampleBinary);
   });
 
-  // Create single column Layout containing all row Layouts
-  view.add(
-    <Layout
-      ref={mainContainer}
-      layout // Enable layout engine
-      direction="column"
-      gap={40}
-      alignItems="center"
-      justifyContent="center"
-      offset={[0.5, 0.5]} // Center origin
-      position={[0, 0]}
-    >
-      {formats.map((format, index) => (
-        <Layout
-          key={index.toString()}
-          ref={formatContainers[index]}
-          layout // Enable layout engine for rows
-          direction="row"
-          gap={100}
-          alignItems="center"
-          justifyContent="center"
-        >
-          <MyTxt
-            ref={labelRefs[index]}
-            text={format.name}
-            fontSize={48}
-            fontWeight={700}
-            width={300}
-            textAlign="right"
-          />
-          {floatBlocks[index].container()}
-        </Layout>
-      ))}
-    </Layout>,
-  );
+  // Create labels and add them to view
+  formats.forEach((format, index) => {
+    view.add(
+      <MyTxt
+        ref={labelRefs[index]}
+        text={format.name}
+        fontSize={48}
+        fontWeight={700}
+        textAlign="right"
+        position={[-1000, -1000]} // Start off-screen
+      />,
+    );
+  });
 
-  // Ensure block containers are neutral and positioned correctly
-  for (const block of floatBlocks) {
+  // Add float blocks to view
+  floatBlocks.forEach((block) => {
     const container = block.container();
-    container.opacity(1);
-    // Only set offset if the container supports it (Layout nodes)
-    if ('offset' in container && typeof container.offset === 'function') {
-      container.offset([0.5, 0.5]);
-    }
-    container.position([0, 0]); // Local position within wrapper
+    container.position([-1000, -1000]); // Start off-screen
+  });
+
+  // Zip labels and blocks so each row has label on left, block on right
+  for (let i = 0; i < formats.length; i++) {
+    allElements.push(labelRefs[i]()); // Label first (left column)
+    allElements.push(floatBlocks[i].container()); // Block second (right column)
   }
+
+  // Wait for initialization
+  yield;
+
+  // Use arrangeInGrid to position elements in a 4x2 grid (4 rows, 2 columns)
+  // Each row has a label and a float block
+  yield* arrangeInGrid(
+    allElements,
+    4, // 4 rows
+    2, // 2 columns (label, block)
+    200, // horizontal gap between columns
+    40, // vertical gap between rows
+    0, // instant positioning
+    new Vector2(0, 0),
+    undefined, // opts
+    ['right', 'left'], // horizontal alignment: labels right-aligned, blocks left-aligned
+    'center', // vertical alignment: center all rows
+  );
 
   yield* waitFor(2);
 });
