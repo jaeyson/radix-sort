@@ -1,62 +1,21 @@
-import { Layout, Rect, View2D } from '@motion-canvas/2d';
+import { Layout, Rect, RectProps, View2D } from '@motion-canvas/2d';
 import { createRef } from '@motion-canvas/core';
 
 import { Solarized } from './utilities';
 import { MyLatex, MyTxt } from './utilities_text';
 
-// Box styling constants for consistent bounding rectangles
-export const BOX_STYLE = {
-  RADIUS: 30,
-  STROKE_WIDTH: 5,
-  PADDING_WIDTH: 120,
-  PADDING_HEIGHT: 80,
-} as const;
-
-// Reusable bounding rectangle with consistent styling
-export const BoundingRect = ({
-  children,
-  contentRef,
-  stroke = Solarized.blue,
-  fill = Solarized.base3,
-  radius = BOX_STYLE.RADIUS,
-  lineWidth = BOX_STYLE.STROKE_WIDTH,
-  paddingWidth = BOX_STYLE.PADDING_WIDTH,
-  paddingHeight = BOX_STYLE.PADDING_HEIGHT,
-  ref,
-  ...props
-}: {
-  children: any;
-  contentRef: () => Layout;
-  stroke?: string;
-  fill?: string;
-  radius?: number;
-  lineWidth?: number;
-  paddingWidth?: number;
-  paddingHeight?: number;
-  ref?: any;
-  [key: string]: any;
-}) => (
-  <Rect
-    ref={ref}
-    radius={radius}
-    stroke={stroke}
-    lineWidth={lineWidth}
-    fill={fill}
-    width={() => {
-      const wLocal = contentRef().width();
-      const sx = Math.abs(contentRef().absoluteScale().x);
-      return wLocal * sx + paddingWidth;
-    }}
-    height={() => {
-      const hLocal = contentRef().height();
-      const sy = Math.abs(contentRef().absoluteScale().y);
-      return hLocal * sy + paddingHeight;
-    }}
-    {...props}
-  >
-    {children}
-  </Rect>
-);
+export class BoundingRect extends Rect {
+  constructor(props: RectProps) {
+    super({
+      stroke: Solarized.blue,
+      fill: Solarized.base3,
+      radius: 30,
+      lineWidth: 5,
+      padding: [40, 60],
+      ...props,
+    });
+  }
+}
 
 // Highlight styling constants
 export const HIGHLIGHT_STYLE = {

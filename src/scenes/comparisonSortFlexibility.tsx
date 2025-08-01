@@ -10,19 +10,19 @@ export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
 
   // CENTRAL LABEL WITH ROUNDED RECTANGLE
-  const centralBox = createRef<Rect>();
   const centralLabel = createRef<Layout>();
+  const centralBox = centralLabel;
 
   view.add(
     <BoundingRect
-      ref={centralBox}
-      contentRef={centralLabel}
-      x={1000} // start off-screen to the right
+      ref={centralLabel}
+      layout
+      direction={'column'}
+      alignItems={'center'}
+      x={1000}
     >
-      <Layout ref={centralLabel} layout direction={'column'} alignItems={'center'}>
-        <MyTxt text={'Quicksort'} fontSize={72} />
-        <MyTxt text={'Mergesort'} fontSize={72} />
-      </Layout>
+      <MyTxt text={'Quicksort'} fontSize={72} />
+      <MyTxt text={'Mergesort'} fontSize={72} />
     </BoundingRect>,
   );
 
@@ -99,12 +99,7 @@ export default makeScene2D(function* (view) {
   // Position mark next to group
   function updateMarkPosition(group: Group) {
     const { mark, label } = group;
-    mark().position(
-      group
-        .group()
-        .position()
-        .add([label().width() / 2 + 40, 0]),
-    );
+    mark().nextTo(group.group(), 'right', -70);
   }
 
   //////////////////////////////////////////////////////////////////////////
@@ -180,7 +175,7 @@ export default makeScene2D(function* (view) {
     .children()
     .forEach((c) => c.remove());
   centralLabel().add(<MyTxt text={'Radixsort'} fontSize={72} />);
-  centralBox().position.x(1000);
+  centralBox().nextTo(view, 'right');
   centralBox().opacity(1);
   yield* centralBox().position.x(0, 1);
 
@@ -251,12 +246,10 @@ export default makeScene2D(function* (view) {
   floats.mark().fill(Solarized.orange);
   // Zoom in effect centred on floats text label
   const zoomFactor = 2.2;
-  const focusPoint = floats.label().absolutePosition();
   // When scaling, we need to adjust the position to keep the focus point centered
-  const shift = focusPoint.mul(1 - zoomFactor);
   yield* all(
     view.scale(zoomFactor, 0.4),
-    view.position(shift, 0.4),
+    view.viewPosition(floats.label().viewPosition().mul(-2).div(view.scale()), 0.4),
     floats.mark().opacity(1, 0.1),
   );
   // keep zoomed in

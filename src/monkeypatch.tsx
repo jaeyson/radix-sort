@@ -58,7 +58,7 @@ const nodeHelpers = {
   // Getter/setter for view position – the coordinate system which has (0, 0)
   // at the center of the screen. Recommended over the absolute position, since
   // it handles view scaling correctly.
-  viewPosition(pos: PossibleVector2, duration?: number) {
+  viewPosition(pos?: PossibleVector2, duration?: number) {
     if (pos === undefined) {
       const res = this.view().worldToLocal().transformPoint(this.absolutePosition());
       return new Vector2(res.x, res.y);

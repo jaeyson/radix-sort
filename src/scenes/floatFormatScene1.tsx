@@ -205,18 +205,18 @@ export default makeScene2D(function* (view) {
   // 2.  π  BOX  --------------------------------------------------------
   //--------------------------------------------------------------------
   const piBox = createRef<Rect>();
-  const piLayout = createRef<Layout>();
+  const piLayout = piBox;
 
   view.add(
     <BoundingRect
       ref={piBox}
-      contentRef={piLayout}
       y={SCREEN_POSITION.PI_BOX_Y}
       opacity={0}
+      layout
+      alignItems={'center'}
+      justifyContent={'center'}
     >
-      <Layout ref={piLayout} layout alignItems={'center'} justifyContent={'center'}>
-        <MyTxt text={FLOAT_8BIT_EXAMPLES.EXAMPLE_1.DISPLAY} {...FONT} />
-      </Layout>
+      <MyTxt text={FLOAT_8BIT_EXAMPLES.EXAMPLE_1.DISPLAY} {...FONT} />
     </BoundingRect>,
   );
 
@@ -224,7 +224,7 @@ export default makeScene2D(function* (view) {
   // 3.  SCI-NOTATION BOX  (each part wrapped in its own Rect) ----------
   //--------------------------------------------------------------------
   const sciBox = createRef<Rect>();
-  const sciLayout = createRef<Layout>();
+  const sciLayout = sciBox;
   const signHighlight = createRef<Rect>();
   const mantissaHi = createRef<Rect>();
   const mantissaWholeHi = createRef<Rect>();
@@ -250,135 +250,129 @@ export default makeScene2D(function* (view) {
   view.add(
     <BoundingRect
       ref={sciBox}
-      contentRef={sciLayout}
       y={SCREEN_POSITION.SCI_BOX_Y}
       opacity={0}
+      layout
+      direction={'row'}
+      alignItems={'baseline'}
+      gap={POSITIONING.LABEL_OFFSET}
     >
-      <Layout
-        ref={sciLayout}
-        layout
-        direction={'row'}
-        alignItems={'baseline'}
-        gap={POSITIONING.LABEL_OFFSET}
-      >
-        {/* sign group */}
+      {/* sign group */}
+      <Layout>
+        <MyTxt ref={signTxt} text={TEXT_CONTENT.SIGN_PLUS} {...FONT} />
+        <Rect
+          ref={signHighlight}
+          layout={false}
+          radius={HIGHLIGHT.RADIUS}
+          stroke={Solarized.green}
+          fill={`rgba(42,161,152,${HIGHLIGHT.OPACITY})`}
+          lineWidth={HIGHLIGHT.STROKE_WIDTH}
+          width={() => signTxt().width() + HIGHLIGHT.PADDING}
+          height={() => signTxt().height() + HIGHLIGHT.PADDING}
+          position={() => signTxt().position()}
+          opacity={0}
+          scale={0}
+        />
+      </Layout>
+
+      {/* No decimal point prefix for scientific notation */}
+
+      {/* mantissa group - split into whole and decimal parts */}
+      <Layout direction={'row'} alignItems={'baseline'}>
         <Layout>
-          <MyTxt ref={signTxt} text={TEXT_CONTENT.SIGN_PLUS} {...FONT} />
-          <Rect
-            ref={signHighlight}
-            layout={false}
-            radius={HIGHLIGHT.RADIUS}
-            stroke={Solarized.green}
-            fill={`rgba(42,161,152,${HIGHLIGHT.OPACITY})`}
-            lineWidth={HIGHLIGHT.STROKE_WIDTH}
-            width={() => signTxt().width() + HIGHLIGHT.PADDING}
-            height={() => signTxt().height() + HIGHLIGHT.PADDING}
-            position={() => signTxt().position()}
-            opacity={0}
-            scale={0}
+          <MyTxt
+            ref={mantissaWholeTxt}
+            text={decimalSciNotation.mantissa.split('.')[0]}
+            {...FONT}
           />
-        </Layout>
-
-        {/* No decimal point prefix for scientific notation */}
-
-        {/* mantissa group - split into whole and decimal parts */}
-        <Layout direction={'row'} alignItems={'baseline'}>
-          <Layout>
-            <MyTxt
-              ref={mantissaWholeTxt}
-              text={decimalSciNotation.mantissa.split('.')[0]}
-              {...FONT}
-            />
-            <Rect
-              ref={mantissaWholeHi}
-              layout={false}
-              radius={HIGHLIGHT.RADIUS}
-              stroke={Solarized.yellow}
-              fill={`rgba(181,137,0,${HIGHLIGHT.OPACITY})`}
-              lineWidth={HIGHLIGHT.STROKE_WIDTH}
-              width={() => mantissaWholeTxt().width() + HIGHLIGHT.PADDING}
-              height={() => mantissaWholeTxt().height() + HIGHLIGHT.PADDING}
-              position={() => mantissaWholeTxt().position()}
-              opacity={0}
-              scale={0}
-            />
-          </Layout>
-          <Layout>
-            <MyTxt
-              ref={mantissaDecimalTxt}
-              text={'.' + (decimalSciNotation.mantissa.split('.')[1] || '0')}
-              {...FONT}
-            />
-            <Rect
-              ref={mantissaDecimalHi}
-              layout={false}
-              radius={HIGHLIGHT.RADIUS}
-              stroke={Solarized.yellow}
-              fill={`rgba(181,137,0,${HIGHLIGHT.OPACITY})`}
-              lineWidth={HIGHLIGHT.STROKE_WIDTH}
-              width={() => mantissaDecimalTxt().width() + HIGHLIGHT.PADDING}
-              height={() => mantissaDecimalTxt().height() + HIGHLIGHT.PADDING}
-              position={() => mantissaDecimalTxt().position()}
-              opacity={0}
-              scale={0}
-            />
-          </Layout>
-          {/* Keep the original mantissa highlight for backwards compatibility */}
           <Rect
-            ref={mantissaHi}
+            ref={mantissaWholeHi}
             layout={false}
             radius={HIGHLIGHT.RADIUS}
             stroke={Solarized.yellow}
             fill={`rgba(181,137,0,${HIGHLIGHT.OPACITY})`}
             lineWidth={HIGHLIGHT.STROKE_WIDTH}
-            width={() =>
-              mantissaWholeTxt().width() +
-              mantissaDecimalTxt().width() +
-              HIGHLIGHT.PADDING
-            }
+            width={() => mantissaWholeTxt().width() + HIGHLIGHT.PADDING}
             height={() => mantissaWholeTxt().height() + HIGHLIGHT.PADDING}
-            position={() =>
-              new Vector2(
-                (mantissaWholeTxt().position().x + mantissaDecimalTxt().position().x) /
-                  2,
-                mantissaWholeTxt().position().y,
-              )
-            }
+            position={() => mantissaWholeTxt().position()}
             opacity={0}
             scale={0}
           />
         </Layout>
+        <Layout>
+          <MyTxt
+            ref={mantissaDecimalTxt}
+            text={'.' + (decimalSciNotation.mantissa.split('.')[1] || '0')}
+            {...FONT}
+          />
+          <Rect
+            ref={mantissaDecimalHi}
+            layout={false}
+            radius={HIGHLIGHT.RADIUS}
+            stroke={Solarized.yellow}
+            fill={`rgba(181,137,0,${HIGHLIGHT.OPACITY})`}
+            lineWidth={HIGHLIGHT.STROKE_WIDTH}
+            width={() => mantissaDecimalTxt().width() + HIGHLIGHT.PADDING}
+            height={() => mantissaDecimalTxt().height() + HIGHLIGHT.PADDING}
+            position={() => mantissaDecimalTxt().position()}
+            opacity={0}
+            scale={0}
+          />
+        </Layout>
+        {/* Keep the original mantissa highlight for backwards compatibility */}
+        <Rect
+          ref={mantissaHi}
+          layout={false}
+          radius={HIGHLIGHT.RADIUS}
+          stroke={Solarized.yellow}
+          fill={`rgba(181,137,0,${HIGHLIGHT.OPACITY})`}
+          lineWidth={HIGHLIGHT.STROKE_WIDTH}
+          width={() =>
+            mantissaWholeTxt().width() +
+            mantissaDecimalTxt().width() +
+            HIGHLIGHT.PADDING
+          }
+          height={() => mantissaWholeTxt().height() + HIGHLIGHT.PADDING}
+          position={() =>
+            new Vector2(
+              (mantissaWholeTxt().position().x + mantissaDecimalTxt().position().x) / 2,
+              mantissaWholeTxt().position().y,
+            )
+          }
+          opacity={0}
+          scale={0}
+        />
+      </Layout>
 
-        {/* exponent group with LaTeX base and superscript */}
-        <Layout ref={exponentTxt} direction={'row'} alignItems={'baseline'}>
+      {/* exponent group with LaTeX base and superscript */}
+      <Layout ref={exponentTxt} direction={'row'} alignItems={'baseline'}>
+        <Superscript
+          ref={baseLatex}
+          tex={'\\,\\times\\,10'}
+          fontSize={FONT_SIZES.MEDIUM}
+          color={Solarized.text}
+        />
+        {/* Wrap the superscript and its highlight - let superscript participate in layout */}
+        <Layout>
           <Superscript
-            ref={baseLatex}
-            tex={'\\,\\times\\,10'}
+            ref={exponentLatex}
+            tex={`^{${decimalSciNotation.exponent}}`}
             fontSize={FONT_SIZES.MEDIUM}
             color={Solarized.text}
           />
-          {/* Wrap the superscript and its highlight - let superscript participate in layout */}
-          <Layout>
-            <Superscript
-              ref={exponentLatex}
-              tex={`^{${decimalSciNotation.exponent}}`}
-              fontSize={FONT_SIZES.MEDIUM}
-              color={Solarized.text}
-            />
-            <Rect
-              ref={exponentHi}
-              layout={false}
-              radius={HIGHLIGHT.RADIUS}
-              stroke={IEEE754_COLORS.exponent}
-              fill={`rgba(211,54,130,${HIGHLIGHT.OPACITY})`}
-              lineWidth={HIGHLIGHT.STROKE_WIDTH}
-              width={() => exponentLatex().width() + HIGHLIGHT.PADDING}
-              height={() => exponentLatex().height() + HIGHLIGHT.PADDING}
-              position={() => exponentLatex().position()}
-              opacity={0}
-              scale={0}
-            />
-          </Layout>
+          <Rect
+            ref={exponentHi}
+            layout={false}
+            radius={HIGHLIGHT.RADIUS}
+            stroke={IEEE754_COLORS.exponent}
+            fill={`rgba(211,54,130,${HIGHLIGHT.OPACITY})`}
+            lineWidth={HIGHLIGHT.STROKE_WIDTH}
+            width={() => exponentLatex().width() + HIGHLIGHT.PADDING}
+            height={() => exponentLatex().height() + HIGHLIGHT.PADDING}
+            position={() => exponentLatex().position()}
+            opacity={0}
+            scale={0}
+          />
         </Layout>
       </Layout>
     </BoundingRect>,
