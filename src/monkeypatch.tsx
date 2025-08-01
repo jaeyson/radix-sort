@@ -1,4 +1,4 @@
-import { Node } from '@motion-canvas/2d';
+import { Node, Rect, View2D } from '@motion-canvas/2d';
 import {
   PossibleVector2,
   SimpleVector2Signal,
@@ -6,7 +6,46 @@ import {
   Vector2Signal,
 } from '@motion-canvas/core';
 
+export type Direction = 'left' | 'right' | 'up' | 'down';
+export type Corner = 'UL' | 'UR' | 'DL' | 'DR';
+
+function directedVector(dir: Direction, offset: number) {
+  const vector = new Vector2(
+    dir == 'left' ? [-1, 0] : dir == 'right' ? [1, 0] : dir == 'up' ? [0, -1] : [0, 1],
+  );
+  return vector.mul(offset);
+}
+
 const nodeHelpers = {
+  worldToView(): DOMMatrix {
+    return this.view().worldToLocal();
+  },
+  viewToWorld(): DOMMatrix {
+    return this.view().localToWorld();
+  },
+  // Bounding box in world coordinates. Handles rotation and scaling.
+  worldBBox() {
+    const bbox = this.cacheBBox();
+    const points = [bbox.topLeft, bbox.topRight, bbox.bottomLeft, bbox.bottomRight].map(
+      (p) => this.localToWorld().transformPoint(p),
+    );
+    const left = Math.min(...points.map((p) => p.x));
+    const right = Math.max(...points.map((p) => p.x));
+    const top = Math.min(...points.map((p) => p.y));
+    const bottom = Math.max(...points.map((p) => p.y));
+    return {
+      l: left,
+      r: right,
+      t: top,
+      b: bottom,
+      w: right - left,
+      h: bottom - top,
+      c: new Vector2((left + right) / 2, (top + bottom) / 2),
+    };
+  },
+  // Getter/setter for view position – the coordinate system which has (0, 0)
+  // at the center of the screen. Recommended over the absolute position, since
+  // it handles view scaling correctly.
   viewPosition(pos: PossibleVector2, duration?: number) {
     if (pos === undefined) {
       const res = this.view().worldToLocal().transformPoint(this.absolutePosition());
@@ -17,14 +56,77 @@ const nodeHelpers = {
       duration,
     );
   },
+  // Shortcut for moving a node to a position of a different node.
   to(other: Node, duration?: number): SimpleVector2Signal<Node> {
     return this.absolutePosition(other.absolutePosition(), duration);
   },
+  // Move along a vector in local coordinate space.
   shift(offset: PossibleVector2, duration?: number) {
     return this.position(this.position().add(offset), duration);
   },
+  // Move along a vector in view coordinate space.
   absoluteShift(offset: PossibleVector2, duration?: number) {
     return this.viewPosition(this.viewPosition().add(offset), duration);
+  },
+  // Common function for nextTo and alignTo. buff is in view space.
+  _next_to_align_to_helper(
+    other: Node,
+    dir: Direction,
+    buff: number,
+    mapping: any,
+    dir_sign: number,
+    duration?: number,
+  ) {
+    const thisBox = this.worldBBox();
+    const otherBox = other.worldBBox();
+    const offset_view = directedVector(dir, buff).mul(dir_sign);
+    const offset_world = new Vector2(
+      this.viewToWorld().transformPoint(offset_view),
+    ).sub(this.viewToWorld().transformPoint(Vector2.zero));
+    const newpos = new Vector2(mapping(thisBox, otherBox, dir) as [number, number]).add(
+      offset_world,
+    );
+    return this.absolutePosition(newpos, duration);
+  },
+  // Move the node next to a different node in a given direction, with a buffer of size buff (in view space) inbetween. The other coordinate is centered.
+  nextTo(other: Node, dir: Direction, buff: number = 0, duration?: number) {
+    const mapping = (thisBox: any, otherBox: any, dir: Direction) =>
+      ({
+        left: [otherBox.l - thisBox.w / 2, otherBox.c.y],
+        right: [otherBox.r + thisBox.w / 2, otherBox.c.y],
+        up: [otherBox.c.x, otherBox.t - thisBox.h / 2],
+        down: [otherBox.c.x, otherBox.b + thisBox.h / 2],
+      })[dir];
+    return this._next_to_align_to_helper(other, dir, buff, mapping, 1, duration);
+  },
+  // Align the node to a different node in a given direction. The other coordinate is kept the same.
+  alignTo(other: Node, dir: Direction, buff: number = 0, duration?: number) {
+    const mapping = (thisBox: any, otherBox: any, dir: Direction) =>
+      ({
+        left: [otherBox.l + thisBox.w / 2, thisBox.c.y],
+        right: [otherBox.r - thisBox.w / 2, thisBox.c.y],
+        up: [thisBox.c.x, otherBox.t + thisBox.h / 2],
+        down: [thisBox.c.x, otherBox.b - thisBox.h / 2],
+      })[dir];
+    return this._next_to_align_to_helper(other, dir, buff, mapping, -1, duration);
+  },
+  // Move the node to the edge of a screen in a given direction.
+  toEdge(dir: Direction, buff: number = 0, duration?: number) {
+    // hack because for a view, we actually don't want to take the BBox (if there are things outside of the screen). We could instead refactor the function above, but eh.
+    const dummy = <Rect position={this.view().position()} size={this.view().size()} />;
+    const res = this.alignTo(dummy, dir, buff, duration);
+    dummy.dispose();
+    return res;
+  },
+  toCorner(corner: Corner, gapX = 0, gapY = 0, duration?: number) {
+    this.save();
+    const horiz: Direction = corner == 'DL' || corner == 'UL' ? 'left' : 'right';
+    const vert: Direction = corner == 'UL' || corner == 'UR' ? 'up' : 'down';
+    this.toEdge(horiz, gapX);
+    this.toEdge(vert, gapY);
+    const pos = this.absolutePosition();
+    this.restore();
+    return this.absolutePosition(pos, duration);
   },
 };
 

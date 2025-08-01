@@ -3,6 +3,7 @@ import {
   all,
   createRef,
   easeInOutCubic,
+  PossibleVector2,
   ThreadGenerator,
   Vector2,
 } from '@motion-canvas/core';
@@ -39,7 +40,7 @@ export interface Bit32BlockConfig {
   lineWidth?: number;
 
   // Layout
-  position?: Vector2;
+  position?: PossibleVector2;
   gap?: number; // gap between groups
   innerGap?: number; // gap within groups
 

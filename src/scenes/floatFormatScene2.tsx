@@ -20,7 +20,7 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 
-import { dumpTree, edgesInWorld, FONT_SIZES, Solarized, TIMING } from '../utilities';
+import { dumpTree, FONT_SIZES, Solarized, TIMING } from '../utilities';
 import {
   EXAMPLE_1_BITS,
   EXAMPLE_2_BITS,
@@ -31,7 +31,7 @@ import { lensSounds } from '../utilities_audio';
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { LensSystem } from '../utilities_lens';
-import { alignTo, nextTo, toCorner, toEdge } from '../utilities_moving';
+import { toCorner } from '../utilities_moving';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
@@ -58,12 +58,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.MEDIUM);
 
   // Continue from where scene 1 left off - move to left edge and upper area in single movement
-  yield* toEdge(mainBitBlock.getLayout(), 'left', 300, TIMING.SLOW, {
-    container: null,
-    viewForWorldEdges: view,
-    gapMode: 'screen',
-    position: 0.35, // Position at 35% from top (upper area)
-  });
+  yield* mainBitBlock.getLayout().toCorner('UL', 300, 250, TIMING.SLOW);
 
   yield* waitFor(TIMING.MEDIUM);
 
@@ -81,12 +76,7 @@ export default makeScene2D(function* (view) {
   const rightBitContainer = () => rightBitBlock.getNode();
 
   // First position the block at its final edge location
-  toEdge(rightBitBlock.getLayout(), 'right', 300, 0, {
-    container: null,
-    viewForWorldEdges: view,
-    gapMode: 'screen',
-    position: 0.65, // Position at 65% from top (lower area)
-  });
+  yield* rightBitBlock.getLayout().toCorner('DR', 300, 250, TIMING.SLOW);
 
   // Then shift it further right (off-screen)
   rightBitBlock.getLayout().absoluteShift([view.size().x, 0]);
@@ -122,6 +112,7 @@ export default makeScene2D(function* (view) {
     color: 'red',
     initialPosition: new Vector2(-2000, 0),
   });
+  console.log('zmrdi2', view.cacheBBox(), view.scale());
 
   // Create float interpretation content using Bit32Block - positioned exactly like the original blocks
   const floatLeftBlock = new Bit32Block(view, {
@@ -335,53 +326,15 @@ export default makeScene2D(function* (view) {
     floatRightBlock.setOpacity(1, TIMING.MEDIUM),
   );
 
-  // Debug: Dump tree structure when red lens arrives
-  logger.info('=== TREE DUMP AFTER RED LENS ARRIVES ===');
-  dumpTree(view as unknown as Node, logger);
-
-  // Debug: Check lens system internal structure
-  logger.info('=== LENS SYSTEM INTERNAL STRUCTURE ===');
-  const lensNode = (lensSystem as any).container || (lensSystem as any).root;
-  if (lensNode) {
-    logger.info('Lens system root node found, dumping lens subtree:');
-    dumpTree(lensNode, logger);
-  } else {
-    logger.info('Could not find lens system root node');
-  }
-
-  // No compositing fix needed - lens now clips only its own content
-
-  // Debug: Dump tree structure and positioning
-  logger.info('=== SCENE TREE DUMP AFTER LENS SHOWN ===');
-  dumpTree(view as unknown as Node, logger);
-
-  // Debug: Log exact world positions and bounds
-  const rLay = rightBitBlock.getLayout();
-  const rPos = rLay.absolutePosition();
-  logger.info(`RIGHT absPos=(${rPos.x}, ${rPos.y})`);
-  logger.info(`RIGHT worldEdges=` + JSON.stringify(edgesInWorld(rLay)));
-
-  // Log the view's frame edges
-  const sz = view.size();
-  logger.info(
-    `VIEW frame: left=${-sz.x / 2}, right=${sz.x / 2}, top=${-sz.y / 2}, bottom=${sz.y / 2}`,
-  );
-
-  // Log lens overlay compositeOperation if available
-  const overlay = (lensSystem as any).overlay || (lensSystem as any).eraseCircle;
-  if (overlay?.compositeOperation) {
-    logger.info('Lens overlay compositeOperation = ' + overlay.compositeOperation());
-  }
-
   yield* waitFor(TIMING.MEDIUM);
 
   // Position comparison symbol at center
   comparisonSymbol().position([0, 0]);
 
   // Position float labels at y=0 (same as "<") aligned to block edges
-  alignTo(floatLeftLabel(), floatLeftBlock.getLayout(), 'right', 0, 0);
+  floatLeftLabel().alignTo(floatLeftBlock.getLayout(), 'right', 0);
   floatLeftLabel().position.y(0);
-  alignTo(floatRightLabel(), floatRightBlock.getLayout(), 'left', 0, 0);
+  floatRightLabel().alignTo(floatRightBlock.getLayout(), 'left', 0);
   floatRightLabel().position.y(0);
 
   // Show the floating point values
@@ -428,9 +381,9 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.MEDIUM);
 
   // Position integer labels at y=0 aligned to block edges
-  alignTo(intLeftLabel(), intLeftBlock.getLayout(), 'right', 0, 0);
+  intLeftLabel().alignTo(intLeftBlock.getLayout(), 'right');
   intLeftLabel().position.y(0);
-  alignTo(intRightLabel(), intRightBlock.getLayout(), 'left', 0, 0);
+  intRightLabel().alignTo(intRightBlock.getLayout(), 'left');
   intRightLabel().position.y(0);
   intComparisonSymbol().position([0, 0]);
 
@@ -493,8 +446,8 @@ export default makeScene2D(function* (view) {
   );
 
   // Position labels relative to comparison symbol
-  nextTo(asFloatsLabel(), finalComparison(), 'left', 80, 0);
-  nextTo(asIntegersLabel(), finalComparison(), 'right', 80, 0);
+  asFloatsLabel().nextTo(finalComparison(), 'left', 80);
+  asIntegersLabel().nextTo(finalComparison(), 'right', 80);
 
   // Show final comparison
   yield* all(
@@ -530,23 +483,18 @@ export default makeScene2D(function* (view) {
   );
 
   // Position the award text below the image using nextTo
-  nextTo(turingAwardText(), kahanImage(), 'down', 20);
+  turingAwardText().nextTo(kahanImage(), 'down', 20);
 
   // Start with container directly at the corner position (instant positioning)
-  yield* toCorner(kahanContainer(), 'UR', 50, 50, 0, { container: null });
+  kahanContainer().toCorner('UR', 50, 50);
 
+  yield* waitFor(2);
   // Start invisible
   kahanContainer().opacity(0);
 
   // Fade in at the final position
   yield* kahanContainer().opacity(1, TIMING.MEDIUM);
 
-  // Debug after toCorner
-  logger.info('=== After toCorner (Rect test) ===');
-  logger.info(`Container final position: ${kahanContainer().position()}`);
-  logger.info(
-    `Container final width: ${kahanContainer().width()}, height: ${kahanContainer().height()}`,
-  );
   yield* waitFor(TIMING.SLOW);
 
   /* fade everything out */

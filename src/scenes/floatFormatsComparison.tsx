@@ -8,7 +8,6 @@ import {
   FloatBlock32,
   FloatBlock64,
 } from '../utilities_floatBlock';
-import { nextTo, slideIn } from '../utilities_moving';
 import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {

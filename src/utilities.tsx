@@ -154,16 +154,3 @@ export function dumpTree(n: Node, logger: ReturnType<typeof useLogger>, depth = 
   if (comp) logger.info(`${pad}  compositeOperation=${comp}`);
   for (const c of n.children?.() ?? []) dumpTree(c as Node, logger, depth + 1);
 }
-
-/**
- * Get world edges and bounds for a node - useful for debugging positioning
- */
-export function edgesInWorld(n: Node) {
-  const w = (n as any).width?.() ?? 0;
-  const h = (n as any).height?.() ?? 0;
-  const toWorld = n.localToWorld();
-  const tl = toWorld.transformPoint({ x: -w / 2, y: -h / 2 });
-  const br = toWorld.transformPoint({ x: w / 2, y: h / 2 });
-  const c = toWorld.transformPoint({ x: 0, y: 0 });
-  return { tl, br, c, w, h };
-}

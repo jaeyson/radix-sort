@@ -13,6 +13,7 @@ import comparisonSortFlexibility from './scenes/comparisonSortFlexibility?scene'
 import floatFormatScene1 from './scenes/floatFormatScene1?scene';
 import floatFormatScene2 from './scenes/floatFormatScene2?scene';
 import floatFormatsComparison from './scenes/floatFormatsComparison?scene';
+import nextToDemo from './scenes/nextToDemo';
 // import lensDemo from './scenes/lensDemo?scene';
 import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
@@ -23,6 +24,7 @@ import utilities_movingDemo from './scenes/utilities_movingDemo';
 export default makeProject({
   experimentalFeatures: true,
   scenes: [
+    nextToDemo,
     bucketSortIntro,
     bucketSortCode,
     radixSortFirstAttempt,

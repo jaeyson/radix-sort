@@ -30,7 +30,7 @@ import {
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
 import { LensSystem } from '../utilities_lens';
-import { alignTo, nextTo, slideIn, toCorner, toEdge } from '../utilities_moving';
+import { slideIn, toCorner } from '../utilities_moving';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 //--------------------------------------------------------------------
@@ -463,7 +463,7 @@ export default makeScene2D(function* (view) {
 
   /* phase 3 – scientific notation box ------------------------------ */
   // Position scientific notation label to the right of the box
-  nextTo(scientificNotationLabel(), sciBox(), 'right', 40, 0);
+  scientificNotationLabel().nextTo(sciBox(), 'right', 40);
 
   yield* all(
     sciBox().opacity(1, TIMING.SLOW),
@@ -489,11 +489,11 @@ export default makeScene2D(function* (view) {
   /* phase 5 – pop highlights with labels --------------------------- */
   // Position labels now that sciBox is in its final position
   // Center mantissa label on mantissa highlight using moveTo in world space
-  nextTo(mantissaLabel(), mantissaHi(), 'down', 100, 0);
-  nextTo(signLabel(), signHighlight(), 'down', 100, 0);
-  nextTo(exponentLabel(), exponentHi(), 'down', 0, 0);
+  mantissaLabel().nextTo(mantissaHi(), 'down', 100);
+  signLabel().nextTo(signHighlight(), 'down', 100);
+  exponentLabel().nextTo(exponentHi(), 'down', 0);
   //yield* waitFor(0.001);
-  alignTo(exponentLabel(), mantissaLabel(), 'up', 0, 0);
+  exponentLabel().alignTo(mantissaLabel(), 'up');
   //moveTo(exponentLabel(), mantissaLabel().position(), 0);
   // Then move it down below the highlight
 
@@ -543,11 +543,11 @@ export default makeScene2D(function* (view) {
 
   /* phase 7 – IEEE 754 bit representation ---------------------------- */
   // Create main bit block for 8-bit float example 1 (no initial position)
-  const finalPosition = new Vector2(0, 150);
   const mainBitBlock = new Bit32Block(view, {
     style: 'default',
     gap: BIT_BLOCK.GAP_NONE,
     showValuesOnInit: false, // start with empty-looking boxes
+    position: [0, 150],
   });
 
   // Set the bits data (but keep them invisible)
@@ -560,7 +560,7 @@ export default makeScene2D(function* (view) {
   const bitGroupContainer = () => mainBitBlock.getNode();
 
   // Slide in from right to the final position using the container node
-  yield* slideIn(mainBitBlock.getNode(), finalPosition, 'right', TIMING.SLOW);
+  yield* slideIn(mainBitBlock.getNode(), 'right', TIMING.SLOW);
 
   // Keep the boxes empty - no values should be visible
 
@@ -942,7 +942,7 @@ export default makeScene2D(function* (view) {
   );
 
   // Position below the exponent group
-  nextTo(biasedFormatText(), duplicateExponentBox(), 'down', 30, 0);
+  biasedFormatText().nextTo(duplicateExponentBox(), 'down', 30);
 
   // Create arrows from top boxes to bottom boxes using proper coordinate transforms
   const exponentConnectArrow = createRef<Line>();
@@ -1038,10 +1038,10 @@ export default makeScene2D(function* (view) {
   );
 
   // Position the name below the image using nextTo
-  nextTo(kahanName(), kahanImage(), 'down', 20);
+  kahanName().nextTo(kahanImage(), 'down', 20);
 
   // Start with container directly at the corner position (instant positioning)
-  yield* toCorner(kahanContainer(), 'UR', 50, 50, 0, { container: null });
+  kahanContainer().toCorner('UR', 50, 50);
 
   // Start invisible
   kahanContainer().opacity(0);
