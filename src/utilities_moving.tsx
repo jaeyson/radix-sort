@@ -1,4 +1,4 @@
-import { Layout, Node, View2D } from '@motion-canvas/2d';
+import { Layout, Node, useScene2D, View2D } from '@motion-canvas/2d';
 import { all, useLogger, Vector2, waitFor } from '@motion-canvas/core';
 
 import { Direction } from './monkeypatch';
@@ -62,7 +62,7 @@ export function arrangeInGrid(
   cols = 0,
   gapX = 20,
   gapY = 20,
-  duration: number | undefined = undefined,
+  duration?: number,
   center = new Vector2(0, 0),
 ) {
   if (nodes.length === 0) {
@@ -93,7 +93,7 @@ export function arrangeInGrid(
     const col = i % cols;
 
     // Get node dimensions in world space (handles transforms and parent scaling)
-    const { w: width, h: height } = node.worldBBox();
+    const { w: width, h: height } = node.viewBBox();
 
     // Update maximum dimensions for this column/row
     colWidths[col] = Math.max(colWidths[col], width);
@@ -125,30 +125,6 @@ export function arrangeInGrid(
   const offsetX = center.x - totalWidth / 2;
   const offsetY = center.y - totalHeight / 2;
 
-  // Debug output
-  const logger = useLogger();
-  logger.info('=== arrangeInGrid Debug ===');
-  logger.info(`Grid: ${rows}×${cols}, ${nodes.length} nodes`);
-  logger.info(
-    `Column widths (world): [${colWidths.map((w) => Math.round(w)).join(', ')}]`,
-  );
-  logger.info(
-    `Row heights (world): [${rowHeights.map((h) => Math.round(h)).join(', ')}]`,
-  );
-  logger.info(`Total grid size: ${Math.round(totalWidth)}×${Math.round(totalHeight)}`);
-  logger.info(`Requested center: (${center.x}, ${center.y})`);
-  logger.info(`Grid offset: (${Math.round(offsetX)}, ${Math.round(offsetY)})`);
-  logger.info(
-    `Grid bounds: left=${Math.round(offsetX)}, right=${Math.round(offsetX + totalWidth)}, top=${Math.round(offsetY)}, bottom=${Math.round(offsetY + totalHeight)}`,
-  );
-  logger.info(
-    `Column positions: [${colPositions.map((x) => Math.round(offsetX + x)).join(', ')}]`,
-  );
-  logger.info(
-    `Row positions: [${rowPositions.map((y) => Math.round(offsetY + y)).join(', ')}]`,
-  );
-  logger.info('===========================');
-
   const animations = [];
 
   // Position each node in the grid
@@ -166,23 +142,9 @@ export function arrangeInGrid(
 
     const x = offsetX + colPositions[col];
     const y = offsetY + rowPositions[row];
-    const position = new Vector2(x, y).add(node.view().position());
+    const position = new Vector2(x, y);
 
-    // Debug individual node positioning with current absolute position
-    const currentAbsPos = node.absolutePosition();
-    const worldSize = node.worldBBox();
-    logger.info(
-      `Node ${i} (${row},${col}): size=${Math.round(worldSize.w)}×${Math.round(worldSize.h)}`,
-    );
-    logger.info(
-      `  Current abs pos: (${Math.round(currentAbsPos.x)}, ${Math.round(currentAbsPos.y)})`,
-    );
-    logger.info(`  Target abs pos:  (${Math.round(x)}, ${Math.round(y)})`);
-    logger.info(
-      `  Movement: Δx=${Math.round(x - currentAbsPos.x)}, Δy=${Math.round(y - currentAbsPos.y)}`,
-    );
-
-    animations.push(node.absolutePosition(position, duration));
+    animations.push(node.viewPosition(position, duration));
   }
 
   return all(...animations);

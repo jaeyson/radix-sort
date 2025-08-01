@@ -23,11 +23,17 @@ const nodeHelpers = {
   viewToWorld(): DOMMatrix {
     return this.view().localToWorld();
   },
-  // Bounding box in world coordinates. Handles rotation and scaling.
-  worldBBox() {
+  localToView(): DOMMatrix {
+    return this.localToWorld().multiply(this.worldToView());
+  },
+  viewToLocal(): DOMMatrix {
+    return this.viewToWorld().multiply(this.worldToLocal());
+  },
+  // Bounding box in other than local coordinates. Handles rotation and scaling.
+  _transformedBBox(transform: any) {
     const bbox = this.cacheBBox();
     const points = [bbox.topLeft, bbox.topRight, bbox.bottomLeft, bbox.bottomRight].map(
-      (p) => this.localToWorld().transformPoint(p),
+      transform,
     );
     const left = Math.min(...points.map((p) => p.x));
     const right = Math.max(...points.map((p) => p.x));
@@ -42,6 +48,12 @@ const nodeHelpers = {
       h: bottom - top,
       c: new Vector2((left + right) / 2, (top + bottom) / 2),
     };
+  },
+  worldBBox() {
+    return this._transformedBBox((p: any) => this.localToWorld().transformPoint(p));
+  },
+  viewBBox() {
+    return this._transformedBBox((p: any) => this.localToView().transformPoint(p));
   },
   // Getter/setter for view position – the coordinate system which has (0, 0)
   // at the center of the screen. Recommended over the absolute position, since
