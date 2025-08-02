@@ -4,6 +4,7 @@ import { all, createRef, sequence, Vector2, waitFor } from '@motion-canvas/core'
 // Import log data as raw text using Vite's ?raw suffix
 import rawLogData from '../../code/log.easy?raw';
 import { Solarized } from '../utilities';
+import { BoundingRect, HighlightRect } from '../utilities_components';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 // Performance data structure
@@ -390,4 +391,118 @@ export default makeScene2D(function* (view) {
     }
   }
   yield* waitFor(2);
+
+  // Create highlight rectangle coordinates
+  // Offset of plotContainer we introduced at the top
+  const CONTAINER_SHIFT = new Vector2(0, -50);
+
+  // Helper to convert plot coordinates to local coordinates
+  const plotToLocal = (v: Vector2) => v.add(CONTAINER_SHIFT);
+
+  // Lower left: x = 10^2, y = bottom of plot
+  // Upper right: x = 10^10, y = 10^2 (time = 100 seconds)
+  const lowerLeftCoords = plotToLocal(toScreenCoords(1e2, pow10(logMinTime)));
+  const upperRightCoords = plotToLocal(toScreenCoords(1e10, 1e2));
+
+  const rectWidth = upperRightCoords.x - lowerLeftCoords.x;
+  const rectHeight = lowerLeftCoords.y - upperRightCoords.y; // Note: y is flipped
+  const rectCenter = new Vector2(
+    (lowerLeftCoords.x + upperRightCoords.x) / 2,
+    (lowerLeftCoords.y + upperRightCoords.y) / 2,
+  );
+
+  // 1. The dimming veil
+  const veil = createRef<Rect>();
+  view.add(
+    <Rect
+      ref={veil}
+      width={view.size().x}
+      height={view.size().y}
+      fill="black"
+      opacity={0}
+      zIndex={10}
+    />,
+  );
+
+  // 2. Punch a hole in the veil
+  const veilHole = createRef<Rect>();
+  veil().add(
+    <Rect
+      ref={veilHole}
+      width={rectWidth}
+      height={rectHeight}
+      position={rectCenter}
+      radius={15}
+      compositeOperation="destination-out"
+    />,
+  );
+
+  // 3. Draw the visible outline & caption above the veil
+  const outlineLayer = createRef<Node>();
+  view.add(<Node ref={outlineLayer} zIndex={20} />);
+
+  const outline = createRef<Rect>();
+  outlineLayer().add(
+    <Rect
+      ref={outline}
+      width={rectWidth}
+      height={rectHeight}
+      position={rectCenter}
+      radius={15}
+      stroke={Solarized.blue}
+      lineWidth={4}
+      fill="rgba(0,0,0,0)"
+      opacity={0}
+      scale={0}
+    />,
+  );
+
+  const highlightText = createRef<MyTxt>();
+  outlineLayer().add(
+    <MyTxt
+      ref={highlightText}
+      text="Radixsort fast"
+      fontSize={48}
+      fontWeight={600}
+      fill={Solarized.text}
+      position={rectCenter}
+      opacity={0}
+    />,
+  );
+
+  // Animate gray-out effect and highlight
+  yield* veil().opacity(0.7, 1.0);
+  yield* waitFor(0.5);
+  yield* all(
+    highlightText().opacity(1, 0.8),
+    outline().opacity(1, 0.8),
+    outline().scale(1, 0.8),
+  );
+
+  yield* waitFor(2);
+
+  // Calculate new rectangle position and size
+  // Use left plot border instead of x=0 (log(0) is impossible)
+  const newLowerLeftCoords = plotToLocal(
+    toScreenCoords(pow10(logMinN), pow10(logMinTime)),
+  );
+  const newRightEdgeCoords = plotToLocal(toScreenCoords(1e2, pow10(logMinTime)));
+
+  const newWidth = newRightEdgeCoords.x - newLowerLeftCoords.x;
+  const newCenter = new Vector2(
+    (newLowerLeftCoords.x + newRightEdgeCoords.x) / 2,
+    rectCenter.y, // Keep same vertical center
+  );
+
+  // Animate rectangle moving and resizing, and change text
+  yield* all(
+    veilHole().width(newWidth, 1.5),
+    veilHole().position(newCenter, 1.5),
+    outline().width(newWidth, 1.5),
+    outline().position(newCenter, 1.5),
+    highlightText().position(newCenter, 1.5),
+    highlightText().text('Radixsort\nslow', 1.5),
+  );
+
+  yield* waitFor(3);
 });
