@@ -10,7 +10,7 @@ import {
 
 // import { bfsSounds } from '../utilities_audio';
 
-const click0 = sound('../../audio/click_0.wav');
+const click0 = sound('../audio/click_0.wav');
 
 export default makeScene2D(function* (view) {
   const rect = createRef<Rect>();
