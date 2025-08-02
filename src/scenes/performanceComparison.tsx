@@ -2,7 +2,7 @@ import { Layout, Line, makeScene2D, Node, Rect } from '@motion-canvas/2d';
 import { all, createRef, sequence, Vector2, waitFor } from '@motion-canvas/core';
 
 // Import log data as raw text using Vite's ?raw suffix
-import rawLogData from '../../code/log.easy?raw';
+import rawLogData from '../../code/log.allN?raw';
 import { Solarized } from '../utilities';
 import { BoundingRect, HighlightRect } from '../utilities_components';
 import { MyLatex, MyTxt } from '../utilities_text';
