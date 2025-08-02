@@ -521,6 +521,56 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(TIMING.MEDIUM);
 
+  /* phase 11.5 – add William Kahan image ----------------------------- */
+  // Create container for Kahan image and name
+  const kahanContainer = createRef<Layout>();
+  const kahanImage = createRef<Img>();
+  const kahanName = createRef<MyTxt>();
+
+  view.add(
+    <Layout
+      ref={kahanContainer}
+      direction={'column'}
+      alignItems={'center'}
+      gap={20}
+      opacity={0}
+    >
+      <Img
+        ref={kahanImage}
+        src={'./src/fig/William_Kahan.jpg'}
+        height={300}
+        radius={10}
+      />
+      <MyTxt
+        ref={kahanName}
+        text={'William Kahan'}
+        fontSize={32}
+        fill={Solarized.text}
+      />
+    </Layout>,
+  );
+
+  // Position the name below the image using nextTo
+  kahanName().nextTo(kahanImage(), 'down', 20);
+
+  // Start with container directly at the corner position (instant positioning)
+  kahanContainer().toCorner('UR', 50, 50);
+
+  // Start invisible
+  kahanContainer().opacity(0);
+
+  // Fade in at the final position
+  yield* kahanContainer().opacity(1, TIMING.MEDIUM);
+
+  yield* waitFor(TIMING.SLOW);
+
+  /* phase 12 – comparison animation --------------------------------- */
+  // First, erase everything except the 32 bit-blocks (signGroup, exponentGroup, mantissaGroup)
+  const elementsToHide1 = [
+    kahanContainer(), // Also fade out Kahan image
+  ];
+  yield* all(...elementsToHide1.map((el) => el.opacity(0, TIMING.MEDIUM)));
+
   /* phase 6.5 – Convert to base-2 scientific notation -------------- */
   // Convert the content from base-10 to base-2 scientific notation (written in base 10)
   yield* all(
@@ -1002,56 +1052,6 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(TIMING.SLOW);
 
-  /* phase 11.5 – add William Kahan image ----------------------------- */
-  // Create container for Kahan image and name
-  const kahanContainer = createRef<Layout>();
-  const kahanImage = createRef<Img>();
-  const kahanName = createRef<MyTxt>();
-
-  view.add(
-    <Layout
-      ref={kahanContainer}
-      direction={'column'}
-      alignItems={'center'}
-      gap={20}
-      opacity={0}
-    >
-      <Img
-        ref={kahanImage}
-        src={'./src/fig/William_Kahan.jpg'}
-        height={300}
-        radius={10}
-      />
-      <MyTxt
-        ref={kahanName}
-        text={'William Kahan'}
-        fontSize={32}
-        fill={Solarized.text}
-      />
-    </Layout>,
-  );
-
-  // Position the name below the image using nextTo
-  kahanName().nextTo(kahanImage(), 'down', 20);
-
-  // Start with container directly at the corner position (instant positioning)
-  kahanContainer().toCorner('UR', 50, 50);
-
-  // Start invisible
-  kahanContainer().opacity(0);
-
-  // Fade in at the final position
-  yield* kahanContainer().opacity(1, TIMING.MEDIUM);
-
-  // Debug: check actual position after animation
-  logger.info('=== After toCorner ===');
-  logger.info(`Actual position: ${kahanContainer().position()}`);
-  const actualPos = kahanContainer().position();
-  logger.info(
-    `Actual edges: L=${actualPos.x - kahanContainer().width() / 2}, R=${actualPos.x + kahanContainer().width() / 2}, T=${actualPos.y - kahanContainer().height() / 2}, B=${actualPos.y + kahanContainer().height() / 2}`,
-  );
-  yield* waitFor(TIMING.SLOW);
-
   /* phase 12 – comparison animation --------------------------------- */
   // First, erase everything except the 32 bit-blocks (signGroup, exponentGroup, mantissaGroup)
   const elementsToHide = [
@@ -1065,7 +1065,6 @@ export default makeScene2D(function* (view) {
     biasedFormatText(),
     exponentConnectArrow(),
     mantissaConnectArrow(),
-    kahanContainer(), // Also fade out Kahan image
   ];
   yield* all(...elementsToHide.map((el) => el.opacity(0, TIMING.MEDIUM)));
 

@@ -13,6 +13,7 @@ import comparisonSortFlexibility from './scenes/comparisonSortFlexibility?scene'
 import floatFormatScene1 from './scenes/floatFormatScene1?scene';
 import floatFormatScene2 from './scenes/floatFormatScene2?scene';
 import floatFormatsComparison from './scenes/floatFormatsComparison?scene';
+import ikigaiScene from './scenes/ikigaiScene?scene';
 import nextToDemo from './scenes/nextToDemo';
 // import lensDemo from './scenes/lensDemo?scene';
 import performanceComparison from './scenes/performanceComparison?scene';
@@ -21,6 +22,7 @@ import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import radixSortSecondAttempt from './scenes/radixSortSecondAttempt?scene';
 import soundCheckScene from './scenes/soundCheck?scene';
+import speedupComparisonTable from './scenes/speedupComparisonTable?scene';
 import utilities_movingDemo from './scenes/utilities_movingDemo';
 
 export default makeProject({
@@ -37,10 +39,12 @@ export default makeProject({
     comparisonSortFlexibility,
     bitLensScene,
     floatFormatScene1,
-    floatFormatScene2,
     floatFormatsComparison,
+    floatFormatScene2,
     biasedFormatScene,
     radixSortFloatsScene,
     soundCheckScene,
+    speedupComparisonTable,
+    ikigaiScene,
   ],
 });
