@@ -476,7 +476,7 @@ export class Bit32Block {
     duration: number = 1.2,
   ): ThreadGenerator {
     // Use the generic slideIn function from utilities_moving with the layout and target position
-    yield* slideIn(this.getLayout(), this.config.position, fromDirection, duration);
+    yield* slideIn(this.getLayout(), fromDirection, duration);
   }
 
   *fadeIn(duration: number = 0.8): ThreadGenerator {
@@ -509,6 +509,240 @@ export class Bit32Block {
   *setValuesOpacity(opacity: number, duration: number = 0): ThreadGenerator {
     const allTexts = this.getAllTexts();
     yield* all(...allTexts.map((t) => t.opacity(opacity, duration)));
+  }
+
+  *showValues(duration: number = 0.4): ThreadGenerator {
+    yield* this.setValuesOpacity(1, duration);
+  }
+
+  *hideValues(duration: number = 0.4): ThreadGenerator {
+    yield* this.setValuesOpacity(0, duration);
+  }
+}
+
+// Configuration interface for 32-bit integer blocks
+export interface Bit32IntBlockConfig {
+  // Visual styling
+  boxSize?: number;
+  fontSize?: number;
+  radius?: number;
+  lineWidth?: number;
+
+  // Layout
+  position?: PossibleVector2;
+  gap?: number; // gap between individual bits
+
+  // Visual state
+  style?: 'default' | 'gray' | 'colored' | 'transparent';
+
+  // Value visibility
+  showValuesOnInit?: boolean;
+}
+
+// Class for representing 32-bit integers as bit blocks
+export class Bit32IntBlock {
+  private view: View2D;
+  private config: Required<Bit32IntBlockConfig>;
+
+  // Core components
+  public container = createRef<Node>();
+  private layout = createRef<Layout>();
+
+  // Bit storage
+  private bits: string;
+
+  // Box and text references for direct manipulation
+  private boxes: Rect[] = [];
+  private texts: MyTxt[] = [];
+
+  constructor(view: View2D, config: Bit32IntBlockConfig = {}) {
+    this.view = view;
+
+    // Set defaults
+    this.config = {
+      boxSize: config.boxSize ?? 60,
+      fontSize: config.fontSize ?? 36,
+      radius: config.radius ?? 5,
+      lineWidth: config.lineWidth ?? 2,
+      position: config.position ?? new Vector2(0, 0),
+      gap: config.gap ?? 2,
+      style: config.style ?? 'default',
+      showValuesOnInit: config.showValuesOnInit ?? true,
+    };
+
+    // Initialize with zeros
+    this.bits = '00000000000000000000000000000000';
+
+    this.createBlocks();
+  }
+
+  private createBlocks(): void {
+    // Create main container
+    this.view.add(
+      <Node ref={this.container} opacity={0}>
+        <Layout
+          ref={this.layout}
+          layout
+          direction={'row'}
+          gap={this.config.gap}
+          position={this.config.position}
+        />
+      </Node>,
+    );
+
+    // Create 32 bit boxes
+    for (let i = 0; i < 32; i++) {
+      this.createBitBox(this.layout(), this.bits[i]);
+    }
+  }
+
+  private createBitBox(parent: Layout, bit: string): void {
+    const box = createRef<Rect>();
+    const text = createRef<MyTxt>();
+    const fill = this.getFillForStyle();
+    const stroke = this.getStrokeForStyle();
+
+    parent.add(
+      <Rect
+        ref={box}
+        width={this.config.boxSize}
+        height={this.config.boxSize}
+        radius={this.config.radius}
+        fill={fill}
+        stroke={stroke}
+        lineWidth={this.config.lineWidth}
+        layout
+        justifyContent={'center'}
+        alignItems={'center'}
+      >
+        <MyTxt
+          ref={text}
+          text={bit}
+          fontSize={this.config.fontSize}
+          fill={Solarized.text}
+          opacity={this.config.showValuesOnInit ? 1 : 0}
+        />
+      </Rect>,
+    );
+
+    // Store references
+    this.boxes.push(box());
+    this.texts.push(text());
+  }
+
+  private getFillForStyle(): string {
+    switch (this.config.style) {
+      case 'colored':
+        return Solarized.blue;
+      case 'transparent':
+        return 'rgba(0,0,0,0)';
+      case 'gray':
+        return 'rgba(0,0,0,0)';
+      case 'default':
+        return Solarized.base2;
+      default:
+        return Solarized.base2;
+    }
+  }
+
+  private getStrokeForStyle(): string {
+    switch (this.config.style) {
+      case 'gray':
+        return Solarized.base00;
+      case 'transparent':
+        return Solarized.base01;
+      case 'colored':
+        return Solarized.base1;
+      case 'default':
+        return Solarized.base01;
+      default:
+        return Solarized.base01;
+    }
+  }
+
+  // Data manipulation methods
+  setFrom32BitBinary(bits32: string): void {
+    if (bits32.length !== 32) {
+      throw new Error(
+        `32-bit binary string must be exactly 32 bits, got ${bits32.length}`,
+      );
+    }
+
+    this.bits = bits32;
+
+    // Update all text values
+    for (let i = 0; i < 32; i++) {
+      this.texts[i].text(bits32[i]);
+    }
+  }
+
+  setFromNumber(value: number): void {
+    // Convert to 32-bit unsigned integer, then to binary
+    const unsigned = value >>> 0; // Convert to unsigned 32-bit
+    const binary = unsigned.toString(2).padStart(32, '0');
+    this.setFrom32BitBinary(binary);
+  }
+
+  // Animation methods
+  *setOpacity(opacity: number, duration: number = 0.5): ThreadGenerator {
+    yield* this.container().opacity(opacity, duration);
+  }
+
+  // Layout and positioning methods
+  *moveTo(position: Vector2, duration: number = 1.0): ThreadGenerator {
+    this.config.position = position;
+    yield* this.layout().position(position, duration, easeInOutCubic);
+  }
+
+  getPosition(): Vector2 {
+    return this.layout().position();
+  }
+
+  getWidth(): number {
+    return this.layout().width();
+  }
+
+  getHeight(): number {
+    return this.layout().height();
+  }
+
+  getAllBoxes(): Rect[] {
+    return this.boxes;
+  }
+
+  // Animation utilities
+  *slideIn(
+    fromDirection: 'left' | 'right' | 'up' | 'down',
+    duration: number = 1.2,
+  ): ThreadGenerator {
+    yield* slideIn(this.getLayout(), fromDirection, duration);
+  }
+
+  *fadeIn(duration: number = 0.8): ThreadGenerator {
+    yield* this.container().opacity(1, duration);
+  }
+
+  *fadeOut(duration: number = 0.8): ThreadGenerator {
+    yield* this.container().opacity(0, duration);
+  }
+
+  // Integration methods
+  getNode(): Node {
+    return this.container();
+  }
+
+  getLayout(): Layout {
+    return this.layout();
+  }
+
+  *remove(duration: number = 0.8): ThreadGenerator {
+    yield* this.fadeOut(duration);
+    this.container().remove();
+  }
+
+  // Value visibility methods
+  *setValuesOpacity(opacity: number, duration: number = 0): ThreadGenerator {
+    yield* all(...this.texts.map((t) => t.opacity(opacity, duration)));
   }
 
   *showValues(duration: number = 0.4): ThreadGenerator {

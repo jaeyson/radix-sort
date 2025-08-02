@@ -16,6 +16,7 @@ import floatFormatsComparison from './scenes/floatFormatsComparison?scene';
 import nextToDemo from './scenes/nextToDemo';
 // import lensDemo from './scenes/lensDemo?scene';
 import performanceComparison from './scenes/performanceComparison?scene';
+import radix32BitIntro from './scenes/radix32BitIntro?scene';
 import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import radixSortSecondAttempt from './scenes/radixSortSecondAttempt?scene';
@@ -31,6 +32,7 @@ export default makeProject({
     radixSortFirstAttempt,
     bucketSortIsStable,
     radixSortSecondAttempt,
+    radix32BitIntro,
     performanceComparison,
     comparisonSortFlexibility,
     bitLensScene,
