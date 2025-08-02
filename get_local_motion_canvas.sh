@@ -6,7 +6,7 @@ set -ex # exit on error, print commands
 
 # Clone motion-canvas repository
 if [ ! -d "motion-canvas" ]; then
-	git clone https://github.com/motion-canvas/motion-canvas.git
+	git clone https://github.com/polylog-cs/motion-canvas.git
 fi
 
 cd motion-canvas
