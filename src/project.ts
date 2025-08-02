@@ -15,6 +15,7 @@ import floatFormatScene2 from './scenes/floatFormatScene2?scene';
 import floatFormatsComparison from './scenes/floatFormatsComparison?scene';
 import nextToDemo from './scenes/nextToDemo';
 // import lensDemo from './scenes/lensDemo?scene';
+import performanceComparison from './scenes/performanceComparison?scene';
 import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import radixSortSecondAttempt from './scenes/radixSortSecondAttempt?scene';
@@ -30,6 +31,8 @@ export default makeProject({
     radixSortFirstAttempt,
     bucketSortIsStable,
     radixSortSecondAttempt,
+    performanceComparison,
+    comparisonSortFlexibility,
     bitLensScene,
     floatFormatScene1,
     floatFormatScene2,
@@ -37,6 +40,5 @@ export default makeProject({
     biasedFormatScene,
     radixSortFloatsScene,
     soundCheckScene,
-    comparisonSortFlexibility,
   ],
 });

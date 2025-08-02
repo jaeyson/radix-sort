@@ -157,11 +157,63 @@ export default makeScene2D(function* (view) {
   // Hold final frame
   yield* waitFor(1.5);
 
+  // Add comparison animation before fade-out
+  const comparisonContainer = createRef<Layout>();
+  const leftSquare = createRef<Rect>();
+  const rightSquare = createRef<Rect>();
+  const comparisonSymbol = createRef<MyTxt>();
+
+  view.add(
+    <Layout
+      ref={comparisonContainer}
+      layout
+      direction="row"
+      gap={40}
+      alignItems="center"
+      position={[500, -300]}
+      opacity={0}
+    >
+      <Rect
+        ref={leftSquare}
+        width={60}
+        height={60}
+        radius={8}
+        fill={Solarized.base03}
+      />
+      <MyTxt
+        ref={comparisonSymbol}
+        text=""
+        fontSize={48}
+        fontWeight={700}
+        fill={Solarized.base0}
+      />
+      <Rect
+        ref={rightSquare}
+        width={60}
+        height={60}
+        radius={8}
+        fill={Solarized.base03}
+      />
+    </Layout>,
+  );
+
+  // Show comparison container
+  yield* comparisonContainer().opacity(1, 0.3);
+
+  // Animate comparisons
+  const comparisons = ['>', '<', '>', '<', '>'];
+
+  for (const symbol of comparisons) {
+    comparisonSymbol().text(symbol);
+    yield* waitFor(0.6);
+  }
+
   // Fade everything out
   yield* all(
     ...groups.map(({ group }) => group().opacity(0, 0.6)),
     ...groups.map(({ mark }) => mark().opacity(0, 0.6)),
     centralBox().opacity(0, 0.6),
+    comparisonContainer().opacity(0, 0.6),
   );
 
   yield* waitFor(1);
