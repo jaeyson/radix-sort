@@ -4,6 +4,7 @@ import {
   createRef,
   easeOutBack,
   easeOutQuad,
+  useLogger,
   Vector2,
   waitFor,
 } from '@motion-canvas/core';
@@ -17,24 +18,47 @@ import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
+  const logger = useLogger();
 
   // ───────── layout constants ──────────
-  const R = 230; // circle radius
-  const OPACITY = 0.55; // final alpha for each circle (lets colours mix)
+  const R = 250; // circle radius (slightly smaller than 276)
+  const OPACITY = 0.35; // lower = more transparent, better overlap visibility
 
   const positions = {
-    red: new Vector2(0, -R * 0.8), // top
-    green: new Vector2(-R * 0.8, 0), // left
-    blue: new Vector2(0, R * 0.8), // bottom
-    yellow: new Vector2(R * 0.8, 0), // right
+    red: new Vector2(0, -R * 0.9), // top
+    green: new Vector2(-R * 0.9, 0), // left
+    blue: new Vector2(0, R * 0.9), // bottom
+    yellow: new Vector2(R * 0.9, 0), // right
+  } as const;
+
+  // Text positions pushed further out from circle centers
+  const textPositions = {
+    red: new Vector2(0, -R * 1.4), // top text pushed further out
+    green: new Vector2(-R * 1.4, 0), // left text pushed further out
+    blue: new Vector2(0, R * 1.4), // bottom text pushed further out
+    yellow: new Vector2(R * 1.4, 0), // right text pushed further out
+  } as const;
+
+  // Custom text shifts for fine-tuning positions
+  const textShifts = {
+    // Main circle labels
+    red: new Vector2(0, 0),
+    green: new Vector2(0, 0),
+    blue: new Vector2(0, 0),
+    yellow: new Vector2(0, 0),
+    // Intersection labels
+    passion: new Vector2(0, 0),
+    mission: new Vector2(0, 0),
+    profession: new Vector2(0, 0),
+    vocation: new Vector2(0, 0),
   } as const;
 
   const colours = {
-    red: '#f2c6c6', // pastel red
-    green: '#c9e4c9', // pastel green
-    blue: '#cbd9ff', // pastel blue
-    yellow: '#fde9b9', // pastel yellow
-    stroke: '#666',
+    red: '#ff6d6d', // saturated red
+    green: '#70d070', // saturated green
+    blue: '#6ca6ff', // saturated blue
+    yellow: '#ffd560', // saturated yellow
+    stroke: '#444', // darker stroke
   } as const;
 
   // ───────── helpers ──────────
@@ -60,15 +84,14 @@ export default makeScene2D(function* (view) {
     view.add(
       <Circle
         ref={circles[key]}
-        radius={R}
+        size={R * 2} // Use size instead of radius
         position={positions[key]}
         fill={colours[key]}
         stroke={colours.stroke}
-        lineWidth={3}
-        opacity={0} // start invisible
-        scale={0}
-        // crucial: let the colours actually blend where circles overlap
-        compositeOperation="multiply"
+        lineWidth={4} // slightly thicker for better visibility
+        opacity={0} // back to starting invisible
+        scale={0} // back to starting scale 0
+        // NO compositeOperation - using transparency for overlap effect
       />,
     );
 
@@ -87,29 +110,39 @@ export default makeScene2D(function* (view) {
         fontSize={30}
         fontWeight={600}
         fill={'#333'}
-        align={'center'}
-        position={positions[key]}
+        textAlign={'center'}
+        position={textPositions[key].add(textShifts[key])}
         opacity={0}
       />,
     );
   });
 
+  // Debug: Check circle references
+  logger.info('Circle refs:', {
+    red: circles.red(),
+    green: circles.green(),
+    blue: circles.blue(),
+    yellow: circles.yellow(),
+  });
+
   // ───────── intro animation ──────────
   for (const key of order) {
+    logger.info(`Animating ${key} circle`);
     yield* all(
       circles[key]().opacity(OPACITY, 0.8, easeOutQuad),
       circles[key]().scale(1, 0.8, easeOutBack),
       labels[key]().opacity(1, 0.8),
     );
+    logger.info(`${key} animation complete`);
     yield* waitFor(0.4);
   }
 
   // ───────── intersection labels ──────────
   const ints = [
-    { txt: 'passion', pos: new Vector2(-R * 0.35, -R * 0.35) },
-    { txt: 'mission', pos: new Vector2(R * 0.35, -R * 0.35) },
-    { txt: 'profession', pos: new Vector2(-R * 0.35, R * 0.35) },
-    { txt: 'vocation', pos: new Vector2(R * 0.35, R * 0.35) },
+    { txt: 'passion', pos: new Vector2(-R * 0.4, -R * 0.4) },
+    { txt: 'mission', pos: new Vector2(R * 0.4, -R * 0.4) },
+    { txt: 'profession', pos: new Vector2(-R * 0.4, R * 0.4) },
+    { txt: 'vocation', pos: new Vector2(R * 0.4, R * 0.4) },
   ] as const;
 
   const intRefs = ints.map(() => createRef<MyTxt>());
@@ -121,18 +154,44 @@ export default makeScene2D(function* (view) {
         text={d.txt}
         fontSize={26}
         fill={'#444'}
-        align={'center'}
-        position={d.pos}
+        textAlign={'center'}
+        position={d.pos.add(textShifts[d.txt as keyof typeof textShifts])}
         opacity={0}
       />,
     ),
   );
 
-  yield* all(...intRefs.map((r) => r().opacity(1, 0.8)));
+  // Show intersection labels one by one in succession
+  for (let i = 0; i < intRefs.length; i++) {
+    yield* intRefs[i]().opacity(1, 0.8);
+    if (i < intRefs.length - 1) {
+      yield* waitFor(0.5);
+    }
+  }
 
-  yield* waitFor(2);
+  yield* waitFor(1);
+
+  // Add attribution text to bottom right corner
+  const attributionText = createRef<MyTxt>();
+  view.add(
+    <MyTxt
+      ref={attributionText}
+      text="This is concept is known as Ikigai."
+      fontSize={24}
+      fill={Solarized.base01}
+      opacity={0}
+    />,
+  );
+
+  yield* waitFor(1);
 
   // emphasise the last circle
   yield* indicate(circles.yellow());
+  yield* waitFor(1);
+
+  // Position using node's built-in toCorner method
+  yield* attributionText().toCorner('DR', 30, 30, 0);
+  yield* attributionText().opacity(1, 0.8);
+
   yield* waitFor(2);
 });

@@ -246,3 +246,7 @@ That’s not because people who wrote standard libraries were dumb, but they had
 There are many more examples of this that I’ve encountered. Take hash tables in C++, an incredibly important and fast data structure. Yet, there are slightly less general hash tables that are 5 times faster than the standard implementation.
 
 Or take data structures used in routers to handle IP addresses. They implement the map data structure using a so-called radix tree. Those trees are quite analogous to radix sort - they can only store integers, but are incredibly fast, perhaps 10 times faster on relevant data. This is really important in backbone routers that get hundreds of millions of requests per second.
+
+
+
+-----------------------------------------------------

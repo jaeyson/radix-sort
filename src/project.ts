@@ -23,6 +23,7 @@ import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import radixSortSecondAttempt from './scenes/radixSortSecondAttempt?scene';
 import soundCheckScene from './scenes/soundCheck?scene';
 import speedupComparisonTable from './scenes/speedupComparisonTable?scene';
+import spotlightDemo from './scenes/spotlightDemo?scene';
 import utilities_movingDemo from './scenes/utilities_movingDemo';
 
 export default makeProject({
@@ -43,8 +44,8 @@ export default makeProject({
     floatFormatScene2,
     biasedFormatScene,
     radixSortFloatsScene,
-    soundCheckScene,
     speedupComparisonTable,
     ikigaiScene,
+    spotlightDemo,
   ],
 });

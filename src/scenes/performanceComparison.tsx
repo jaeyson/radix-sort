@@ -190,7 +190,7 @@ export default makeScene2D(function* (view) {
       tex="\text{Time (seconds)}"
       fontSize={36}
       fill={Solarized.text}
-      position={new Vector2(-PLOT_WIDTH / 2 - 80, 0)}
+      position={new Vector2(-PLOT_WIDTH / 2 - 120, 0)}
       rotation={-90}
     />,
   );
@@ -218,7 +218,7 @@ export default makeScene2D(function* (view) {
   plotContainer().add(
     <Layout
       ref={legendContainer}
-      position={new Vector2(-PLOT_WIDTH / 2 + 100, -PLOT_HEIGHT / 2 + 100)}
+      position={new Vector2(-PLOT_WIDTH / 2 + 200, -PLOT_HEIGHT / 2 + 200)}
       layout
       direction="column"
       gap={20}

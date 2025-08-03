@@ -10,73 +10,91 @@
 - When scaling scenes, always recalculate Y positions to account for the scale factor
   - Example: If scene is scaled by 1.5x, divide Y offsets by the scaling factor to maintain intended positioning
 
-## Utility Functions
-- In utilities_moving.tsx we implement manim-like functions that you can use for positioning. Its often much better than use motion canvas directly
-- Motion Canvas Positioning Utilities
+## Motion Canvas Node Positioning Methods
+**IMPORTANT: The utility functions in utilities_moving.tsx are DEPRECATED. Use the node's built-in methods instead.**
 
-  The utilities_moving.tsx module provides a comprehensive set of functions for positioning and animating nodes in Motion Canvas. All functions support both instant positioning
-  (duration=0) and smooth animations (duration>0), and can work in either local coordinate space (relative to a container) or world coordinate space (absolute screen positioning). However, absolute screen positioning is always preferred unless stated otherwise.
+Motion Canvas nodes now have built-in positioning methods that should be used instead of the old utility functions.
 
-  Core Positioning Functions
+### Core Positioning Methods
 
-  moveTo(node, target, duration, opts) - Moves a node to a specific position or to another node's center. Use this for basic positioning when you know the exact coordinates or
-  want to center one element on another.
-  // Move box to coordinates (100, 50) instantly
-  yield* moveTo(box, new Vector2(100, 50));
+**node.to(target, duration)** - Moves a node to a specific position or to another node's center
+```typescript
+// Move box to coordinates (100, 50) instantly
+yield* box.to(new Vector2(100, 50), 0);
 
-  // Move box 50 pixels right and 30 pixels down
-  yield* shift(box, new Vector2(50, 30), 1.0);
+// Animate box to another element's center over 1.5 seconds
+yield* box.to(targetElement, 1.5);
+```
 
-  Edge and Corner Positioning
+**node.shift(offset, duration)** or **node.relativeShift(offset, duration)** - Moves a node by a relative offset
+```typescript
+// Move box 50 pixels right and 30 pixels down
+yield* box.shift(new Vector2(50, 30), 1.0);
+```
 
-  toEdge(node, direction, gap, duration, opts) - Snaps a node to the edge of a container or screen while preserving the perpendicular coordinate. The gap creates space between the node's edge and the container edge. Use the optional position parameter (0-1) to override the perpendicular coordinate.
-  // Move box to right edge with 20px gap, keep current Y position
-  yield* toEdge(box, 'right', 20);
+### Edge and Corner Positioning
 
-  // Animate to top edge over 1 second, position at 25% from left
-  yield* toEdge(box, 'up', 50, 1.0, {position: 0.25});
+**node.toEdge(direction, gap, duration)** - Snaps a node to the edge of screen/container
+```typescript
+// Move box to right edge with 20px gap
+yield* box.toEdge('right', 20, 0);
 
-  // Snap to screen's left edge (world mode)
-  yield* toEdge(box, 'left', 10, 0, {container: null});
+// Animate to top edge over 1 second
+yield* box.toEdge('up', 50, 1.0);
+```
 
-  toCorner(node, corner, gapX, gapY, duration, opts) - Positions a node at a corner with separate horizontal and vertical gaps. Corners are specified as 'UL' (upper-left), 'UR' (upper-right), 'DL' (down-left), 'DR' (down-right).
-  // Move to upper-right corner with 30px gaps
-  yield* toCorner(logo, 'UR', 30, 30);
+**node.toCorner(corner, gapX, gapY, duration)** - Positions a node at a corner
+```typescript
+// Move to upper-right corner with 30px gaps
+yield* logo.toCorner('UR', 30, 30, 0);
 
-  // Animate to bottom-left with different X/Y gaps
-  yield* toCorner(watermark, 'DL', 50, 20, 2.0);
+// Animate to bottom-left with different X/Y gaps
+yield* watermark.toCorner('DL', 50, 20, 2.0);
+```
 
-  Relative Positioning
+### Relative Positioning
 
-  nextTo(node, target, direction, gap, duration, opts) - Places a node adjacent to another node with automatic center alignment on the perpendicular axis. Essential for creating
-  layouts where elements need to be positioned relative to each other.
+**node.nextTo(target, direction, gap, duration)** - Places a node adjacent to another node with center alignment
+```typescript
+// Place button to the right of text, centered vertically
+yield* button.nextTo(textLabel, 'right', 20, 0);
 
-  // Animate title above the main content
-  yield* nextTo(title, content, 'up', 40, 1.5);
+// Animate title above the main content
+yield* title.nextTo(content, 'up', 40, 1.5);
+```
 
-  alignTo(node, target, direction, gap, duration, opts) - Aligns one edge of a node with the same edge of another node, useful when you want edges to line up rather than centering.
-  // Align left edges of two elements
-  yield* alignTo(sidebar, mainContent, 'left', 0);
+**node.alignTo(target, direction, gap, duration)** - Aligns edges of nodes
+```typescript
+// Align left edges of two elements
+yield* sidebar.alignTo(mainContent, 'left', 0, 0);
 
-  betweenY(node, upper, lower, duration, opts) - Positions a node vertically centered between two other nodes while preserving its X coordinate. Perfect for placing comparison symbols, arrows, or labels between elements.
-  // Place comparison arrow between two numbers
-  yield* betweenY(arrow, topNumber, bottomNumber);
+// Align bottom edges with some separation
+yield* footer.alignTo(container, 'down', -10, 0);
+```
 
-  Advanced Features
+### Still Available Utility Functions
 
-  slideIn(node, targetPosition, fromDirection, duration, opts) - Animates a node sliding in from off-screen to a target position with fade-in effect. Great for introducing elements dramatically.
-  // Slide title in from the left
-  yield* slideIn(title, new Vector2(0, -200), 'left', 1.5);
+**slideIn(node, fromDirection, duration)** - Slides a node in from off-screen (not deprecated)
+```typescript
+// Slide title in from the left
+yield* slideIn(title, 'left', 1.5);
+```
 
-  Coordinate Spaces and Options
+**arrangeInGrid(nodes, rows, cols, gapX, gapY, duration, center)** - Arranges nodes in a grid layout
+```typescript
+// Arrange table cells in a 4x3 grid
+yield* arrangeInGrid(cellNodes, 4, 3, 40, 20, 0, new Vector2(0, 0));
+```
 
-  All functions accept an opts parameter to control coordinate space and behavior:
-  - container: null - Use world/screen coordinates (absolute positioning)
-  - container: myLayout - Use local coordinates relative to a container
-  - gapMode: 'screen' - Interpret gaps as screen pixels (useful when zoomed)
-  - viewForWorldEdges: myView - Override which view defines screen edges
+### Key Changes from Old API
+- **NO MORE** `moveTo()` → use `node.to()`
+- **NO MORE** `shift()` → use `node.shift()` or `node.relativeShift()`
+- **NO MORE** `alignTo()` → use `node.alignTo()`
+- **NO MORE** `nextTo()` → use `node.nextTo()`
+- **NO MORE** `toEdge()` → use `node.toEdge()`
+- **NO MORE** `toCorner()` → use `node.toCorner()`
 
-  These utilities eliminate the need for manual coordinate calculations and provide consistent, predictable positioning behavior across different scenarios and coordinate systems.
+These built-in methods are cleaner, more reliable, and better integrated with Motion Canvas's animation system.
 
 ## Screen Dimensions in Motion Canvas
 - You can get screen dimensions dynamically using view or project settings
@@ -138,7 +156,7 @@
 - nextTo always centers the element in the other coordinate.
 
 ## Bugs and Limitations
-- `alignTo` does not have option center, this is bug:  `alignTo(mantissaLabel(), mantissaHi(), 'center', 0, 0);`
+- None currently known with the new node positioning methods
 
 ## Logging Syntax
 - Logging works using the `useLogger()` hook
@@ -157,3 +175,6 @@ Not all `Node`s expose `width()` and `height()` methods — especially when layo
 * This allows you to compute "what's the size of this thing in its own local coordinates".
 
 If you're sure you're only dealing with `Layout`s with known `width()` and `height()`, you could skip `cacheBBox()` — but for general utilities like `edgesInRef`, it's the right call, and it never hurts to use it.
+
+## Geometry Notes
+- <Circle> has property size, not radius

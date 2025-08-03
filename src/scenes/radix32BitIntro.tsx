@@ -1,5 +1,5 @@
 import { Layout, Line, makeScene2D, Node } from '@motion-canvas/2d';
-import { all, createRef, Vector2, waitFor } from '@motion-canvas/core';
+import { all, createRef, useLogger, Vector2, waitFor } from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
 import { Bit32IntBlock } from '../utilities_bit32';
@@ -7,39 +7,60 @@ import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
+  const logger = useLogger();
 
-  // Create the initial mathematical expression
-  const mathContainer = createRef<Layout>();
+  // Create the initial mathematical expression - using MyLatex for all elements for consistent baselines
   const powerText = createRef<MyLatex>();
-  const equalsText = createRef<MyTxt>();
-  const valueText = createRef<MyTxt>();
+  const equalsText = createRef<MyLatex>();
+  const valueText = createRef<MyLatex>();
+  const mathContainer = createRef<Node>();
 
+  // Create a container node for all math elements
   view.add(
-    <Layout
-      ref={mathContainer}
-      layout
-      direction="row"
-      gap={40}
-      alignItems="center"
-      position={new Vector2(0, 0)}
-    >
-      <MyLatex ref={powerText} tex="2^{16}" fontSize={120} fill={Solarized.text} />
-      <MyTxt
+    <Node ref={mathContainer}>
+      <MyLatex
+        ref={powerText}
+        tex="2^{16}"
+        fontSize={120}
+        fill={Solarized.text}
+        position={new Vector2(0, 0)}
+      />
+      <MyLatex
         ref={equalsText}
-        text="="
+        tex="="
         fontSize={120}
         fill={Solarized.text}
         opacity={0}
       />
-      <MyTxt
+      <MyLatex
         ref={valueText}
-        text="65536"
+        tex="65536"
         fontSize={120}
         fill={Solarized.text}
         opacity={0}
       />
-    </Layout>,
+    </Node>,
   );
+
+  // Position elements next to each other using nextTo
+  yield* equalsText().nextTo(powerText(), 'right', 40, 0);
+  yield* valueText().nextTo(equalsText(), 'right', 40, 0);
+
+  // Get the bounding box of the entire math expression and center it
+  const mathBBox = mathContainer().cacheBBox();
+  const centerOffset = new Vector2(-mathBBox.width / 2 - mathBBox.x, 0);
+
+  // Use shift to center the entire container
+  yield* mathContainer().shift(centerOffset, 0);
+
+  // Debug final positions after centering
+  logger.info('=== Final Positions After Centering ===');
+  logger.info(
+    `mathContainer: ${mathContainer().position().x}, ${mathContainer().position().y}`,
+  );
+  logger.info(`powerText: ${powerText().position().x}, ${powerText().position().y}`);
+  logger.info(`equalsText: ${equalsText().position().x}, ${equalsText().position().y}`);
+  logger.info(`valueText: ${valueText().position().x}, ${valueText().position().y}`);
 
   yield* waitFor(1);
 
@@ -48,23 +69,23 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(2);
 
-  // Fade out the mathematical expression
+  // Fade out the entire mathematical expression container
   yield* mathContainer().opacity(0, 0.8);
 
   yield* waitFor(0.5);
 
-  // Create the 32-bit integer block
+  // Create the 32-bit integer block (20% larger)
   const bitBlock = new Bit32IntBlock(view, {
     position: new Vector2(0, 0),
     style: 'default',
     gap: 2,
-    boxSize: 35,
-    fontSize: 20,
+    boxSize: 42, // 35 * 1.2 = 42
+    fontSize: 24, // 20 * 1.2 = 24
     showValuesOnInit: true,
   });
 
-  // Set to represent a sample 32-bit integer (all bits)
-  bitBlock.setFrom32BitBinary('10110101110010110101110010110101');
+  // Set to represent a sample 32-bit integer (first bit = 0)
+  bitBlock.setFrom32BitBinary('00110101110010110101110010110101');
 
   // Fade in the bit block
   yield* bitBlock.setOpacity(1, 1.0);
@@ -87,7 +108,6 @@ export default makeScene2D(function* (view) {
       direction="column"
       gap={20}
       alignItems="center"
-      position={new Vector2(0, 200)}
       opacity={0}
     >
       <Line
@@ -98,9 +118,12 @@ export default makeScene2D(function* (view) {
         endArrow
         startArrow
       />
-      <MyTxt ref={bitLabel} text="32 bit" fontSize={48} fill={Solarized.text} />
+      <MyTxt ref={bitLabel} text="32 bits" fontSize={48} fill={Solarized.text} />
     </Layout>,
   );
+
+  // Position arrow below bit block using nextTo
+  yield* arrowContainer().nextTo(bitBlock.getLayout(), 'down', 40, 0);
 
   // Show arrow and label
   yield* arrowContainer().opacity(1, 0.8);
@@ -108,13 +131,13 @@ export default makeScene2D(function* (view) {
   yield* waitFor(2);
 
   // Split the 32-bit block into two 16-bit blocks
-  // Create two new 16-bit blocks
+  // Create two new 16-bit blocks (20% larger to match main block)
   const leftBlock = new Bit32IntBlock(view, {
     position: new Vector2(-200, 0),
     style: 'default',
     gap: 2,
-    boxSize: 35,
-    fontSize: 20,
+    boxSize: 42, // 35 * 1.2 = 42
+    fontSize: 24, // 20 * 1.2 = 24
     showValuesOnInit: true,
   });
 
@@ -122,13 +145,13 @@ export default makeScene2D(function* (view) {
     position: new Vector2(200, 0),
     style: 'default',
     gap: 2,
-    boxSize: 35,
-    fontSize: 20,
+    boxSize: 42, // 35 * 1.2 = 42
+    fontSize: 24, // 20 * 1.2 = 24
     showValuesOnInit: true,
   });
 
   // Set the left 16 bits and right 16 bits
-  leftBlock.setFrom32BitBinary('1011010111001011' + '0000000000000000'); // Left 16 bits + padding
+  leftBlock.setFrom32BitBinary('0011010111001011' + '0000000000000000'); // Left 16 bits + padding
   rightBlock.setFrom32BitBinary('0000000000000000' + '0101110010110101'); // Padding + right 16 bits
 
   // Hide the padding bits (last 16 bits of left block, first 16 bits of right block)
@@ -163,83 +186,72 @@ export default makeScene2D(function* (view) {
 
   // Update arrows and labels
   // Create new arrow containers for left and right
-  const leftArrowContainer = createRef<Layout>();
-  const rightArrowContainer = createRef<Layout>();
-  const leftArrow = createRef<Line>();
-  const rightArrow = createRef<Line>();
-  const leftLabel = createRef<MyTxt>();
-  const rightLabel = createRef<MyTxt>();
+  // const leftArrowContainer = createRef<Layout>();
+  // const rightArrowContainer = createRef<Layout>();
+  // const leftArrow = createRef<Line>();
+  // const rightArrow = createRef<Line>();
+  // const leftLabel = createRef<MyTxt>();
+  // const rightLabel = createRef<MyTxt>();
 
-  // Calculate arrow widths based on the width of 16 visible boxes
-  // Since we hide half the boxes, the arrow should span only the visible 16 boxes
-  const originalBlockWidth = blockWidth; // Width of full 32-bit block
-  const visibleBlockWidth = originalBlockWidth / 2; // Width of 16 visible boxes
-  const arrowWidth = visibleBlockWidth / 2; // Half-width for arrow endpoints
+  // // Calculate arrow widths based on the width of 16 visible boxes
+  // // Since we hide half the boxes, the arrow should span only the visible 16 boxes
+  // const originalBlockWidth = blockWidth; // Width of full 32-bit block
+  // const visibleBlockWidth = originalBlockWidth / 2; // Width of 16 visible boxes
+  // const arrowWidth = visibleBlockWidth / 2; // Half-width for arrow endpoints
 
-  // Calculate positions relative to block positions and heights
-  const leftBlockPos = leftBlock.getPosition();
-  const rightBlockPos = rightBlock.getPosition();
-  const blockHeight = leftBlock.getHeight();
-  const arrowYOffset = blockHeight / 2 + 40; // Position below the blocks
+  // view.add(
+  //   <Layout
+  //     ref={leftArrowContainer}
+  //     layout
+  //     direction="column"
+  //     gap={20}
+  //     alignItems="center"
+  //     opacity={0}
+  //   >
+  //     <Line
+  //       ref={leftArrow}
+  //       points={[new Vector2(-arrowWidth, 0), new Vector2(arrowWidth, 0)]}
+  //       stroke={Solarized.base01}
+  //       lineWidth={3}
+  //       endArrow
+  //       startArrow
+  //     />
+  //     <MyTxt ref={leftLabel} text="16 bits" fontSize={48} fill={Solarized.text} />
+  //   </Layout>,
+  // );
 
-  const leftArrowPos = new Vector2(leftBlockPos.x, leftBlockPos.y + arrowYOffset);
-  const rightArrowPos = new Vector2(rightBlockPos.x, rightBlockPos.y + arrowYOffset);
+  // view.add(
+  //   <Layout
+  //     ref={rightArrowContainer}
+  //     layout
+  //     direction="column"
+  //     gap={20}
+  //     alignItems="center"
+  //     opacity={0}
+  //   >
+  //     <Line
+  //       ref={rightArrow}
+  //       points={[new Vector2(-arrowWidth, 0), new Vector2(arrowWidth, 0)]}
+  //       stroke={Solarized.base01}
+  //       lineWidth={3}
+  //       endArrow
+  //       startArrow
+  //     />
+  //     <MyTxt ref={rightLabel} text="16 bits" fontSize={48} fill={Solarized.text} />
+  //   </Layout>,
+  // );
 
-  view.add(
-    <Layout
-      ref={leftArrowContainer}
-      layout
-      direction="column"
-      gap={20}
-      alignItems="center"
-      position={leftArrowPos}
-      opacity={0}
-    >
-      <Line
-        ref={leftArrow}
-        points={[new Vector2(-arrowWidth, 0), new Vector2(arrowWidth, 0)]}
-        stroke={Solarized.base01}
-        lineWidth={3}
-        endArrow
-        startArrow
-      />
-      <MyTxt ref={leftLabel} text="16 bit" fontSize={48} fill={Solarized.text} />
-    </Layout>,
-  );
-
-  view.add(
-    <Layout
-      ref={rightArrowContainer}
-      layout
-      direction="column"
-      gap={20}
-      alignItems="center"
-      position={rightArrowPos}
-      opacity={0}
-    >
-      <Line
-        ref={rightArrow}
-        points={[new Vector2(-arrowWidth, 0), new Vector2(arrowWidth, 0)]}
-        stroke={Solarized.base01}
-        lineWidth={3}
-        endArrow
-        startArrow
-      />
-      <MyTxt ref={rightLabel} text="16 bit" fontSize={48} fill={Solarized.text} />
-    </Layout>,
-  );
+  // // Position arrows below their respective blocks using nextTo with 40px gap
+  // yield* leftArrowContainer().nextTo(leftBlock.getLayout(), 'down', 40, 0);
+  // yield* rightArrowContainer().nextTo(rightBlock.getLayout(), 'down', 40, 0);
 
   // Animate: original arrow fades out, new arrows fade in
-  yield* all(
-    arrowContainer().opacity(0, 0.8),
-    leftArrowContainer().opacity(1, 0.8),
-    rightArrowContainer().opacity(1, 0.8),
-  );
+  yield* arrowContainer().opacity(0, 0.8);
 
   yield* waitFor(2);
 
   // Calculate decimal values from the 16-bit binary strings
-  const leftBinary = '1011010111001011';
+  const leftBinary = '0011010111001011';
   const rightBinary = '0101110010110101';
   const leftDecimal = parseInt(leftBinary, 2);
   const rightDecimal = parseInt(rightBinary, 2);
@@ -248,14 +260,6 @@ export default makeScene2D(function* (view) {
   const leftDecimalLabel = createRef<MyTxt>();
   const rightDecimalLabel = createRef<MyTxt>();
 
-  // Position the decimal labels below the arrows
-  const decimalYOffset = 60; // Additional offset below the arrows
-  const leftDecimalPos = new Vector2(leftArrowPos.x, leftArrowPos.y + decimalYOffset);
-  const rightDecimalPos = new Vector2(
-    rightArrowPos.x,
-    rightArrowPos.y + decimalYOffset,
-  );
-
   view.add(
     <MyTxt
       ref={leftDecimalLabel}
@@ -263,7 +267,6 @@ export default makeScene2D(function* (view) {
       fontSize={56}
       fontWeight={600}
       fill={Solarized.text}
-      position={leftDecimalPos}
       opacity={0}
     />,
   );
@@ -275,18 +278,18 @@ export default makeScene2D(function* (view) {
       fontSize={56}
       fontWeight={600}
       fill={Solarized.text}
-      position={rightDecimalPos}
       opacity={0}
     />,
   );
 
-  // Fade out arrows and labels, fade in decimal values
-  yield* all(
-    leftArrowContainer().opacity(0, 0.8),
-    rightArrowContainer().opacity(0, 0.8),
-    leftDecimalLabel().opacity(1, 0.8),
-    rightDecimalLabel().opacity(1, 0.8),
-  );
+  // Position decimal labels below specific boxes for proper centering
+  // Left: use box 7 (8th box, 0-indexed) - middle of visible 16 bits
+  // Right: use box 23 (24th box, 0-indexed) - middle of visible 16 bits
+  yield* leftDecimalLabel().nextTo(leftBoxes[7], 'down', 40, 0);
+  yield* rightDecimalLabel().nextTo(rightBoxes[23], 'down', 40, 0);
+
+  // Fade in decimal values
+  yield* all(leftDecimalLabel().opacity(1, 0.8), rightDecimalLabel().opacity(1, 0.8));
 
   yield* waitFor(3);
 });
