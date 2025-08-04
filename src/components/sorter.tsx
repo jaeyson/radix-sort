@@ -159,7 +159,7 @@ export class Sorter extends Node {
     // bfsSounds[bucket].play();
     marbleBounceSounds[random.nextInt(0, marbleBounceSounds.length)]
       // .detune(random.nextInt(-100, 100))
-      .gain(-6)
+      .gain(-11)
       .play(0);
 
     yield* all(
@@ -241,13 +241,13 @@ export class Sorter extends Node {
         const hitGroundDelay = delaySec + (1 + j) * delayPerStep + fallLength;
         marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
           .detune(random.nextInt(-100, 100))
-          .gain(-5)
+          .gain(-10)
           .play(hitGroundDelay);
 
         // Horizontal hit
         marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
           .detune(random.nextInt(-100, 100))
-          .gain(-10)
+          .gain(-15)
           .play(hitGroundDelay + horizontalMoveTime);
       }
 
