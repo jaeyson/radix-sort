@@ -21,8 +21,8 @@ export default makeScene2D(function* (view) {
       alignItems={'center'}
       x={1000}
     >
-      <MyTxt text={'Quicksort'} fontSize={72} />
-      <MyTxt text={'Mergesort'} fontSize={72} />
+      <MyTxt text={'Quick sort'} fontSize={72} fill={Solarized.textDarkBg} />
+      <MyTxt text={'Merge sort'} fontSize={72} fill={Solarized.textDarkBg} />
     </BoundingRect>,
   );
 
@@ -226,7 +226,7 @@ export default makeScene2D(function* (view) {
   centralLabel()
     .children()
     .forEach((c) => c.remove());
-  centralLabel().add(<MyTxt text={'Radixsort'} fontSize={72} />);
+  centralLabel().add(<MyTxt text={'Radix sort'} fontSize={72} fill={Solarized.textDarkBg} />);
   centralBox().nextTo(view, 'right');
   centralBox().opacity(1);
   yield* centralBox().position.x(0, 1);

@@ -31,9 +31,8 @@ export const Solarized = {
 
   background: '#eee8d5', // base2
   text: '#657b83', //  base00
+  textDarkBg: '#839496', //  base0
   gray: '#657b83', //  base00
-  proverText: '#b58900', // yellow
-  verifierText: '#073642', // base02
 };
 
 export const solarizedPalette = [

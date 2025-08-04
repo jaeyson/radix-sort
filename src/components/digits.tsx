@@ -8,7 +8,7 @@ export interface DigitsProps extends LayoutProps {
   num: string;
 }
 
-export const digitColormap = [Solarized.red, Solarized.blue, Solarized.green];
+export const DIGIT_COLORMAP = [Solarized.red, Solarized.blue, Solarized.green];
 
 export class Digits extends Layout {
   digits: MyTxt[] = [];
@@ -25,7 +25,7 @@ export class Digits extends Layout {
   public highlight(pos: number, duration: number = 0) {
     return all(
       ...this.digits.map((digit, i) =>
-        digit.fill(pos == i ? digitColormap[i] : Solarized.base1, duration),
+        digit.fill(pos == i ? DIGIT_COLORMAP[i] : Solarized.base1, duration),
       ),
     );
   }

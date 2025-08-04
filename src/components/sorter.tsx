@@ -28,6 +28,7 @@ import {
 
 export interface SorterProps extends NodeProps {
   nBuckets?: number;
+  funnelColor?: string ;
 }
 
 export interface SortableNode {
@@ -54,6 +55,8 @@ export class Sorter extends Node {
   bucketHeight: number = 200;
   queueOffset: number = 90;
 
+  funnelColor: string;
+
   public bucketPos(i: number, absolute = true): Vector2 {
     const relative = new Vector2((i - this.nBuckets / 2 + 0.5) * this.bucketWidth, 0);
     if (absolute) {
@@ -79,6 +82,7 @@ export class Sorter extends Node {
       { length: this.nBuckets },
       () => [] as SortableNode[],
     );
+    this.funnelColor = props.funnelColor || Solarized.gray;
 
     this.add(
       <>
@@ -98,7 +102,7 @@ export class Sorter extends Node {
               [40, 70],
             ]}
             lineWidth={3}
-            fill={Solarized.green}
+            fill={this.funnelColor}
           />
         </Node>
       </>,

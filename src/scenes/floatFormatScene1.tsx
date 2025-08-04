@@ -199,7 +199,7 @@ export default makeScene2D(function* (view) {
   //--------------------------------------------------------------------
   // 1.  BASIC STYLES & LENS CONSTANTS ---------------------------------
   //--------------------------------------------------------------------
-  const FONT = { fontSize: FONT_SIZES.MEDIUM, fill: Solarized.text };
+  const FONT = { fontSize: FONT_SIZES.MEDIUM, fill: Solarized.textDarkBg };
 
   //--------------------------------------------------------------------
   // 2.  π  BOX  --------------------------------------------------------

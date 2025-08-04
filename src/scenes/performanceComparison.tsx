@@ -4,7 +4,7 @@ import { all, createRef, sequence, Vector2, waitFor } from '@motion-canvas/core'
 // Import log data as raw text using Vite's ?raw suffix
 import rawLogData from '../../code/log.allN?raw';
 import { Solarized } from '../utilities';
-import { BoundingRect, HighlightRect } from '../utilities_components';
+import { BoundingRect } from '../utilities_components';
 import { createSpotlight } from '../utilities_spotlight';
 import { MyLatex, MyTxt } from '../utilities_text';
 
