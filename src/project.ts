@@ -9,6 +9,8 @@ import bitLensScene from './scenes/bitLensScene?scene';
 import bucketSortCode from './scenes/bucketSortCode?scene';
 import bucketSortIntro from './scenes/bucketSortIntro?scene';
 import bucketSortIsStable from './scenes/bucketSortIsStable?scene';
+import bucketSortIsStableVasekVersionPart1 from './scenes/bucketSortIsStableVasekVersionPart1?scene';
+import bucketSortIsStableVasekVersionPart2 from './scenes/bucketSortIsStableVasekVersionPart2?scene';
 import bucketSortTable from './scenes/bucketSortTable?scene';
 import comparisonSortFlexibility from './scenes/comparisonSortFlexibility?scene';
 import floatFormatScene1 from './scenes/floatFormatScene1?scene';
@@ -25,6 +27,7 @@ import radix32BitIntro from './scenes/radix32BitIntro?scene';
 import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import radixSortSecondAttempt from './scenes/radixSortSecondAttempt?scene';
+import radixSortSecondAttemptVasekVersion from './scenes/radixSortSecondAttemptVasekVersion?scene';
 import soundCheckScene from './scenes/soundCheck?scene';
 import speedupComparisonTable from './scenes/speedupComparisonTable?scene';
 import spotlightDemo from './scenes/spotlightDemo?scene';
@@ -40,7 +43,10 @@ export default makeProject({
     planScene,
     radixSortFirstAttempt,
     bucketSortIsStable,
+    bucketSortIsStableVasekVersionPart1,
+    bucketSortIsStableVasekVersionPart2,
     radixSortSecondAttempt,
+    radixSortSecondAttemptVasekVersion,
     radix32BitIntro,
     performanceComparison,
     comparisonSortFlexibility,

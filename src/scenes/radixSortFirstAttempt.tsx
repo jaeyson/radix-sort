@@ -1,4 +1,4 @@
-import { Circle, Layout, makeScene2D, Node } from '@motion-canvas/2d';
+import { Circle, Layout, makeScene2D, Node, Rect } from '@motion-canvas/2d';
 import {
   all,
   chain,
@@ -12,9 +12,10 @@ import {
 
 import { digitColormap, Digits } from '../components/digits';
 import { Sorter } from '../components/sorter';
-import { Solarized } from '../utilities';
+import { commonNumbers, Solarized } from '../utilities';
+import { HighlightRect } from '../utilities_components';
 import { Spotlight } from '../utilities_spotlight';
-import { MyTxt } from '../utilities_text';
+import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
@@ -28,25 +29,11 @@ export default makeScene2D(function* (view) {
   cameraRef().add(<Sorter ref={sorter} />);
   cameraRef().add(<Sorter ref={sorter2} y={600} opacity={0} />);
 
-  const numbers = [
-    '10',
-    '03',
-    '75',
-    '57',
-    '17',
-    '25',
-    '78',
-    '53',
-    '12',
-    '79',
-    '64',
-    '02',
-    '87',
-  ];
+  const numbers = commonNumbers;
   const numbersRefs: Reference<Digits>[] = [];
 
   for (let i = 0; i < numbers.length; i++) {
-    const num = createRef<MyTxt>();
+    const num = createRef<Digits>();
     cameraRef().add(
       <Digits x={1000} y={-180} layout={true} ref={num} num={numbers[i]} />,
     );
@@ -68,7 +55,7 @@ export default makeScene2D(function* (view) {
 
   yield* all(
     ...numbersRefs.map((num) => num().highlight(1, 0.5)),
-    sorter().funnel().children()[0].fill(digitColormap[1], 1),
+    (sorter().funnel().children()[0] as any).fill(digitColormap[1], 1),
   );
   yield* waitFor(1);
 
@@ -213,29 +200,181 @@ export default makeScene2D(function* (view) {
     node: numbersRefs[i](),
     value: typeof num === 'string' ? parseInt(num) : num,
   }));
-  yield* sorter2().funnel().children()[0].fill(digitColormap[0], 1);
-  let nSeen = 0;
+
+  // Create text box for operations info
+  const operationsBox = createRef<Rect>();
+  const operationsContainer = createRef<Layout>();
+  const firstLine = createRef<Layout>();
+  const secondLine = createRef<Layout>();
+  const firstNumber = createRef<MyLatex>();
+  const secondNumber = createRef<MyLatex>();
+  const thirdNumber = createRef<MyLatex>();
+  const timesText = createRef<MyLatex>();
+  const bucketsortText = createRef<MyLatex>();
+  const bucketsText = createRef<MyLatex>();
+  const arrowText = createRef<MyLatex>();
+  const operationsText = createRef<MyLatex>();
+
+  // Add HighlightRect first so it renders behind the text
+  cameraRef().add(
+    <HighlightRect
+      ref={operationsBox}
+      targetRef={() => operationsContainer()}
+      stroke={Solarized.blue}
+      fill={Solarized.base3}
+      padding={40}
+      opacity={0}
+    />,
+  );
+
+  // Create container with two separate lines - Layout will automatically arrange them
+  cameraRef().add(
+    <Layout
+      ref={operationsContainer}
+      layout
+      x={600}
+      y={450}
+      opacity={0}
+      direction="column"
+      gap={20}
+      alignItems="center"
+    >
+      <Layout ref={firstLine} layout direction="row" gap={10} alignItems="end">
+        <MyLatex ref={firstNumber} tex="10" fontSize={32} fill={Solarized.text} />
+        <MyLatex ref={timesText} tex="\times" fontSize={32} fill={Solarized.text} />
+        <MyLatex
+          ref={bucketsortText}
+          tex="\text{Bucketsort with }"
+          fontSize={32}
+          fill={Solarized.text}
+        />
+        <MyLatex ref={secondNumber} tex="10" fontSize={32} fill={Solarized.text} />
+        <MyLatex
+          ref={bucketsText}
+          tex="\text{ buckets}"
+          fontSize={32}
+          fill={Solarized.text}
+        />
+      </Layout>
+      <Layout ref={secondLine} layout direction="row" gap={10} alignItems="end">
+        <MyLatex
+          ref={arrowText}
+          tex="\Rightarrow"
+          fontSize={32}
+          fill={Solarized.text}
+        />
+        <MyLatex ref={thirdNumber} tex="100" fontSize={32} fill={Solarized.text} />
+        <MyLatex
+          ref={operationsText}
+          tex="\text{ operations}"
+          fontSize={32}
+          fill={Solarized.text}
+          marginBottom={-5}
+        />
+      </Layout>
+    </Layout>,
+  );
+
+  // ────────────────────────────────────────────────────────────────────────────
+  // helpers
+  // ────────────────────────────────────────────────────────────────────────────
+  function* animateBucket(
+    sorter: Sorter,
+    queued: { node: Digits; value: number }[],
+    offset: [number, number],
+  ) {
+    yield* all(
+      sorter.closeDoors(),
+      sorter.queueUpAll(queued),
+      ...queued.map(({ node }) => node.highlight(0, 0.5)),
+    );
+    yield* sorter.consumeAll((x) => Math.floor(x % 10));
+    yield* sorter.outputAll(offset, false);
+    yield* all(...queued.map(({ node }) => node.unhighlight(0.5)));
+  }
+
+  function* fadeInOps(opsBox: any, opsContainer: any) {
+    yield* all(
+      opsBox.opacity(1, 0.8),
+      opsBox.scale(1, 0.8),
+      opsContainer.opacity(1, 0.8),
+    );
+  }
+
+  function* updateNumbers(
+    first: any,
+    second: any,
+    third: any,
+    newA: string,
+    newB: string,
+    newC: string,
+  ) {
+    // fade out one by one
+    yield* first.opacity(0, 0.3);
+    yield* second.opacity(0, 0.3);
+    yield* third.opacity(0, 0.3);
+    // swap tex
+    yield* all(first.tex(newA, 0), second.tex(newB, 0), third.tex(newC, 0));
+    // fade in one by one
+    yield* first.opacity(1, 0.2);
+    yield* second.opacity(1, 0.2);
+    yield* third.opacity(1, 0.2);
+  }
+
+  function* fadeOutOps(opsBox: any, opsContainer: any) {
+    yield* all(
+      opsBox.opacity(0, 0.5),
+      opsBox.scale(0, 0.5),
+      opsContainer.opacity(0, 0.5),
+    );
+  }
+
+  // ────────────────────────────────────────────────────────────────────────────
+  // main second-pass loop
+  // ────────────────────────────────────────────────────────────────────────────
+  yield* (sorter2().funnel().children()[0] as any).fill(digitColormap[0], 1);
+
+  const total = numbers.length;
+  let processed = 0;
+  let shown = false;
+  let updated = false;
+
   for (let j = 0; j < 10; j++) {
-    const queuedNodes = numbers
+    const batch = numbers
       .map((value, i) => ({
         node: numbersRefs[i](),
         value: typeof value === 'string' ? parseInt(value) : value,
       }))
       .filter(({ value }) => j * 10 <= value && value < (j + 1) * 10);
 
-    if (queuedNodes.length === 0) continue;
+    if (batch.length === 0) continue;
 
-    yield* all(
-      sorter2().closeDoors(),
-      sorter2().queueUpAll(queuedNodes),
-      ...queuedNodes.map((num) => num.node.highlight(0, 0.5)),
-    );
-    yield* sorter2().consumeAll((x) => Math.floor(x % 10));
-    yield* sorter2().outputAll([nSeen * sorter2().queueOffset, 100], false);
-    yield* all(...queuedNodes.map((num) => num.node.unhighlight(0.5)));
+    yield* animateBucket(sorter2(), batch, [processed * sorter2().queueOffset, 100]);
+    processed += batch.length;
 
-    nSeen += queuedNodes.length;
+    const progress = processed / total; // 0 → 1
+
+    if (!shown && progress >= 1 / 3) {
+      // first threshold
+      yield* fadeInOps(operationsBox(), operationsContainer());
+      shown = true;
+    }
+
+    if (!updated && progress >= 2 / 3) {
+      // second threshold
+      yield* updateNumbers(
+        firstNumber(),
+        secondNumber(),
+        thirdNumber(),
+        '2^{16}',
+        '2^{16}',
+        '2^{32}',
+      );
+      updated = true;
+    }
   }
+
+  if (shown) yield* fadeOutOps(operationsBox(), operationsContainer());
 
   yield* waitFor(5);
 });

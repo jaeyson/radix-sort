@@ -48,6 +48,23 @@ export const solarizedPalette = [
   '#3ecea0', // We've run out of solarized :(
 ];
 
+// Common number sequence used across multiple sorting scenes
+export const commonNumbers = [
+  '10',
+  '03',
+  '75',
+  '57',
+  '17',
+  '25',
+  '78',
+  '53',
+  '12',
+  '79',
+  '64',
+  '02',
+  '87',
+];
+
 export const FONT_FAMILY = 'Computer Modern Serif, Noto Color Emoji, sans-serif';
 // sans-serif so that it's visible CMU hasn't loaded
 // (if this has happened to you, just force a HMR update by touching a file)
