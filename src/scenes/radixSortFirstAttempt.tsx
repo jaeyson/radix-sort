@@ -53,15 +53,22 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
 
-  yield* all(...numbersRefs.map((num) => num().highlight(1, 0.5)));
-  yield* waitFor(1);
-  yield* all(...numbersRefs.map((num) => num().highlight(0, 0.5)));
-  yield* waitFor(1);
   yield* all(
     ...numbersRefs.map((num) => num().highlight(1, 0.5)),
     sorter().funnel().children()[0].fill(digitColormap[1], 1),
   );
   yield* waitFor(1);
+
+  // Original highlighting sequence (commented out for simplification):
+  // yield* all(...numbersRefs.map((num) => num().highlight(1, 0.5)));
+  // yield* waitFor(1);
+  // yield* all(...numbersRefs.map((num) => num().highlight(0, 0.5)));
+  // yield* waitFor(1);
+  // yield* all(
+  //   ...numbersRefs.map((num) => num().highlight(1, 0.5)),
+  //   sorter().funnel().children()[0].fill(digitColormap[1], 1),
+  // );
+  // yield* waitFor(1);
 
   // Make sure the sorter's funnel is in front of the numbers
   sorter().moveToTop();

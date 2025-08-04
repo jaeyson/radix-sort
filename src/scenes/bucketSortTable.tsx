@@ -35,25 +35,18 @@ export default makeScene2D(function* (view) {
   // Sort by bits to ensure correct order
   bucketData.sort((a, b) => a.bits - b.bits);
 
-  // Find std sort time for 32-bits for quicksort baseline
-  let quicksortTime = 0;
-  lines.forEach((line) => {
-    const parts = line.trim().split(/\s+/);
-    const [nStr, bitsStr, lograngeStr, algo, timeStr] = parts;
-
-    if (algo === 'std' && parseInt(bitsStr) === 32) {
-      quicksortTime = parseFloat(timeStr);
-    }
-  });
+  // Use specific quicksort baseline: 10000000 16 16 std 0.621585
+  const quicksortTime = 0.621585;
 
   // Create table data with header
   const tableData = [
-    ['d', 'Time (seconds)'], // Header row
+    ['d', 'Time (seconds)', 'Complexity'], // Header row
     ...bucketData.map(({ bits, time }) => [
       `2^{${bits}}`, // LaTeX format for d values
       time.toFixed(6), // Format time to 6 decimal places
+      'O(n + d)', // Complexity for bucket sort
     ]),
-    ['Quicksort baseline', quicksortTime.toFixed(6)], // Add quicksort baseline
+    ['Quicksort baseline', quicksortTime.toFixed(6), 'O(n \\log n)'], // Add quicksort baseline with complexity
   ];
 
   // Create headline
@@ -83,10 +76,15 @@ export default makeScene2D(function* (view) {
     for (let col = 0; col < tableData[row].length; col++) {
       const isHeader = row === 0;
       const isTimeColumn = col === 1 && !isHeader;
-      const isDColumn = col === 0 && !isHeader;
+      const isDColumn = col === 0;
+      const isComplexityColumn = col === 2;
 
-      if (isDColumn && !isQuicksortRow) {
-        // Use LaTeX for d column mathematical expressions (except quicksort row)
+      if (
+        (isDColumn && !isQuicksortRow) ||
+        (isComplexityColumn && !isHeader && tableData[row][col] !== '')
+      ) {
+        // Use LaTeX for d column including header and mathematical expressions (except quicksort row)
+        // Also use LaTeX for complexity column when it contains mathematical notation
         const cellRef = createRef<MyLatex>();
         view.add(
           <MyLatex
@@ -94,7 +92,7 @@ export default makeScene2D(function* (view) {
             tex={tableData[row][col]}
             fontSize={isHeader ? 56 : 48}
             fontWeight={isHeader ? 700 : 400}
-            fill={Solarized.text}
+            fill={isComplexityColumn && !isHeader ? Solarized.orange : Solarized.text}
             opacity={0}
           />,
         );
@@ -138,11 +136,13 @@ export default makeScene2D(function* (view) {
   yield* arrangeInGrid(
     allNodes,
     tableData.length, // Number of rows (5: header + 3 bucket data + 1 quicksort baseline)
-    2, // 2 columns (d, Time)
+    3, // 3 columns (d, Time, Complexity)
     100, // horizontal gap
     40, // vertical gap
     0, // instant positioning
-    new Vector2(0, 0), // center
+    new Vector2(-100, 80), // center moved left and down
+    ['right', 'center', 'left'], // horizontal alignment per column
+    'center', // vertical alignment
   );
 
   // Shift quicksort row down by extra spacing to make it stand out
@@ -158,21 +158,45 @@ export default makeScene2D(function* (view) {
 
   // Show header row first
   yield* all(...cells[0].map((cell) => cell.opacity(1, 0.8)));
-
   yield* waitFor(1.5);
 
-  // Show each data row with a delay
-  for (let row = 1; row < cells.length; row++) {
+  // Show first two data rows (2^8 and 2^16)
+  for (let row = 1; row <= 2; row++) {
     yield* sequence(
       0.3, // delay between cells in the same row
       ...cells[row].map((cell) => cell.opacity(1, 0.6)),
     );
-
-    if (row < cells.length - 1) {
-      yield* waitFor(1.2);
-    }
+    yield* waitFor(1.2);
   }
 
+  // Create and add "\approx O(n)" texts for the first two rows
+  const approxOn1 = createRef<MyLatex>();
+  const approxOn2 = createRef<MyLatex>();
+
+  view.add(
+    <MyLatex
+      ref={approxOn1}
+      tex="\approx O(n)"
+      fontSize={48}
+      fill={Solarized.orange}
+      opacity={0}
+    />,
+  );
+
+  view.add(
+    <MyLatex
+      ref={approxOn2}
+      tex="\approx O(n)"
+      fontSize={48}
+      fill={Solarized.orange}
+      opacity={0}
+    />,
+  );
+
+  // Position and show "\approx O(n)" next to the complexity cells of first two rows
+  yield* approxOn1().nextTo(cells[1][2], 'right', 20, 0);
+  yield* approxOn2().nextTo(cells[2][2], 'right', 20, 0);
+  yield* all(approxOn1().opacity(1, 0.6), approxOn2().opacity(1, 0.6));
   yield* waitFor(1.5);
 
   // Show quicksort baseline row with extra emphasis
@@ -180,6 +204,31 @@ export default makeScene2D(function* (view) {
     0.3, // delay between cells in the same row
     ...quicksortCells.map((cell) => cell.opacity(1, 0.8)),
   );
+  yield* waitFor(1.5);
+
+  // Show the third data row (2^32)
+  yield* sequence(
+    0.3, // delay between cells in the same row
+    ...cells[3].map((cell) => cell.opacity(1, 0.6)),
+  );
+  yield* waitFor(1.2);
+
+  // Create and add "\approx O(d)" text for the third row
+  const approxOd = createRef<MyLatex>();
+
+  view.add(
+    <MyLatex
+      ref={approxOd}
+      tex="\approx O(d)"
+      fontSize={48}
+      fill={Solarized.orange}
+      opacity={0}
+    />,
+  );
+
+  // Position and show "\approx O(d)" next to the complexity cell of third row
+  yield* approxOd().nextTo(cells[3][2], 'right', 20, 0);
+  yield* approxOd().opacity(1, 0.6);
 
   yield* waitFor(3);
 });

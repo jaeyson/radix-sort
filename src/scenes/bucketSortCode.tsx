@@ -41,18 +41,70 @@ export default makeScene2D(function* (view) {
   yield* waitFor(2);
   const latex = (
     <MyLatex
-      tex={`\\Theta(n + d)`}
+      tex={`O(n + d)`}
       fontSize={100}
       fill={Solarized.orange}
       opacity={0}
       x={650}
     />
   );
+
+  const dLabel = createRef<MyLatex>();
+  const value10 = createRef<MyLatex>();
+  const value32 = createRef<MyLatex>();
+
   view.add(latex);
-  yield* all(
-    img().absoluteShift([-250, 0], 1),
-    latex.opacity(1, 1),
-    img().scale(0.35, 1),
+  view.add(
+    <MyLatex
+      ref={dLabel}
+      tex={`d = `}
+      fontSize={80}
+      fill={Solarized.text}
+      opacity={0}
+      x={600}
+      y={160}
+    />,
   );
+  view.add(
+    <MyLatex
+      ref={value10}
+      tex={`10`}
+      fontSize={80}
+      fill={Solarized.text}
+      opacity={0}
+    />,
+  );
+  view.add(
+    <MyLatex
+      ref={value32}
+      tex={`2^{32}`}
+      fontSize={80}
+      fill={Solarized.text}
+      opacity={0}
+    />,
+  );
+
+  yield* all(img().position([-250, 0], 1), latex.opacity(1, 1), img().scale(0.35, 1));
+
+  // Show d = label first, then position and show 10
+  yield* dLabel().opacity(1, 0.5);
+
+  // Position 10 next to the label using nextTo and alignTo
+  yield* value10().nextTo(dLabel(), 'right', 20, 0);
+  yield* value10().alignTo(dLabel(), 'down', 0, 0);
+  yield* value10().shift([0, -5], 0);
+  yield* value10().opacity(1, 0.5);
+  yield* waitFor(1.5);
+
+  // Position 2^32 at the same location (but keep it invisible for now)
+  yield* value32().nextTo(dLabel(), 'right', 20, 0);
+  yield* value32().alignTo(dLabel(), 'down', 0, 0);
+  yield* value32().shift([0, -5], 0);
+
+  // Erase 10 then add 2^32
+  yield* value10().opacity(0, 0.3);
+  yield* waitFor(0.2);
+  yield* value32().opacity(1, 0.3);
+
   yield* waitFor(2);
 });

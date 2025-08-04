@@ -5,6 +5,7 @@ import {
   createRef,
   Reference,
   sequence,
+  Vector2,
   waitFor,
 } from '@motion-canvas/core';
 
@@ -12,7 +13,8 @@ import { Sorter } from '../components/sorter';
 import { Solarized, solarizedPalette } from '../utilities';
 import { playRandomClickSound } from '../utilities_audio';
 import { genIcon, Icon } from '../utilities_icon';
-import { MyTxt } from '../utilities_text';
+import { Spotlight } from '../utilities_spotlight';
+import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
@@ -121,6 +123,46 @@ export default makeScene2D(function* (view) {
   view.add(txt);
   yield* arrowWithLabel().opacity(0, 1);
   yield* all(sorter().buckets().opacity(1, 1), txt.opacity(1, 1));
+
+  // Create Latex numbers 0-9 below buckets
+  const bucketLabels: Reference<MyLatex>[] = [];
+  for (let i = 0; i < 10; i++) {
+    const label = createRef<MyLatex>();
+    view.add(
+      <MyLatex
+        ref={label}
+        tex={`${i}`}
+        fontSize={48}
+        fill={Solarized.text}
+        opacity={0}
+        scale={0}
+      />,
+    );
+    bucketLabels.push(label);
+  }
+
+  // Position labels below each bucket using bucketPos
+  for (let i = 0; i < 10; i++) {
+    const bucketPosition = sorter().bucketPos(i);
+    bucketLabels[i]().position([bucketPosition.x, bucketPosition.y + 250]);
+  }
+
+  // Play click sounds for labels appearing
+  for (let i = 0; i < 10; i++) {
+    playRandomClickSound(0.05 * i);
+  }
+
+  // Animate labels appearing in sequence
+  yield* sequence(
+    0.05,
+    ...bucketLabels.map((label) => all(label().opacity(1, 0.2), label().scale(1, 0.3))),
+  );
+
+  yield* waitFor(1);
+
+  // Remove labels in quick succession
+  yield* sequence(0.05, ...bucketLabels.map((label) => label().opacity(0, 0.2)));
+
   yield* waitFor(1);
   yield* sorter().funnel().opacity(1, 1);
 
@@ -135,6 +177,42 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
   sorter().queueOffset = 70;
-  yield* sorter().outputAll();
-  yield* waitFor(3);
+  const outputArray = yield* sorter().outputAll();
+
+  // Calculate spotlight bounds based on actual output positions
+  if (outputArray.length > 0) {
+    // Get positions of first and last numbers in the sorted sequence
+    const firstPos = outputArray[0].node.position();
+    const lastPos = outputArray[outputArray.length - 1].node.position();
+
+    // Calculate center position and dimensions
+    const centerX = (firstPos.x + lastPos.x) / 2;
+    const centerY = firstPos.y; // All numbers should be at the same Y level
+    const width = Math.abs(lastPos.x - firstPos.x) + 150; // Add padding
+    const height = 120; // Height to cover the numbers
+
+    // Create spotlight with calculated dimensions
+    const spotlight = new Spotlight(view, {
+      initialWidth: width,
+      initialHeight: height,
+      initialPosition: new Vector2(centerX, centerY),
+      dimOpacity: 0.6,
+      showBorder: true,
+      borderColor: Solarized.yellow,
+      borderWidth: 3,
+    });
+
+    // Initially hide the spotlight
+    spotlight.spotlightCenter().opacity(0);
+
+    // Show the spotlight to highlight the sorted sequence
+    yield* spotlight.show(0.8);
+
+    yield* waitFor(2);
+
+    // Hide the spotlight
+    yield* spotlight.hide(0.5);
+  }
+
+  yield* waitFor(1);
 });

@@ -27,7 +27,9 @@ export class Icon extends Shape {
 
     const initialColor = props?.iconColor ?? Solarized.blue;
     const colorValue =
-      typeof initialColor === 'string' ? new Color(initialColor) : initialColor;
+      typeof initialColor === 'string'
+        ? new Color(initialColor)
+        : (initialColor as Color);
 
     this.iconColor = createSignal(colorValue, Color.lerp, this);
 

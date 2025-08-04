@@ -19,6 +19,7 @@ import ikigaiScene from './scenes/ikigaiScene?scene';
 import nextToDemo from './scenes/nextToDemo?scene';
 // import lensDemo from './scenes/lensDemo?scene';
 import performanceComparison from './scenes/performanceComparison?scene';
+import planScene from './scenes/planScene?scene';
 import polylogo from './scenes/polylogo?scene';
 import radix32BitIntro from './scenes/radix32BitIntro?scene';
 import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
@@ -36,6 +37,7 @@ export default makeProject({
     bucketSortIntro,
     bucketSortCode,
     bucketSortTable,
+    planScene,
     radixSortFirstAttempt,
     bucketSortIsStable,
     radixSortSecondAttempt,
