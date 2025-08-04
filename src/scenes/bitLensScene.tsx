@@ -12,12 +12,11 @@ import {
 
 import { Solarized } from '../utilities';
 import { lensSounds, playSuckSound } from '../utilities_audio';
-import { IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { MyTxt } from '../utilities_text';
 
 // Scene constants
 const LENS_RADIUS = 450;
-const LENS_STROKE = 12;
+const LENS_STROKE = 30;
 const SPAWN_INTERVAL = 0.1; // spawn quickly
 const BIT_COUNT = 20; // about 20 bit strings as requested
 const ARRIVAL_DURATION = 0.5; // time for bit strings to arrive at their positions
@@ -161,7 +160,7 @@ export default makeScene2D(function* (view) {
       <Line
         ref={lensHandle}
         points={[
-          [LENS_RADIUS * 0.7, LENS_RADIUS * 0.7],
+          [LENS_RADIUS * Math.pow(0.5, 0.5), LENS_RADIUS * Math.pow(0.5, 0.5)],
           [LENS_RADIUS * 1.7, LENS_RADIUS * 1.7],
         ]}
         stroke={Solarized.blue}

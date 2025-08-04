@@ -1,36 +1,24 @@
 import {
-  Circle,
   Img,
   Layout,
   Line,
   makeScene2D,
-  Node,
-  Rect,
-  Txt, // using standard Txt component
+  Rect, // using standard Txt component
 } from '@motion-canvas/2d';
 import {
   all,
   createRef,
-  easeInOutCubic,
   easeOutBack,
   sequence,
-  tween,
-  useLogger,
   Vector2,
   waitFor,
 } from '@motion-canvas/core';
 
 import { FONT_SIZES, Solarized, TIMING } from '../utilities';
-import {
-  EXAMPLE_1_BITS,
-  EXAMPLE_2_BITS,
-  FLOAT_8BIT_EXAMPLES,
-  TEXT_CONTENT,
-} from '../utilities_8bitFloat';
+import { FLOAT_8BIT_EXAMPLES, TEXT_CONTENT } from '../utilities_8bitFloat';
 import { Bit32Block, IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
-import { BoundingRect, TeXUnderbraceRedraw } from '../utilities_components';
-import { LensSystem } from '../utilities_lens';
-import { slideIn, toCorner } from '../utilities_moving';
+import { BoundingRect } from '../utilities_components';
+import { slideIn } from '../utilities_moving';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 //--------------------------------------------------------------------
@@ -51,18 +39,8 @@ const SCREEN_POSITION = {
 } as const;
 
 // Superscript constants
-const SUPERSCRIPT = {
-  SIZE_RATIO: 0.6, // superscript is 60% of base font size
-  Y_OFFSET_RATIO: 0.35, // raised by 35% of base font size
-} as const;
 
 // Underbrace constants
-const UNDERBRACE = {
-  THICKNESS: 3,
-  GAP_FROM_TARGET: 8,
-  INTERNAL_GAP: 6,
-  BRACE_GAP_MULTIPLIER: 2, // gap * 2 for left and right gaps
-} as const;
 
 // Highlight styling constants
 const HIGHLIGHT = {
@@ -74,9 +52,8 @@ const HIGHLIGHT = {
 
 // Arrow styling constants
 const ARROW = {
-  STROKE_WIDTH: 8,
+  STROKE_WIDTH: 10,
   SIZE: 20,
-  THIN_STROKE_WIDTH: 3,
   SMALL_SIZE: 15,
 } as const;
 
@@ -86,19 +63,13 @@ const BIT_BLOCK = {
   GAP_NONE: 0,
   GAP_SMALL: 5,
   OFF_SCREEN_OFFSET: 200,
-  BOX_SIZE: 70, // matches Bit32Block default
-  FONT_SIZE: FONT_SIZES.MEDIUM, // matches Bit32Block default
+  BOX_SIZE: 150, // matches Bit32Block default
+  FONT_SIZE: FONT_SIZES.LARGE, // matches Bit32Block default
   RADIUS: 5, // bit box corner radius
   LINE_WIDTH: 2, // bit box border width
 } as const;
 
 // Lens constants
-const LENS = {
-  RADIUS: 600,
-  STROKE_WIDTH: 12,
-  OFF_SCREEN_X: 1400,
-  BACKGROUND_OPACITY: 0.2,
-} as const;
 
 // Data constants - removed since we use explicit 8-bit examples above
 
@@ -132,47 +103,6 @@ function toDecimalScientificNotation(value: number): {
     exponent: exponent,
   };
 }
-
-// Helper function to convert a number to binary scientific notation (all in binary)
-function toBinaryScientificNotation(value: number): {
-  mantissa: string;
-  exponent: string;
-} {
-  if (value === 0) return { mantissa: '0', exponent: '0' };
-
-  // Find the position of the most significant bit
-  let exponentValue = Math.floor(Math.log2(value));
-
-  // Normalize to get mantissa (1.xxx format)
-  let mantissaValue = value / Math.pow(2, exponentValue);
-
-  // Convert mantissa to binary (always show exactly 3 bits after decimal point)
-  let mantissaBinary = '1.'; // Start with 1.
-  mantissaValue -= 1; // Remove the implicit 1
-
-  // Add exactly 3 fractional binary digits
-  for (let i = 0; i < 3; i++) {
-    mantissaValue *= 2;
-    if (mantissaValue >= 1) {
-      mantissaBinary += '1';
-      mantissaValue -= 1;
-    } else {
-      mantissaBinary += '0';
-    }
-  }
-
-  // Convert exponent to binary (handle negative numbers)
-  const exponentBinary =
-    exponentValue < 0
-      ? '-' + Math.abs(exponentValue).toString(2)
-      : exponentValue.toString(2);
-
-  return {
-    mantissa: mantissaBinary,
-    exponent: exponentBinary,
-  };
-}
-
 //--------------------------------------------------------------------
 // COMPONENT DEFINITIONS ----------------------------------------------
 //--------------------------------------------------------------------
@@ -194,8 +124,6 @@ export default makeScene2D(function* (view) {
   // Background
   view.fill(Solarized.background);
 
-  const logger = useLogger();
-
   //--------------------------------------------------------------------
   // 1.  BASIC STYLES & LENS CONSTANTS ---------------------------------
   //--------------------------------------------------------------------
@@ -205,7 +133,6 @@ export default makeScene2D(function* (view) {
   // 2.  π  BOX  --------------------------------------------------------
   //--------------------------------------------------------------------
   const piBox = createRef<Rect>();
-  const piLayout = piBox;
 
   view.add(
     <BoundingRect
@@ -232,7 +159,6 @@ export default makeScene2D(function* (view) {
   const exponentHi = createRef<Rect>();
 
   const signTxt = createRef<MyTxt>();
-  const mantissaTxt = createRef<MyTxt>();
   const mantissaWholeTxt = createRef<MyTxt>();
   const mantissaDecimalTxt = createRef<MyTxt>();
   const exponentTxt = createRef<Layout>();
@@ -245,7 +171,6 @@ export default makeScene2D(function* (view) {
   // Get the actual float value for scientific notation conversion
   const floatValue = FLOAT_8BIT_EXAMPLES.EXAMPLE_1.FLOAT_VALUE;
   const decimalSciNotation = toDecimalScientificNotation(floatValue);
-  const binarySciNotation = toBinaryScientificNotation(floatValue);
 
   view.add(
     <BoundingRect
@@ -259,7 +184,7 @@ export default makeScene2D(function* (view) {
     >
       {/* sign group */}
       <Layout>
-        <MyTxt ref={signTxt} text={TEXT_CONTENT.SIGN_PLUS} {...FONT} />
+        <MyTxt ref={signTxt} text={'+'} {...FONT} />
         <Rect
           ref={signHighlight}
           layout={false}
@@ -378,9 +303,7 @@ export default makeScene2D(function* (view) {
     </BoundingRect>,
   );
 
-  {
-    /* exponentHi is now parented with exponentLatex above */
-  }
+  /* exponentHi is now parented with exponentLatex above */
 
   // Labels for the three parts
   view.add(
@@ -544,7 +467,7 @@ export default makeScene2D(function* (view) {
       <MyTxt
         ref={kahanName}
         text={'William Kahan'}
-        fontSize={32}
+        fontSize={FONT_SIZES.SMALL}
         fill={Solarized.text}
       />
     </Layout>,
@@ -592,6 +515,7 @@ export default makeScene2D(function* (view) {
     gap: BIT_BLOCK.GAP_NONE,
     showValuesOnInit: false, // start with empty-looking boxes
     position: [0, 150],
+    boxSize: BIT_BLOCK.BOX_SIZE,
   });
 
   // Set the bits data (but keep them invisible)
@@ -601,7 +525,6 @@ export default makeScene2D(function* (view) {
   const signGroup = () => mainBitBlock.getSignGroup();
   const exponentGroup = () => mainBitBlock.getExponentGroup();
   const mantissaGroup = () => mainBitBlock.getMantissaGroup();
-  const bitGroupContainer = () => mainBitBlock.getNode();
 
   // Slide in from right to the final position using the container node
   yield* slideIn(mainBitBlock.getNode(), 'right', TIMING.SLOW);
@@ -623,117 +546,58 @@ export default makeScene2D(function* (view) {
   const mantissaArrow = createRef<Line>();
 
   // Create double-ended arrows that span the group widths (parented to bit-block container)
-  mainBitBlock.getNode().add(
-    <Line
-      ref={signArrow}
-      stroke={IEEE754_COLORS.sign}
-      lineWidth={3}
-      startArrow
-      endArrow
-      arrowSize={12}
-      opacity={0}
-      points={() => {
-        const group = signGroup();
-        const left = group.position().x - group.width() / 2;
-        const right = group.position().x + group.width() / 2;
-        const y = group.position().y + group.height() / 2 + 50;
-        return [
-          [left, y],
-          [right, y],
-        ];
-      }}
-    />,
-  );
+  // Use for loops to create arrows and labels for sign, exponent, mantissa
+  const arrowRefs = [signArrow, exponentArrow, mantissaArrow];
+  const groupFns = [signGroup, exponentGroup, mantissaGroup];
+  const colors = [
+    IEEE754_COLORS.sign,
+    IEEE754_COLORS.exponent,
+    IEEE754_COLORS.mantissa,
+  ];
+  const labelRefs = [signBitsLabel, exponentBitsLabel, mantissaBitsLabel];
+  const labelTexts = [
+    TEXT_CONTENT.SIGN_BITS_LABEL,
+    TEXT_CONTENT.EXPONENT_BITS_LABEL,
+    TEXT_CONTENT.MANTISSA_BITS_LABEL,
+  ];
 
-  mainBitBlock.getNode().add(
-    <Line
-      ref={exponentArrow}
-      stroke={IEEE754_COLORS.exponent}
-      lineWidth={3}
-      startArrow
-      endArrow
-      arrowSize={12}
-      opacity={0}
-      points={() => {
-        const group = exponentGroup();
-        const left = group.position().x - group.width() / 2;
-        const right = group.position().x + group.width() / 2;
-        const y = group.position().y + group.height() / 2 + 50;
-        return [
-          [left, y],
-          [right, y],
-        ];
-      }}
-    />,
-  );
-
-  mainBitBlock.getNode().add(
-    <Line
-      ref={mantissaArrow}
-      stroke={IEEE754_COLORS.mantissa}
-      lineWidth={3}
-      startArrow
-      endArrow
-      arrowSize={12}
-      opacity={0}
-      points={() => {
-        const group = mantissaGroup();
-        const left = group.position().x - group.width() / 2;
-        const right = group.position().x + group.width() / 2;
-        const y = group.position().y + group.height() / 2 + 50;
-        return [
-          [left, y],
-          [right, y],
-        ];
-      }}
-    />,
-  );
-
-  // Position labels below the arrows (parented to bit-block container)
-  mainBitBlock.getNode().add(
-    <MyTxt
-      ref={signBitsLabel}
-      text={TEXT_CONTENT.SIGN_BITS_LABEL}
-      fontSize={FONT_SIZES.TINY}
-      fill={IEEE754_COLORS.sign}
-      opacity={0}
-      position={() => {
-        const arrow = signArrow();
-        const points = arrow.points() as [[number, number], [number, number]];
-        return [points[0][0] + (points[1][0] - points[0][0]) / 2, points[0][1] + 25];
-      }}
-    />,
-  );
-
-  mainBitBlock.getNode().add(
-    <MyTxt
-      ref={exponentBitsLabel}
-      text={TEXT_CONTENT.EXPONENT_BITS_LABEL}
-      fontSize={FONT_SIZES.TINY}
-      fill={IEEE754_COLORS.exponent}
-      opacity={0}
-      position={() => {
-        const arrow = exponentArrow();
-        const points = arrow.points() as [[number, number], [number, number]];
-        return [points[0][0] + (points[1][0] - points[0][0]) / 2, points[0][1] + 25];
-      }}
-    />,
-  );
-
-  mainBitBlock.getNode().add(
-    <MyTxt
-      ref={mantissaBitsLabel}
-      text={TEXT_CONTENT.MANTISSA_BITS_LABEL}
-      fontSize={FONT_SIZES.TINY}
-      fill={IEEE754_COLORS.mantissa}
-      opacity={0}
-      position={() => {
-        const arrow = mantissaArrow();
-        const points = arrow.points() as [[number, number], [number, number]];
-        return [points[0][0] + (points[1][0] - points[0][0]) / 2, points[0][1] + 25];
-      }}
-    />,
-  );
+  for (let i = 0; i < 3; i++) {
+    mainBitBlock.getNode().add(
+      <Line
+        ref={arrowRefs[i]}
+        stroke={colors[i]}
+        lineWidth={ARROW.STROKE_WIDTH}
+        startArrow
+        endArrow
+        arrowSize={ARROW.SIZE}
+        opacity={0}
+        points={() => {
+          const group = groupFns[i]();
+          const left = group.position().x - group.width() / 2;
+          const right = group.position().x + group.width() / 2;
+          const y = group.position().y + group.height() / 2 + 200;
+          return [
+            [left, y],
+            [right, y],
+          ];
+        }}
+      />,
+    );
+    mainBitBlock.getNode().add(
+      <MyTxt
+        ref={labelRefs[i]}
+        text={labelTexts[i]}
+        fontSize={FONT_SIZES.MEDIUM}
+        fill={colors[i]}
+        opacity={0}
+        position={() => {
+          const arrow = arrowRefs[i]();
+          const points = arrow.points() as [[number, number], [number, number]];
+          return [points[0][0] + (points[1][0] - points[0][0]) / 2, points[0][1] + 75];
+        }}
+      />,
+    );
+  }
 
   yield* waitFor(TIMING.FAST);
 
@@ -979,7 +843,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={biasedFormatText}
       text={'biased format'}
-      fontSize={32}
+      fontSize={FONT_SIZES.MEDIUM}
       fill={IEEE754_COLORS.exponent}
       opacity={0}
     />,
@@ -996,9 +860,9 @@ export default makeScene2D(function* (view) {
     <Line
       ref={exponentConnectArrow}
       stroke={IEEE754_COLORS.exponent}
-      lineWidth={3}
+      lineWidth={ARROW.STROKE_WIDTH}
       endArrow
-      arrowSize={15}
+      arrowSize={ARROW.SIZE}
       opacity={0}
       points={() => {
         const startPoint = view.worldToLocal().transformPoint(
@@ -1020,9 +884,9 @@ export default makeScene2D(function* (view) {
     <Line
       ref={mantissaConnectArrow}
       stroke={Solarized.yellow}
-      lineWidth={3}
+      lineWidth={ARROW.STROKE_WIDTH}
       endArrow
-      arrowSize={15}
+      arrowSize={ARROW.SIZE}
       opacity={0}
       points={() => {
         const startPoint = view.worldToLocal().transformPoint(

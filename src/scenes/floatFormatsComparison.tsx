@@ -17,7 +17,7 @@ export default makeScene2D(function* (view) {
 
   // Calculate dynamic square sizes so every row has roughly the same visual width
   const screenWidth = view.size().x;
-  const BIT_AREA_RATIO = 0.65; // Portion of the width reserved for bit blocks (labels take the rest)
+  const BIT_AREA_RATIO = 0.8; // Portion of the width reserved for bit blocks (labels take the rest)
   const bitAreaWidth = screenWidth * BIT_AREA_RATIO;
 
   // Helper that returns an appropriate square size so a given number of bits fits the bit area
@@ -33,7 +33,7 @@ export default makeScene2D(function* (view) {
   // Format specifications with uniform box size - keep original table order
   const formats = [
     {
-      name: 'Mini Float',
+      name: 'Float8',
       bits: 8,
       blockSize: uniformBlockSize,
       createBlock: (size: number) =>
@@ -104,8 +104,7 @@ export default makeScene2D(function* (view) {
       <MyTxt
         ref={labelRefs[index]}
         text={format.name}
-        fontSize={48}
-        fontWeight={700}
+        fontSize={72}
         textAlign="right"
         position={[-1000, -1000]} // Start off-screen
       />,
@@ -143,7 +142,7 @@ export default makeScene2D(function* (view) {
     allElements,
     4, // 4 rows
     2, // 2 columns (label, block)
-    200, // horizontal gap between columns
+    0, // horizontal gap between columns
     40, // vertical gap between rows
     0, // instant positioning
     new Vector2(0, 0),
