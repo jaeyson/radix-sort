@@ -9,14 +9,17 @@ import bitLensScene from './scenes/bitLensScene?scene';
 import bucketSortCode from './scenes/bucketSortCode?scene';
 import bucketSortIntro from './scenes/bucketSortIntro?scene';
 import bucketSortIsStable from './scenes/bucketSortIsStable?scene';
+import bucketSortTable from './scenes/bucketSortTable?scene';
 import comparisonSortFlexibility from './scenes/comparisonSortFlexibility?scene';
 import floatFormatScene1 from './scenes/floatFormatScene1?scene';
 import floatFormatScene2 from './scenes/floatFormatScene2?scene';
 import floatFormatsComparison from './scenes/floatFormatsComparison?scene';
+import iconDemo from './scenes/iconDemo?scene';
 import ikigaiScene from './scenes/ikigaiScene?scene';
 import nextToDemo from './scenes/nextToDemo?scene';
 // import lensDemo from './scenes/lensDemo?scene';
 import performanceComparison from './scenes/performanceComparison?scene';
+import polylogo from './scenes/polylogo?scene';
 import radix32BitIntro from './scenes/radix32BitIntro?scene';
 import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
@@ -29,9 +32,10 @@ import utilities_movingDemo from './scenes/utilities_movingDemo';
 export default makeProject({
   experimentalFeatures: true,
   scenes: [
-    nextToDemo,
+    polylogo,
     bucketSortIntro,
     bucketSortCode,
+    bucketSortTable,
     radixSortFirstAttempt,
     bucketSortIsStable,
     radixSortSecondAttempt,
@@ -46,6 +50,6 @@ export default makeProject({
     radixSortFloatsScene,
     speedupComparisonTable,
     ikigaiScene,
-    spotlightDemo,
+    iconDemo,
   ],
 });

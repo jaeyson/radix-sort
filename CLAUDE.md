@@ -127,6 +127,23 @@ These built-in methods are cleaner, more reliable, and better integrated with Mo
 - You should always use MyTxt, never Txt
 - You should always use MyLatex, never Latex
 
+## Latex Escaping
+- In MyLatex components, single escaping is correct for special characters
+  - Incorrect: Double backslash for text commands (e.g., `\\text{}`)
+  - Correct: Single backslash for text commands (e.g., `\text{}`)
+  - Example of incorrect usage:
+    ```jsx
+    <MyLatex
+      ref={headline}
+      tex="\\text{Bucketsort for } n = 1\\,000\\,000"
+      fontSize={64}
+      fontWeight={700}
+      fill={Solarized.text}
+      position={new Vector2(0, -300)}
+      opacity={0}
+    />
+    ```
+
 ## IEEE 754 Color Scheme
 - Use the global `IEEE754_COLORS` constant from `utilities_bit32.tsx` for consistent IEEE 754 bit representation colors:
   - **Sign bit**: Green (`IEEE754_COLORS.sign`)
@@ -178,3 +195,6 @@ If you're sure you're only dealing with `Layout`s with known `width()` and `heig
 
 ## Geometry Notes
 - <Circle> has property size, not radius
+
+## Color Palette
+- We use color palette solarized that should be loaded from utilities. Unless there is a very good reason, don't use colors outside of this palette

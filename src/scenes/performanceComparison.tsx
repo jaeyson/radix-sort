@@ -5,6 +5,7 @@ import { all, createRef, sequence, Vector2, waitFor } from '@motion-canvas/core'
 import rawLogData from '../../code/log.allN?raw';
 import { Solarized } from '../utilities';
 import { BoundingRect, HighlightRect } from '../utilities_components';
+import { createSpotlight } from '../utilities_spotlight';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 // Performance data structure
@@ -411,54 +412,25 @@ export default makeScene2D(function* (view) {
     (lowerLeftCoords.y + upperRightCoords.y) / 2,
   );
 
-  // 1. The dimming veil
-  const veil = createRef<Rect>();
-  view.add(
-    <Rect
-      ref={veil}
-      width={view.size().x}
-      height={view.size().y}
-      fill="black"
-      opacity={0}
-      zIndex={10}
-    />,
-  );
+  // Create spotlight using the utility
+  const spotlight = createSpotlight(view, {
+    initialWidth: rectWidth,
+    initialHeight: rectHeight,
+    initialPosition: rectCenter,
+    shape: 'rect',
+    showBorder: true,
+    borderColor: Solarized.blue,
+    borderWidth: 4,
+    dimOpacity: 0.7, // Set proper dimming opacity
+  });
 
-  // 2. Punch a hole in the veil
-  const veilHole = createRef<Rect>();
-  veil().add(
-    <Rect
-      ref={veilHole}
-      width={rectWidth}
-      height={rectHeight}
-      position={rectCenter}
-      radius={15}
-      compositeOperation="destination-out"
-    />,
-  );
+  // Hide spotlight initially
+  spotlight.spotlightCenter().opacity(0);
 
-  // 3. Draw the visible outline & caption above the veil
-  const outlineLayer = createRef<Node>();
-  view.add(<Node ref={outlineLayer} zIndex={20} />);
-
-  const outline = createRef<Rect>();
-  outlineLayer().add(
-    <Rect
-      ref={outline}
-      width={rectWidth}
-      height={rectHeight}
-      position={rectCenter}
-      radius={15}
-      stroke={Solarized.blue}
-      lineWidth={4}
-      fill="rgba(0,0,0,0)"
-      opacity={0}
-      scale={0}
-    />,
-  );
-
+  // Add highlight text on top of the spotlight (commented out for now)
+  /*
   const highlightText = createRef<MyTxt>();
-  outlineLayer().add(
+  view.add(
     <MyTxt
       ref={highlightText}
       text="Radixsort fast"
@@ -467,21 +439,19 @@ export default makeScene2D(function* (view) {
       fill={Solarized.text}
       position={rectCenter}
       opacity={0}
+      zIndex={200}  // Above spotlight
     />,
   );
+  */
 
-  // Animate gray-out effect and highlight
-  yield* veil().opacity(0.7, 1.0);
+  // Animate spotlight appearing with fade-in
+  yield* spotlight.spotlightCenter().opacity(1, 1.0);
   yield* waitFor(0.5);
-  yield* all(
-    highlightText().opacity(1, 0.8),
-    outline().opacity(1, 0.8),
-    outline().scale(1, 0.8),
-  );
+  // yield* highlightText().opacity(1, 0.8);
 
   yield* waitFor(2);
 
-  // Calculate new rectangle position and size
+  // Calculate new rectangle position and size for "Radixsort slow" region
   // Use left plot border instead of x=0 (log(0) is impossible)
   const newLowerLeftCoords = plotToLocal(
     toScreenCoords(pow10(logMinN), pow10(logMinTime)),
@@ -494,15 +464,17 @@ export default makeScene2D(function* (view) {
     rectCenter.y, // Keep same vertical center
   );
 
-  // Animate rectangle moving and resizing, and change text
-  yield* all(
-    veilHole().width(newWidth, 1.5),
-    veilHole().position(newCenter, 1.5),
-    outline().width(newWidth, 1.5),
-    outline().position(newCenter, 1.5),
-    highlightText().position(newCenter, 1.5),
-    highlightText().text('Radixsort\nslow', 1.5),
-  );
+  // Animate spotlight moving and resizing to new position
+  yield* spotlight.moveAndResize(newCenter, [newWidth, rectHeight], 1.5);
+  // yield* all(
+  //   spotlight.moveAndResize(newCenter, [newWidth, rectHeight], 1.5),
+  //   highlightText().position(newCenter, 1.5),
+  //   highlightText().text('Radixsort\nslow', 1.5),
+  // );
 
-  yield* waitFor(3);
+  yield* waitFor(2);
+
+  // Fade out the spotlight dimming and wait
+  yield* spotlight.hide(1.0);
+  yield* waitFor(1);
 });
