@@ -67,6 +67,10 @@ export class Icon extends Shape {
     context.strokeStyle = color.toString();
     context.lineWidth = this.lineWidth();
 
+    context.save();
+    // Rotate 180 degrees to match expected orientation
+    context.rotate(Math.PI);
+
     context.beginPath();
 
     // Start at the first point
@@ -119,6 +123,8 @@ export class Icon extends Shape {
     if (this.stroke()) {
       context.stroke();
     }
+
+    context.restore();
   }
 }
 

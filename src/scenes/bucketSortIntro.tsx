@@ -1,8 +1,17 @@
 import { Circle, Line, makeScene2D, Node, Rect } from '@motion-canvas/2d';
-import { all, chain, createRef, Reference, sequence, waitFor } from '@motion-canvas/core';
+import {
+  all,
+  chain,
+  createRef,
+  Reference,
+  sequence,
+  waitFor,
+} from '@motion-canvas/core';
 
 import { Sorter } from '../components/sorter';
-import { Solarized } from '../utilities';
+import { Solarized, solarizedPalette } from '../utilities';
+import { playRandomClickSound } from '../utilities_audio';
+import { genIcon, Icon } from '../utilities_icon';
 import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
@@ -10,6 +19,7 @@ export default makeScene2D(function* (view) {
 
   const numbers = [8, 4, 5, 8, 3, 1, 0, 9, 8, 5, 6, 4, 6, 6, 3, 7];
   const numbersRefs: Reference<MyTxt>[] = [];
+  const iconRefs: Reference<Icon>[] = [];
 
   const sorter = createRef<Sorter>();
   view.add(<Sorter ref={sorter} />);
@@ -22,6 +32,23 @@ export default makeScene2D(function* (view) {
       <MyTxt ref={num} text={`${numbers[i]}`} fontSize={64} x={1000} y={-180} />,
     );
     numbersRefs.push(num);
+  }
+
+  // Create icons separately
+  for (let i = 0; i < numbers.length; i++) {
+    const icon = createRef<Icon>();
+    view.add(
+      <Icon
+        ref={icon}
+        iconColor={solarizedPalette[i % solarizedPalette.length]}
+        iconSize={40}
+        opacity={0}
+        scale={0}
+        fill={solarizedPalette[i % solarizedPalette.length]}
+        stroke={solarizedPalette[i % solarizedPalette.length]}
+      />,
+    );
+    iconRefs.push(icon);
   }
 
   const arrowWithLabel = createRef<Rect>();
@@ -63,6 +90,27 @@ export default makeScene2D(function* (view) {
     ),
     arrowWithLabel().opacity(1, 1),
   );
+
+  // Play all click sounds with timing, similar to queueUpAll
+  for (let i = 0; i < iconRefs.length; i++) {
+    playRandomClickSound(0.1 * i);
+  }
+
+  // Animate icons appearing below each number
+  yield* sequence(
+    0.1,
+    ...iconRefs.map((icon, i) => {
+      // Position icon below the corresponding number
+      icon().nextTo(numbersRefs[i](), 'down', 20);
+
+      return all(icon().opacity(1, 0.2), icon().scale(1, 0.3));
+    }),
+  );
+
+  yield* waitFor(1);
+
+  // Fade out all icons in quick succession
+  yield* sequence(0.05, ...iconRefs.map((icon) => icon().opacity(0, 0.2)));
 
   yield* waitFor(1);
   const txt = (
