@@ -298,24 +298,20 @@ export default makeScene2D(function* (view) {
     yield* all(...queued.map(({ node }) => node.unhighlight(0.5)));
   }
 
-  function* updateNumbers(
-    first: any,
-    second: any,
-    third: any,
-    newA: string,
-    newB: string,
-    newC: string,
-  ) {
-    // fade out one by one
-    yield* first.opacity(0, 0.3);
-    yield* second.opacity(0, 0.3);
-    yield* third.opacity(0, 0.3);
-    // swap tex
-    yield* all(first.tex(newA, 0), second.tex(newB, 0), third.tex(newC, 0));
-    // fade in one by one
-    yield* first.opacity(1, 0.2);
-    yield* second.opacity(1, 0.2);
-    yield* third.opacity(1, 0.2);
+  function* updateNumbers(pairs: [MyLatex, string][]) {
+    yield* all(...pairs.map(([tex, str]) => tex.opacity(0, 0.4)));
+    yield* all(
+      ...pairs.map(([tex, str]) =>
+        (function* () {
+          const size = tex.size();
+          yield* tex.tex(str, 0);
+          tex.save();
+          tex.size(size);
+          yield* tex.restore(0.5);
+        })(),
+      ),
+    );
+    yield* all(...pairs.map(([tex, str]) => tex.opacity(1, 0.4)));
   }
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -351,14 +347,12 @@ export default makeScene2D(function* (view) {
 
     if (!updated && progress >= 2 / 3) {
       // second threshold
-      yield* updateNumbers(
-        firstNumber(),
-        secondNumber(),
-        thirdNumber(),
-        '2^{16}',
-        '2^{16}',
-        '2^{32}',
-      );
+      yield* updateNumbers([
+        [firstNumber(), '2^{16}'],
+        [secondNumber(), '2^{16}'],
+        [thirdNumber(), '2^{32}'],
+      ]);
+      yield* waitFor(1);
       updated = true;
     }
   }

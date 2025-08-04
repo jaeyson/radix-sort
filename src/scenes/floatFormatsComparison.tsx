@@ -33,7 +33,7 @@ export default makeScene2D(function* (view) {
   // Format specifications with uniform box size - keep original table order
   const formats = [
     {
-      name: 'Float8',
+      name: '8-bit minifloat',
       bits: 8,
       blockSize: uniformBlockSize,
       createBlock: (size: number) =>
@@ -46,7 +46,7 @@ export default makeScene2D(function* (view) {
       exampleBinary: '01110101',
     },
     {
-      name: 'BFloat16',
+      name: 'bfloat16',
       bits: 16,
       blockSize: uniformBlockSize,
       createBlock: (size: number) =>
@@ -59,7 +59,7 @@ export default makeScene2D(function* (view) {
       exampleBinary: '0100000001001100',
     },
     {
-      name: 'Float',
+      name: '32-bit float',
       bits: 32,
       blockSize: uniformBlockSize,
       createBlock: (size: number) =>
@@ -73,7 +73,7 @@ export default makeScene2D(function* (view) {
       exampleBinary: '01000000010010010000111111011011',
     },
     {
-      name: 'Double',
+      name: '64-bit float',
       bits: 64,
       blockSize: uniformBlockSize,
       createBlock: (size: number) =>
@@ -104,7 +104,7 @@ export default makeScene2D(function* (view) {
       <MyTxt
         ref={labelRefs[index]}
         text={format.name}
-        fontSize={72}
+        fontSize={64}
         textAlign="right"
         position={[-1000, -1000]} // Start off-screen
       />,

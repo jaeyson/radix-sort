@@ -87,7 +87,7 @@ export default makeScene2D(function* (view) {
         stroke={highlightColor}
         lineWidth={5}
         start={0.05}
-        end={0.1}
+        end={0.05}
         opacity={highlightColor === Solarized.gray ? FADED_ARROW_OPACITY : 1.0}
         endArrow
       />,

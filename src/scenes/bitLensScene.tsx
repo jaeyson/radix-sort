@@ -128,7 +128,7 @@ export default makeScene2D(function* (view) {
       {/* Reddish background circle */}
       <Circle
         size={LENS_RADIUS * 2}
-        fill={'rgba(220, 50, 47, 0.2)'} // background + 20% red opacity
+        //        fill={'rgba(220, 50, 47, 0.2)'} // background + 20% red opacity
         position={() => lens().position()}
       />
       {/* Floats go here */}
@@ -155,7 +155,7 @@ export default makeScene2D(function* (view) {
         size={LENS_RADIUS * 2}
         stroke={Solarized.blue}
         lineWidth={LENS_STROKE}
-        fill={'rgba(38, 139, 210, 0.20)'}
+        //        fill={'rgba(38, 139, 210, 0.20)'}
       />
       <Line
         ref={lensHandle}
@@ -306,6 +306,7 @@ export default makeScene2D(function* (view) {
         fontSize={60}
         position={() => bitRef().position()}
         opacity={() => bitRef().opacity()}
+        fill={Solarized.blue}
       />,
     );
 
@@ -317,6 +318,7 @@ export default makeScene2D(function* (view) {
         fontSize={60}
         position={() => bitRef().position()}
         opacity={() => bitRef().opacity()}
+        fill={Solarized.red}
       />,
     );
 

@@ -40,13 +40,13 @@ export default makeScene2D(function* (view) {
 
   // Create table data with header
   const tableData = [
-    ['d', 'Time (seconds)', 'Complexity'], // Header row
+    ['d', 'Time (s)', 'Complexity'], // Header row
     ...bucketData.map(({ bits, time }) => [
       `2^{${bits}}`, // LaTeX format for d values
-      time.toFixed(6), // Format time to 6 decimal places
+      time.toFixed(3), // Format time to 6 decimal places
       'O(n + d)', // Complexity for bucket sort
     ]),
-    ['Quicksort baseline', quicksortTime.toFixed(6), 'O(n \\log n)'], // Add quicksort baseline with complexity
+    ['Quicksort baseline', quicksortTime.toFixed(3), 'O(n \\log n)'], // Add quicksort baseline with complexity
   ];
 
   // Create headline

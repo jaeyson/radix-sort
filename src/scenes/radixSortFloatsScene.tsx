@@ -49,10 +49,14 @@ export default makeScene2D(function* (view) {
 
   // Type the code letter by letter
   codeRef().code('');
-  for (let i = 0; i <= fullCode.length; i++) {
-    const currentCode = fullCode.substring(0, i);
+  let currentCode = '';
+  for (const c of fullCode) {
+    currentCode += c;
     codeRef().code(currentCode);
     yield* waitFor(0.05); // 50ms per character
+  }
+  for (let i = 0; i <= fullCode.length; i++) {
+    const currentCode = fullCode.substring(0, i);
   }
 
   yield* waitFor(1);
@@ -80,7 +84,13 @@ export default makeScene2D(function* (view) {
   yield* waitFor(2);
 
   // Remove selection
-  yield* codeRef().selection([], 0.4);
+  yield* codeRef().selection(
+    [
+      [0, 0],
+      [Infinity, Infinity],
+    ],
+    0.4,
+  );
 
   yield* waitFor(1);
 

@@ -112,7 +112,6 @@ export default makeScene2D(function* (view) {
     color: 'red',
     initialPosition: new Vector2(-2000, 0),
   });
-  console.log('zmrdi2', view.cacheBBox(), view.scale());
 
   // Create float interpretation content using Bit32Block - positioned exactly like the original blocks
   const floatLeftBlock = new Bit32Block(view, {
@@ -223,7 +222,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={floatLeftLabel}
           text={TEXT_CONTENT.FLOAT_EXAMPLE_1}
-          fontSize={48}
+          fontSize={72}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -232,7 +231,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={floatRightLabel}
           text={TEXT_CONTENT.FLOAT_EXAMPLE_2}
-          fontSize={48}
+          fontSize={72}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -241,7 +240,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={comparisonSymbol}
           text={'<'}
-          fontSize={72}
+          fontSize={100}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -268,7 +267,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={intLeftLabel}
           text={TEXT_CONTENT.INT_EXAMPLE_1}
-          fontSize={40}
+          fontSize={72}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -277,7 +276,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={intRightLabel}
           text={TEXT_CONTENT.INT_EXAMPLE_2}
-          fontSize={40}
+          fontSize={72}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -286,7 +285,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={intComparisonSymbol}
           text={'<'}
-          fontSize={72}
+          fontSize={100}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -420,7 +419,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={finalComparison}
       text={'<'}
-      fontSize={72}
+      fontSize={100}
       fill={Solarized.text}
       position={[0, 0]}
       opacity={0}
@@ -430,7 +429,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={asFloatsLabel}
       text={'As floats'}
-      fontSize={40}
+      fontSize={72}
       fill={Solarized.red}
       opacity={0}
     />,
@@ -439,7 +438,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={asIntegersLabel}
       text={'As integers'}
-      fontSize={40}
+      fontSize={72}
       fill={Solarized.blue}
       opacity={0}
     />,

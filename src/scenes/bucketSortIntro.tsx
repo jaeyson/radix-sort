@@ -3,6 +3,8 @@ import {
   all,
   chain,
   createRef,
+  easeInOutBounce,
+  easeInOutElastic,
   Reference,
   sequence,
   Vector2,
@@ -44,10 +46,10 @@ export default makeScene2D(function* (view) {
         ref={icon}
         iconColor={solarizedPalette[i % solarizedPalette.length]}
         iconSize={40}
-        opacity={0}
+        //        opacity={0}
         scale={0}
         fill={solarizedPalette[i % solarizedPalette.length]}
-        stroke={solarizedPalette[i % solarizedPalette.length]}
+        //stroke={solarizedPalette[i % solarizedPalette.length]}
       />,
     );
     iconRefs.push(icon);
@@ -105,14 +107,14 @@ export default makeScene2D(function* (view) {
       // Position icon below the corresponding number
       icon().nextTo(numbersRefs[i](), 'down', 20);
 
-      return all(icon().opacity(1, 0.2), icon().scale(1, 0.3));
+      return all(icon().scale(1, 0.4, easeInOutBounce));
     }),
   );
 
   yield* waitFor(1);
 
   // Fade out all icons in quick succession
-  yield* sequence(0.05, ...iconRefs.map((icon) => icon().opacity(0, 0.2)));
+  yield* sequence(0.05, ...iconRefs.map((icon) => icon().scale(0, 0.2)));
 
   yield* waitFor(1);
   const txt = (

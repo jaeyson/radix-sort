@@ -363,7 +363,7 @@ export default makeScene2D(function* (view) {
       lineWidth={ARROW.STROKE_WIDTH}
       endArrow
       arrowSize={ARROW.SIZE}
-      opacity={0}
+      end={0}
     />,
   );
 
@@ -375,7 +375,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(TIMING.MEDIUM);
 
   /* phase 2 – arrow -------------------------------------------------- */
-  yield* arrow().opacity(1, TIMING.MEDIUM);
+  yield* arrow().end(1, TIMING.MEDIUM);
   yield* waitFor(TIMING.FAST);
 
   /* phase 3 – scientific notation box ------------------------------ */
@@ -704,6 +704,7 @@ export default makeScene2D(function* (view) {
       stroke={Solarized.yellow}
       fill={'rgba(181,137,0,.3)'}
       lineWidth={5}
+      opacity={0}
       width={() => mantissaDecimalHi().width()}
       height={() => mantissaDecimalHi().height()}
       position={() =>
@@ -713,7 +714,7 @@ export default makeScene2D(function* (view) {
             mantissaDecimalHi().localToWorld().transformPoint({ x: 0, y: 0 }),
           )
       }
-      scale={() => mantissaDecimalHi().scale()}
+      scale={() => mantissaDecimalHi().absoluteScale()}
     />,
   );
 
@@ -739,6 +740,8 @@ export default makeScene2D(function* (view) {
 
   yield* all(
     duplicateMantissaBox().to(mantissaGroup(), 1.2),
+    duplicateMantissaBox().scale(1, transformDuration),
+    duplicateMantissaBox().opacity(1, transformDuration),
     duplicateMantissaBox().width(mantissaWidth, 1.2),
     duplicateMantissaBox().height(mantissaHeight, 1.2),
     duplicateMantissaBox().radius(5, 1.2),
@@ -771,6 +774,7 @@ export default makeScene2D(function* (view) {
       stroke={IEEE754_COLORS.exponent}
       fill={`rgba(211,54,130,${HIGHLIGHT.OPACITY})`}
       lineWidth={5}
+      opacity={0}
       width={() => exponentHi().width()}
       height={() => exponentHi().height()}
       position={() =>
@@ -778,7 +782,7 @@ export default makeScene2D(function* (view) {
           .worldToLocal()
           .transformPoint(exponentHi().localToWorld().transformPoint({ x: 0, y: 0 }))
       }
-      scale={() => exponentHi().scale()}
+      scale={() => exponentHi().absoluteScale()}
     />,
   );
 
@@ -808,6 +812,8 @@ export default makeScene2D(function* (view) {
     duplicateExponentBox().height(exponentHeight, 1.2),
     duplicateExponentBox().radius(5, 1.2),
     duplicateExponentBox().lineWidth(2, 1.2),
+    duplicateExponentBox().opacity(1, 1.2),
+    duplicateExponentBox().scale(1, 1.2),
     ...duplicateExponentTexts.map((text, i) =>
       all(
         text.opacity(1, 1.2),

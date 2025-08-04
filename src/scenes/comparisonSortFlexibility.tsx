@@ -1,5 +1,13 @@
 import { Layout, makeScene2D, Rect } from '@motion-canvas/2d';
-import { all, createRef, sequence, tween, Vector2, waitFor } from '@motion-canvas/core';
+import {
+  all,
+  createRef,
+  delay,
+  sequence,
+  tween,
+  Vector2,
+  waitFor,
+} from '@motion-canvas/core';
 
 import { Solarized } from '../utilities';
 import { BoundingRect } from '../utilities_components';
@@ -14,18 +22,13 @@ export default makeScene2D(function* (view) {
   const centralBox = centralLabel;
 
   view.add(
-    <BoundingRect
-      ref={centralLabel}
-      layout
-      direction={'column'}
-      alignItems={'center'}
-      x={1000}
-    >
+    <BoundingRect ref={centralLabel} layout direction={'column'} alignItems={'center'}>
       <MyTxt text={'Quick sort'} fontSize={72} fill={Solarized.textDarkBg} />
       <MyTxt text={'Merge sort'} fontSize={72} fill={Solarized.textDarkBg} />
     </BoundingRect>,
   );
 
+  centralBox().nextTo(view, 'right', 100);
   // Bring central label to centre of the screen
   yield* centralBox().position.x(0, 1.2);
 
@@ -226,7 +229,9 @@ export default makeScene2D(function* (view) {
   centralLabel()
     .children()
     .forEach((c) => c.remove());
-  centralLabel().add(<MyTxt text={'Radix sort'} fontSize={72} fill={Solarized.textDarkBg} />);
+  centralLabel().add(
+    <MyTxt text={'Radix sort'} fontSize={72} fill={Solarized.textDarkBg} />,
+  );
   centralBox().nextTo(view, 'right');
   centralBox().opacity(1);
   yield* centralBox().position.x(0, 1);
@@ -287,22 +292,28 @@ export default makeScene2D(function* (view) {
     floats.mark().position.x(floats.mark().position.x() - 1200, 0.6),
   );
 
+  yield* waitFor(2);
+
+  // Transform red cross into a questioning yellow mark and zoom on "floats"
+  floats.mark().text('?');
+  floats.mark().fill(Solarized.orange);
+  floats.mark().opacity(0);
   // Floats return
   yield* all(
     floats.group().position.x(0, 0.6),
     floats.mark().position.x(floats.mark().position.x() + 1200, 0.6),
   );
 
-  // Transform red cross into a questioning yellow mark and zoom on "floats"
-  floats.mark().text('?');
-  floats.mark().fill(Solarized.orange);
   // Zoom in effect centred on floats text label
-  const zoomFactor = 2.2;
+  const zoomFactor = 4;
   // When scaling, we need to adjust the position to keep the focus point centered
   yield* all(
-    view.scale(zoomFactor, 0.4),
-    view.viewPosition(floats.label().viewPosition().mul(-2).div(view.scale()), 0.4),
-    floats.mark().opacity(1, 0.1),
+    view.scale(zoomFactor, 0.8),
+    view.viewPosition(
+      floats.label().viewPosition().mul(-zoomFactor).div(view.scale()),
+      0.8,
+    ),
+    delay(0.3, floats.mark().opacity(1, 1)),
   );
   // keep zoomed in
   yield* waitFor(3);
