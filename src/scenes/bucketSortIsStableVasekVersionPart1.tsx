@@ -103,7 +103,7 @@ export default makeScene2D(function* (view) {
     ref: () => numbersRefs[i](),
     pad: 20,
     border: false,
-    shape: 'rect' as const,
+    shape: 'circle' as const,
     id: `bottom-7-${i}`,
   }));
 
@@ -112,7 +112,7 @@ export default makeScene2D(function* (view) {
     ref: () => copiedNumbers[i](),
     pad: 20,
     border: false,
-    shape: 'rect' as const,
+    shape: 'circle' as const,
     id: `top-7-${i}`,
   }));
 

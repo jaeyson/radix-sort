@@ -2,6 +2,7 @@ import { Circle, Layout, Rect, View2D } from '@motion-canvas/2d';
 import {
   all,
   createRef,
+  delay,
   Reference,
   ThreadGenerator,
   Vector2,
@@ -164,6 +165,124 @@ export class MultiSpotlight {
   }
   public *hide(d = 0.5): ThreadGenerator {
     yield* this.overlay().opacity(0, d);
+  }
+
+  /** Add targets with fade-in animation */
+  public *addAnimatedTargets(
+    targets: TargetConfig[],
+    duration: number = 0.3,
+  ): ThreadGenerator {
+    const newHoles: typeof this.holes = [];
+
+    // Create all holes with 0 opacity
+    targets.forEach((cfg) => {
+      const pad = cfg.pad ?? 0;
+      const shape = cfg.shape ?? 'rect';
+      const holeRef = createRef<Rect | Circle>();
+      const borderRef = cfg.border ? createRef<Rect | Circle>() : undefined;
+
+      // Add hole with 0 opacity
+      this.overlay().add(
+        shape === 'circle' ? (
+          <Circle
+            ref={holeRef as Reference<Circle>}
+            compositeOperation="destination-out"
+            size={() => Math.max(cfg.ref().width(), cfg.ref().height()) + 2 * pad}
+            position={() => cfg.ref().position()}
+            fill={'#000'}
+            opacity={0} // Start invisible
+          />
+        ) : (
+          <Rect
+            ref={holeRef as Reference<Rect>}
+            compositeOperation="destination-out"
+            width={() => cfg.ref().width() + 2 * pad}
+            height={() => cfg.ref().height() + 2 * pad}
+            position={() => cfg.ref().position()}
+            fill={'#000'}
+            opacity={0} // Start invisible
+          />
+        ),
+      );
+
+      // Add border with 0 opacity if needed
+      if (borderRef) {
+        this.overlay().add(
+          shape === 'circle' ? (
+            <Circle
+              ref={borderRef as Reference<Circle>}
+              size={() => (holeRef() as Circle).size()}
+              position={() => cfg.ref().position()}
+              stroke={this.borderColor}
+              lineWidth={this.borderWidth}
+              fill={null}
+              opacity={0} // Start invisible
+            />
+          ) : (
+            <Rect
+              ref={borderRef as Reference<Rect>}
+              width={() => (holeRef() as Rect).width()}
+              height={() => (holeRef() as Rect).height()}
+              position={() => cfg.ref().position()}
+              stroke={this.borderColor}
+              lineWidth={this.borderWidth}
+              fill={null}
+              opacity={0} // Start invisible
+            />
+          ),
+        );
+      }
+
+      const hole = { cfg, holeRef, borderRef };
+      this.holes.push(hole);
+      newHoles.push(hole);
+    });
+
+    // Animate all new holes to opacity 1
+    yield* all(
+      ...newHoles.map(({ holeRef, borderRef }) => {
+        const animations = [holeRef().opacity(1, duration)];
+        if (borderRef) {
+          animations.push(borderRef().opacity(1, duration));
+        }
+        return all(...animations);
+      }),
+    );
+  }
+
+  /** Clear targets with fade-out animation */
+  public *clearAnimatedTargets(duration: number = 0.3): ThreadGenerator {
+    if (this.holes.length === 0) return;
+
+    // Fade out all holes
+    yield* all(
+      ...this.holes.map(({ holeRef, borderRef }) => {
+        const animations = [holeRef().opacity(0, duration)];
+        if (borderRef) {
+          animations.push(borderRef().opacity(0, duration));
+        }
+        return all(...animations);
+      }),
+    );
+
+    // Remove them after fading
+    while (this.holes.length > 0) {
+      const { holeRef, borderRef } = this.holes.pop()!;
+      holeRef().remove();
+      borderRef?.().remove();
+    }
+  }
+
+  /** Smooth transition from current targets to new targets */
+  public *transitionToTargets(
+    newTargets: TargetConfig[],
+    duration: number = 0.3,
+  ): ThreadGenerator {
+    // Fade out old targets and fade in new ones
+    yield* all(
+      this.clearAnimatedTargets(duration / 2),
+      delay(duration / 2, this.addAnimatedTargets(newTargets, duration / 2)),
+    );
   }
 
   /** Get the overlay reference for advanced usage */

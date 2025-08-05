@@ -94,6 +94,10 @@ export default makeScene2D(function* (view) {
     zIndex: 200,
   });
 
+  // SHOW THE SPOTLIGHT ONCE AND KEEP IT ON
+  yield* spotlight.show(0.5);
+  yield* waitFor(0.5);
+
   // Go through each digit 0-9 and spotlight numbers starting with that digit
   for (let d = 0; d <= 9; d++) {
     // Find indices of numbers starting with digit d
@@ -107,37 +111,32 @@ export default makeScene2D(function* (view) {
 
     if (digitIndices.length <= 1) continue; // Only spotlight groups of size 2 or more
 
-    // Clear previous spotlights
-    spotlight.clearTargets();
-
     // Add spotlight targets for this digit group
     const targets = digitIndices.map((i) => ({
       ref: () => numbersRefs[i](),
       pad: 20,
       border: false,
-      shape: 'rect' as const,
+      shape: 'circle' as const,
       id: `digit-${d}-${i}`,
     }));
 
-    spotlight.addStickyTargets(targets);
+    // Use the animated transition method
+    yield* spotlight.transitionToTargets(targets, 0.4);
 
-    // Show spotlight
-    yield* spotlight.show(0.3);
-
-    // Medium pause after first spotlight, short pauses after
+    // Pause to show this group
     if (d === 0 || d === 1) {
       yield* waitFor(0.8);
     } else {
       yield* waitFor(0.2);
     }
-
-    // Hide spotlight
-    yield* spotlight.hide(0.3);
   }
+
+  // Animate clearing all spotlights
+  yield* spotlight.clearAnimatedTargets(0.3);
 
   yield* waitFor(0.5);
 
-  // 4. Run the bucket sort
+  // 4. Run the bucket sort (with dim overlay still on)
   sorter().moveToTop();
   yield* sorter().consumeAll((x) => Math.floor(x / 10));
 
@@ -149,10 +148,7 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
 
-  // 5. Spotlight the final output sequence
-  spotlight.clearTargets();
-
-  // Add all numbers to spotlight (they're now in the output position)
+  // 5. Spotlight the final output sequence with animation
   const finalTargets = numbersRefs.map((ref, i) => ({
     ref: () => ref(),
     pad: 20,
@@ -161,12 +157,13 @@ export default makeScene2D(function* (view) {
     id: `final-${i}`,
   }));
 
-  spotlight.addStickyTargets(finalTargets);
-  yield* spotlight.show(0.5);
+  yield* spotlight.addAnimatedTargets(finalTargets, 0.5);
 
   yield* waitFor(2);
 
-  // Drop the spotlight and end
+  // Fade out holes first, then the overlay
+  yield* spotlight.clearAnimatedTargets(0.3);
+  yield* waitFor(0.2);
   yield* spotlight.hide(0.5);
   yield* waitFor(1);
 });
