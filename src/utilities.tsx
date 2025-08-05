@@ -128,7 +128,7 @@ export function* indicate(node: Node, newScale: number = 1.5) {
   const scale = node.scale();
   // Animate scale up and back down
   yield* node.scale(scale.mul(newScale), 0.3);
-  yield* waitFor(0.5);
+  yield* waitFor(0.1);
   yield* node.scale(scale, 0.3);
 
   // Restore old z

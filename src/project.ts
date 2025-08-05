@@ -28,6 +28,7 @@ import radixSortFirstAttempt from './scenes/radixSortFirstAttempt?scene';
 import radixSortFloatsScene from './scenes/radixSortFloatsScene?scene';
 import radixSortSecondAttempt from './scenes/radixSortSecondAttempt?scene';
 import radixSortSecondAttemptVasekVersion from './scenes/radixSortSecondAttemptVasekVersion?scene';
+import sortingComparisonTable from './scenes/sortingComparisonTable?scene';
 import soundCheckScene from './scenes/soundCheck?scene';
 import speedupComparisonTable from './scenes/speedupComparisonTable?scene';
 import spotlightDemo from './scenes/spotlightDemo?scene';
@@ -54,8 +55,8 @@ export default makeProject({
     floatFormatScene2,
     biasedFormatScene,
     radixSortFloatsScene,
+    sortingComparisonTable,
     speedupComparisonTable,
     ikigaiScene,
-    iconDemo,
   ],
 });

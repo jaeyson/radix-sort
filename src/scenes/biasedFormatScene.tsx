@@ -13,8 +13,8 @@ import {
 
 import { indicate, Solarized } from '../utilities';
 import { EXAMPLE_1_BITS } from '../utilities_8bitFloat';
-import { MyTxt } from '../utilities_text';
 import { playSuckSound } from '../utilities_audio';
+import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   // Background
@@ -247,7 +247,12 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1.0);
 
-  // 2. Indicate 0 and write "0000" below it
+  // 2. Show "Standard representation" headline
+  yield* representationTypeRef().opacity(1, 1.0);
+
+  yield* waitFor(0.5);
+
+  // 3. Indicate 0 and write "0000" below it
   const zeroIndex = exponentValues.findIndex((val) => val === 0);
   yield* all(
     indicate(exponentRefs[zeroIndex]()),
@@ -256,7 +261,7 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(0.5);
 
-  // 3. Indicate 1 and write "0001" below it
+  // 4. Indicate 1 and write "0001" below it
   const oneIndex = exponentValues.findIndex((val) => val === 1);
   yield* all(
     indicate(exponentRefs[oneIndex]()),
@@ -265,7 +270,7 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(0.5);
 
-  // 4. In quick succession, indicate + write the rest in binary order (2,3,4,5,6,7,8,-7,-6,-5,-4,-3,-2,-1)
+  // 5. In quick succession, indicate + write the rest in binary order (2,3,4,5,6,7,8,-7,-6,-5,-4,-3,-2,-1)
   const binaryOrder = [2, 3, 4, 5, 6, 7, 8, -7, -6, -5, -4, -3, -2, -1];
   yield* sequence(
     0.2, // Small delay between each animation start
@@ -279,9 +284,6 @@ export default makeScene2D(function* (view) {
   );
 
   yield* waitFor(0.5);
-
-  // Now show "Standard representation" heading
-  yield* representationTypeRef().opacity(1, 1.0);
 
   // Show highlight around 0000 string
   yield* highlightRect().opacity(0.3, 0.5);

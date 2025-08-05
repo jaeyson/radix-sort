@@ -34,7 +34,7 @@ export default makeScene2D(function* (view) {
 
   // DATA TYPE LABELS & EXAMPLES
   const types = ['integers', 'floats', 'strings', 'objects'] as const;
-  const examples = ['42', '3.14', '"Hi"', '{x: 5}'] as const;
+  const examples = ['42', '3.14', '"Hi"', '{x: 4, y: 2}'] as const;
 
   type Group = {
     group: ReturnType<typeof createRef<Layout>>;
@@ -173,7 +173,6 @@ export default makeScene2D(function* (view) {
       direction="row"
       gap={40}
       alignItems="center"
-      position={[500, -300]}
       opacity={0}
     >
       <Rect
@@ -199,6 +198,10 @@ export default makeScene2D(function* (view) {
       />
     </Layout>,
   );
+
+  // Position comparison container next to objects tick mark
+  const objectsGroup = groups[3]; // objects is the 4th group (index 3)
+  comparisonContainer().nextTo(objectsGroup.mark(), 'right', 50);
 
   // Show comparison container
   yield* comparisonContainer().opacity(1, 0.3);

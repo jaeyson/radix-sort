@@ -182,6 +182,7 @@ export default makeScene2D(function* (view) {
     rightBlock.setOpacity(1, 1.0),
     leftBlock.moveTo(new Vector2(-200, 0), 1.0),
     rightBlock.moveTo(new Vector2(200, 0), 1.0),
+    arrowContainer().opacity(0, 1),
   );
 
   yield* waitFor(0.5);
@@ -248,8 +249,6 @@ export default makeScene2D(function* (view) {
   // yield* rightArrowContainer().nextTo(rightBlock.getLayout(), 'down', 40, 0);
 
   // Animate: original arrow fades out, new arrows fade in
-  yield* arrowContainer().opacity(0, 0.8);
-
   yield* waitFor(2);
 
   // Calculate decimal values from the 16-bit binary strings

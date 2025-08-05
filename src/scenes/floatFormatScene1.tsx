@@ -310,7 +310,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={signLabel}
       text={TEXT_CONTENT.SIGN_LABEL}
-      fontSize={FONT_SIZES.SMALL}
+      fontSize={FONT_SIZES.MEDIUM}
       fill={IEEE754_COLORS.sign}
       opacity={0}
     />,
@@ -320,7 +320,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={mantissaLabel}
       text={TEXT_CONTENT.MANTISSA_LABEL}
-      fontSize={FONT_SIZES.SMALL}
+      fontSize={FONT_SIZES.MEDIUM}
       fill={IEEE754_COLORS.mantissa}
       opacity={0}
     />,
@@ -330,7 +330,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={exponentLabel}
       text={TEXT_CONTENT.EXPONENT_LABEL}
-      fontSize={FONT_SIZES.SMALL}
+      fontSize={FONT_SIZES.MEDIUM}
       fill={IEEE754_COLORS.exponent}
       opacity={0}
     />,
@@ -406,9 +406,9 @@ export default makeScene2D(function* (view) {
   /* phase 5 – pop highlights with labels --------------------------- */
   // Position labels now that sciBox is in its final position
   // Center mantissa label on mantissa highlight using moveTo in world space
-  mantissaLabel().nextTo(mantissaHi(), 'down', 100);
-  signLabel().nextTo(signHighlight(), 'down', 100);
-  exponentLabel().nextTo(exponentHi(), 'down', 0);
+  mantissaLabel().nextTo(mantissaHi(), 'down', 150);
+  signLabel().nextTo(signHighlight(), 'down', 150);
+  exponentLabel().nextTo(exponentHi(), 'down', 50);
   //yield* waitFor(0.001);
   exponentLabel().alignTo(mantissaLabel(), 'up');
   //moveTo(exponentLabel(), mantissaLabel().position(), 0);
@@ -494,20 +494,6 @@ export default makeScene2D(function* (view) {
   ];
   yield* all(...elementsToHide1.map((el) => el.opacity(0, TIMING.MEDIUM)));
 
-  /* phase 6.5 – Convert to base-2 scientific notation -------------- */
-  // Convert the content from base-10 to base-2 scientific notation (written in base 10)
-  yield* all(
-    mantissaWholeTxt().text('1', TIMING.SLOW),
-    mantissaDecimalTxt().text('.125', TIMING.SLOW),
-    exponentLatex().tex(`^{-3}`, TIMING.SLOW),
-    baseLatex().tex('\\,\\times\\,2', TIMING.SLOW), // Change base from 10 to 2
-  );
-
-  yield* waitFor(TIMING.SLOW);
-
-  /* phase 6.75 – Add fractional representation -------------------- */
-  // (Commented out fractional representation section)
-
   /* phase 7 – IEEE 754 bit representation ---------------------------- */
   // Create main bit block for 8-bit float example 1 (no initial position)
   const mainBitBlock = new Bit32Block(view, {
@@ -532,6 +518,20 @@ export default makeScene2D(function* (view) {
   // Keep the boxes empty - no values should be visible
 
   yield* waitFor(TIMING.FAST);
+
+  /* phase 6.5 – Convert to base-2 scientific notation -------------- */
+  // Convert the content from base-10 to base-2 scientific notation (written in base 10)
+  yield* all(
+    mantissaWholeTxt().text('1', TIMING.SLOW),
+    mantissaDecimalTxt().text('.125', TIMING.SLOW),
+    exponentLatex().tex(`^{-3}`, TIMING.SLOW),
+    baseLatex().tex('\\,\\times\\,2', TIMING.SLOW), // Change base from 10 to 2
+  );
+
+  yield* waitFor(TIMING.SLOW);
+
+  /* phase 6.75 – Add fractional representation -------------------- */
+  // (Commented out fractional representation section)
 
   // Add spacing between groups
   yield* mainBitBlock.setGaps(BIT_BLOCK.GAP_SPACED, BIT_BLOCK.GAP_NONE, TIMING.FAST);
