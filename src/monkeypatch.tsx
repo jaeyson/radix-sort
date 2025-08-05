@@ -58,27 +58,27 @@ const nodeHelpers = {
   // Getter/setter for view position – the coordinate system which has (0, 0)
   // at the center of the screen. Recommended over the absolute position, since
   // it handles view scaling correctly.
-  viewPosition(pos?: PossibleVector2, duration?: number) {
+  viewPosition(pos?: PossibleVector2, ...args: any) {
     if (pos === undefined) {
       const res = this.view().worldToLocal().transformPoint(this.absolutePosition());
       return new Vector2(res.x, res.y);
     }
     return this.absolutePosition(
       this.view().localToWorld().transformPoint(pos),
-      duration,
+      ...args,
     );
   },
   // Shortcut for moving a node to a position of a different node.
-  to(other: Node, duration?: number): SimpleVector2Signal<Node> {
-    return this.absolutePosition(other.absolutePosition(), duration);
+  to(other: Node, ...args: any): SimpleVector2Signal<Node> {
+    return this.absolutePosition(other.absolutePosition(), ...args);
   },
   // Move along a vector in local coordinate space.
-  shift(offset: PossibleVector2, duration?: number) {
-    return this.position(this.position().add(offset), duration);
+  shift(offset: PossibleVector2, ...args: any) {
+    return this.position(this.position().add(offset), ...args);
   },
   // Move along a vector in view coordinate space.
-  absoluteShift(offset: PossibleVector2, duration?: number) {
-    return this.viewPosition(this.viewPosition().add(offset), duration);
+  absoluteShift(offset: PossibleVector2, ...args: any) {
+    return this.viewPosition(this.viewPosition().add(offset), ...args);
   },
   // Common function for nextTo and alignTo. buff is in view space.
   _next_to_align_to_helper(
@@ -101,7 +101,7 @@ const nodeHelpers = {
     return this.absolutePosition(newpos, duration);
   },
   // Move the node next to a different node in a given direction, with a buffer of size buff (in view space) inbetween. The other coordinate is centered.
-  nextTo(other: Node, dir: Direction, buff: number = 0, duration?: number) {
+  nextTo(other: Node, dir: Direction, buff: number = 0, ...args: any) {
     const mapping = (thisBox: any, otherBox: any, dir: Direction) =>
       ({
         left: [otherBox.l - thisBox.w / 2, otherBox.c.y],
@@ -109,10 +109,10 @@ const nodeHelpers = {
         up: [otherBox.c.x, otherBox.t - thisBox.h / 2],
         down: [otherBox.c.x, otherBox.b + thisBox.h / 2],
       })[dir];
-    return this._next_to_align_to_helper(other, dir, buff, mapping, 1, duration);
+    return this._next_to_align_to_helper(other, dir, buff, mapping, 1, ...args);
   },
   // Align the node to a different node in a given direction. The other coordinate is kept the same.
-  alignTo(other: Node, dir: Direction, buff: number = 0, duration?: number) {
+  alignTo(other: Node, dir: Direction, buff: number = 0, ...args: any) {
     const mapping = (thisBox: any, otherBox: any, dir: Direction) =>
       ({
         left: [otherBox.l + thisBox.w / 2, thisBox.c.y],
@@ -120,17 +120,17 @@ const nodeHelpers = {
         up: [thisBox.c.x, otherBox.t + thisBox.h / 2],
         down: [thisBox.c.x, otherBox.b - thisBox.h / 2],
       })[dir];
-    return this._next_to_align_to_helper(other, dir, buff, mapping, -1, duration);
+    return this._next_to_align_to_helper(other, dir, buff, mapping, -1, ...args);
   },
   // Move the node to the edge of a screen in a given direction.
-  toEdge(dir: Direction, buff: number = 0, duration?: number) {
+  toEdge(dir: Direction, buff: number = 0, ...args: any) {
     // hack because for a view, we actually don't want to take the BBox (if there are things outside of the screen). We could instead refactor the function above, but eh.
     const dummy = <Rect position={this.view().position()} size={this.view().size()} />;
-    const res = this.alignTo(dummy, dir, buff, duration);
+    const res = this.alignTo(dummy, dir, buff, ...args);
     dummy.dispose();
     return res;
   },
-  toCorner(corner: Corner, gapX = 0, gapY = 0, duration?: number) {
+  toCorner(corner: Corner, gapX = 0, gapY = 0, ...args: any) {
     this.save();
     const horiz: Direction = corner == 'DL' || corner == 'UL' ? 'left' : 'right';
     const vert: Direction = corner == 'UL' || corner == 'UR' ? 'up' : 'down';
@@ -138,7 +138,7 @@ const nodeHelpers = {
     this.toEdge(vert, gapY);
     const pos = this.absolutePosition();
     this.restore();
-    return this.absolutePosition(pos, duration);
+    return this.absolutePosition(pos, ...args);
   },
 };
 
