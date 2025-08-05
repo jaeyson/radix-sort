@@ -5,6 +5,8 @@ import { Solarized } from '../utilities';
 import { Bit32IntBlock } from '../utilities_bit32';
 import { MyLatex, MyTxt } from '../utilities_text';
 
+const FADE_FAST = 0.4;
+
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
   const logger = useLogger();
@@ -260,6 +262,11 @@ export default makeScene2D(function* (view) {
   const leftDecimalLabel = createRef<MyTxt>();
   const rightDecimalLabel = createRef<MyTxt>();
 
+  const leftNLabel = createRef<MyLatex>();
+  const rightNLabel = createRef<MyLatex>();
+  const leftDLabel = createRef<MyLatex>();
+  const rightDLabel = createRef<MyLatex>();
+
   view.add(
     <MyTxt
       ref={leftDecimalLabel}
@@ -282,6 +289,30 @@ export default makeScene2D(function* (view) {
     />,
   );
 
+  // Add future labels (hidden for now)
+  view.add(
+    <MyLatex ref={leftNLabel} tex={'n = 1\\,000\\,000'} fontSize={48} opacity={0} />,
+  );
+  view.add(
+    <MyLatex ref={rightNLabel} tex={'n = 1\\,000\\,000'} fontSize={48} opacity={0} />,
+  );
+  view.add(
+    <MyLatex
+      ref={leftDLabel}
+      tex={'d = 2^{16} = 65\\,536'}
+      fontSize={48}
+      opacity={0}
+    />,
+  );
+  view.add(
+    <MyLatex
+      ref={rightDLabel}
+      tex={'d = 2^{16} = 65\\,536'}
+      fontSize={48}
+      opacity={0}
+    />,
+  );
+
   // Position decimal labels below specific boxes for proper centering
   // Left: use box 7 (8th box, 0-indexed) - middle of visible 16 bits
   // Right: use box 23 (24th box, 0-indexed) - middle of visible 16 bits
@@ -292,4 +323,40 @@ export default makeScene2D(function* (view) {
   yield* all(leftDecimalLabel().opacity(1, 0.8), rightDecimalLabel().opacity(1, 0.8));
 
   yield* waitFor(3);
+
+  // Transform decimal labels into fire emojis
+  yield* all(
+    leftDecimalLabel().opacity(0, FADE_FAST),
+    rightDecimalLabel().opacity(0, FADE_FAST),
+  );
+  leftDecimalLabel().text('🔥');
+  rightDecimalLabel().text('🔥');
+  leftDecimalLabel().fontSize(100);
+  rightDecimalLabel().fontSize(100);
+  yield* leftDecimalLabel().nextTo(leftBoxes[7], 'down', 20, 0);
+  yield* rightDecimalLabel().nextTo(rightBoxes[23], 'down', 20, 0);
+
+  // Position n and d labels
+  yield* leftNLabel().nextTo(leftDecimalLabel(), 'down', 20, 0);
+  yield* rightNLabel().nextTo(rightDecimalLabel(), 'down', 20, 0);
+  yield* leftDLabel().nextTo(leftNLabel(), 'down', 10, 0);
+  yield* rightDLabel().nextTo(rightNLabel(), 'down', 10, 0);
+
+  // Align left edges of n and d labels with decimal labels
+  yield* all(
+    leftNLabel().alignTo(leftDecimalLabel(), 'left', 0, 0),
+    leftDLabel().alignTo(leftDecimalLabel(), 'left', 0, 0),
+    rightNLabel().alignTo(rightDecimalLabel(), 'left', 0, 0),
+    rightDLabel().alignTo(rightDecimalLabel(), 'left', 0, 0),
+  );
+
+  yield* all(
+    leftDecimalLabel().opacity(1, FADE_FAST),
+    rightDecimalLabel().opacity(1, FADE_FAST),
+    leftNLabel().opacity(1, FADE_FAST),
+    rightNLabel().opacity(1, FADE_FAST),
+    leftDLabel().opacity(1, FADE_FAST),
+    rightDLabel().opacity(1, FADE_FAST),
+  );
+  yield* waitFor(2);
 });

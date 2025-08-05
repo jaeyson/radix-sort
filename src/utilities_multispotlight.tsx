@@ -55,7 +55,7 @@ export class MultiSpotlight {
     // Create cached overlay with dark background
     this.view.add(
       <Layout ref={this.overlay} zIndex={cfg.zIndex ?? 100} opacity={0} cache>
-        <Rect width={1920} height={1080} fill={this.dimColor} />
+        <Rect width={100000} height={100000} fill={this.dimColor} />
       </Layout>,
     );
   }

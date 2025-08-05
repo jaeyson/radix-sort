@@ -28,7 +28,9 @@ import {
 
 export interface SorterProps extends NodeProps {
   nBuckets?: number;
-  funnelColor?: string ;
+  funnelColor?: string;
+  queueBase?: number;
+  queueOffset?: number;
 }
 
 export interface SortableNode {
@@ -54,6 +56,7 @@ export class Sorter extends Node {
   bucketWidth: number = 100;
   bucketHeight: number = 200;
   queueOffset: number = 90;
+  queueBase: number = 150;
 
   funnelColor: string;
 
@@ -68,12 +71,18 @@ export class Sorter extends Node {
 
   queuedNodePos(i: number): Vector2 {
     const queueHeadPosition = this.position().add(this.funnel().position());
-    return queueHeadPosition.add([this.queueOffset * i + 150, 0]);
+    return queueHeadPosition.add([this.queueOffset * i + this.queueBase, 0]);
   }
 
   public constructor(props?: SorterProps) {
     super({ ...props });
     this.nBuckets = props.nBuckets ?? 10;
+    if ((props as any)?.queueBase !== undefined) {
+      this.queueBase = (props as any).queueBase;
+    }
+    if ((props as any)?.queueOffset !== undefined) {
+      this.queueOffset = (props as any).queueOffset;
+    }
     this.buckets = createRef<Node>();
     this.bucketFloors = [];
     this.funnel = createRef<Node>();

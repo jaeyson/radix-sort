@@ -3,17 +3,23 @@ import {
   all,
   chain,
   createRef,
+  linear,
+  PossibleVector2,
   Reference,
   sequence,
   ThreadGenerator,
+  useLogger,
+  Vector2,
   waitFor,
 } from '@motion-canvas/core';
 
 import { DIGIT_COLORMAP, Digits } from '../components/digits';
 import { Sorter } from '../components/sorter';
 import { Solarized } from '../utilities';
+import { playRandomClickSound } from '../utilities_audio';
+import { BoundingRect } from '../utilities_components';
 import { MultiSpotlight } from '../utilities_multispotlight';
-import { MyTxt } from '../utilities_text';
+import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
@@ -256,9 +262,316 @@ export default makeScene2D(function* (view) {
   // No need to change them - they already have highlight(0) from earlier
 
   yield* sorter2().consumeAll((x) => Math.floor(x / 10));
-  yield* sorter2().outputAll([0, 100], false);
+  const finalTwoDigitOutput = yield* sorter2().outputAll([0, 100], false);
 
   yield* waitFor(3);
   yield* all(cameraRef().position([0, -150], 1), cameraRef().scale(0.6, 1));
+  yield* waitFor(1);
+
+  // Add highlight rectangles next to both bucket sorts
+  const firstSorterHighlight = createRef<BoundingRect>();
+  const secondSorterHighlight = createRef<BoundingRect>();
+
+  cameraRef().add(
+    <BoundingRect
+      ref={firstSorterHighlight}
+      opacity={0}
+      direction="row"
+      gap={10}
+      alignItems="center"
+    >
+      <MyLatex
+        tex="\text{Less-significant Bucketsort }"
+        fontSize={40}
+        fill={Solarized.textDarkBg}
+      />
+      <MyTxt text="🔥" fontSize={40} />
+    </BoundingRect>,
+  );
+
+  cameraRef().add(
+    <BoundingRect
+      ref={secondSorterHighlight}
+      opacity={0}
+      direction="row"
+      gap={10}
+      alignItems="center"
+    >
+      <MyLatex
+        tex="\text{More-significant Bucketsort }"
+        fontSize={40}
+        fill={Solarized.textDarkBg}
+      />
+      <MyTxt text="🔥" fontSize={40} />
+    </BoundingRect>,
+  );
+
+  // Position next to the sorters
+  yield* firstSorterHighlight().nextTo(sorter1(), 'right', 200, 0);
+  yield* secondSorterHighlight().nextTo(sorter2(), 'right', 200, 0);
+
+  // Show the highlights with staggered timing
+  yield* firstSorterHighlight().opacity(1, 0.8);
+  yield* waitFor(1);
+  yield* secondSorterHighlight().opacity(1, 0.8);
+  yield* waitFor(2);
+
+  yield* all(
+    firstSorterHighlight().opacity(0, 0.8),
+    secondSorterHighlight().opacity(0, 0.8),
+  );
+  yield* waitFor(2);
+
+  // STEP 1: Add leftmost digits to create 3-digit numbers for ALL sequences
+  const leftmostDigits = [
+    '2',
+    '2',
+    '0',
+    '0',
+    '7',
+    '1',
+    '0',
+    '8',
+    '1',
+    '5',
+    '2',
+    '1',
+    '4',
+  ];
+
+  // Helper function for consistent movement speed (same as Sorter)
+  const moveAtConstantSpeed = (node: Node, pos: PossibleVector2) => {
+    const distance = new Vector2(pos).sub(node.position()).magnitude;
+    const speedPixelsPerSecond = 800;
+    return node.position(pos, distance / speedPixelsPerSecond, linear);
+  };
+
+  // Helper function to convert 2-digit to 3-digit
+  const convertTo3Digit = (value: number) => {
+    const twoDigit = value < 10 ? `0${value}` : `${value}`;
+    const origIdx = numbers.findIndex((num) => num === twoDigit);
+    const leftDigit = origIdx >= 0 ? leftmostDigits[origIdx] : '1';
+    return leftDigit + twoDigit;
+  };
+
+  /**
+   * In-place upgrade of a whole row from 2-digit to 3-digit numbers.
+   * For every position i do:
+   *   1) shove nodes i..end right by one digitWidth
+   *   2) cross-fade the old 2-digit glyph into its 3-digit version
+   *      so that their right edges stay aligned.
+   *
+   * @param row           references or {node,value} objects in visual order
+   * @param valueOf       how to obtain the numeric value from row[k]
+   * @param highlightIdx  which digit (0 = LSD, 1, 2 …) to keep highlighted
+   *                      or  null  for "no highlight"
+   * @returns Digits[]    upgraded nodes in the same order
+   */
+  function* addDigitsSequentially(
+    row: (Reference<Digits> | { node: Digits; value: number })[],
+    valueOf: (item: any, i: number) => number,
+    highlightIdx: number | null,
+    playSound: boolean = false,
+  ): ThreadGenerator {
+    // pull out the Digits nodes
+    const nodes = row.map((r) => ('node' in r ? r.node : r()));
+
+    // approximate width of ONE digit (take half of the first glyph's width)
+    const digitWidth = nodes[0].cacheBBox().width / 3;
+
+    for (let i = 0; i < nodes.length; i++) {
+      if (playSound) playRandomClickSound();
+      const oldNode = nodes[i];
+      const newValue = convertTo3Digit(valueOf(row[i], i));
+
+      /* ── step 1 ────────────────────────────────────────────────────────── */
+      yield* all(
+        ...nodes
+          .slice(i)
+          .map((n) => moveAtConstantSpeed(n, n.position().addX(digitWidth))),
+      );
+
+      /* ── step 2 ────────────────────────────────────────────────────────── */
+      const newRef = createRef<Digits>();
+      cameraRef().add(
+        <Digits
+          ref={newRef}
+          num={newValue}
+          layout
+          position={oldNode.position()} // initial pos = old glyph's pos
+          opacity={0}
+        />,
+      );
+
+      // right-align the new glyph with the old one
+      newRef().moveBelow(oldNode);
+      yield* newRef().alignTo(oldNode, 'right', 0, 0);
+
+      if (highlightIdx !== null) yield* newRef().highlight(highlightIdx, 0);
+
+      yield* all(oldNode.opacity(0, 0.15), newRef().opacity(1, 0.15));
+
+      oldNode.remove();
+      nodes[i] = newRef(); // keep array up-to-date
+    }
+
+    return nodes;
+  }
+
+  // Apply sequential digit addition to all three rows simultaneously
+  let topNodes: Digits[], middleNodes: Digits[], bottomNodes: Digits[];
+
+  yield* all(
+    (function* () {
+      topNodes = yield* addDigitsSequentially(
+        copiedNumbers, // TOP – grey
+        (_item, i) =>
+          typeof numbers[i] === 'string' ? parseInt(numbers[i]) : numbers[i],
+        null,
+        true,
+      );
+    })(),
+    (function* () {
+      middleNodes = yield* addDigitsSequentially(
+        intermediateNumbers, // MIDDLE – red rightmost
+        (item) => item.value,
+        0,
+        false,
+      );
+    })(),
+    (function* () {
+      bottomNodes = yield* addDigitsSequentially(
+        finalTwoDigitOutput, // BOTTOM – blue middle
+        (item) => item.value,
+        1,
+        false,
+      );
+    })(),
+  );
+
+  // Highlighting is automatically applied by addDigitsSequentially based on highlightIdx parameter
+
+  yield* waitFor(1);
+
+  // STEP 2: MultiSpotlight to show groups by hundreds digit in the BOTTOM sequence
+  const digitGroupSpotlight = new MultiSpotlight(cameraRef(), {
+    borderColor: Solarized.yellow,
+    borderWidth: 3,
+    zIndex: 200,
+  });
+
+  // initial show will be triggered after first target group
+
+  // Show groups by hundreds digit (1, 2, 3) in the bottom sequence only
+  const logger = useLogger();
+  let firstGroup = true;
+  for (let h = 0; h <= 2; h++) {
+    const matchingNodes: Digits[] = [];
+    bottomNodes.forEach((node, i) => {
+      const valueStr = (node as Digits).digits
+        .map((d) => d.text())
+        .reverse()
+        .join('');
+      const firstDigit = parseInt(valueStr[0]);
+      if (firstDigit === h) matchingNodes.push(node);
+    });
+
+    const valuesInGroup = matchingNodes.map((node) =>
+      (node as Digits).digits
+        .map((d) => d.text())
+        .reverse()
+        .join(''),
+    );
+    logger.debug(`Hundreds group ${h} -> [${valuesInGroup.join(', ')}]`);
+    if (matchingNodes.length <= 1) continue;
+
+    const targets = matchingNodes.map((node, i) => ({
+      ref: () => node,
+      pad: 20,
+      border: false,
+      shape: 'circle' as const,
+      id: `hundreds-${h}-${i}`,
+    }));
+
+    logger.debug(`Targets for group ${h}: ` + targets.map((t) => t.id).join(','));
+
+    if (firstGroup) {
+      digitGroupSpotlight.clearTargets();
+      digitGroupSpotlight.addStickyTargets(targets);
+      yield* digitGroupSpotlight.show(0.4);
+      firstGroup = false;
+    } else {
+      yield* digitGroupSpotlight.clearAnimatedTargets(0.2);
+      digitGroupSpotlight.addStickyTargets(targets);
+      yield* digitGroupSpotlight.show(0.4);
+    }
+    yield* waitFor(0.8);
+  }
+
+  yield* digitGroupSpotlight.hide(0.5);
+  yield* waitFor(1);
+
+  // STEP 3: Final sort - copy only the bottom sequence
+  yield* cameraRef().position([0, -600], 1);
+
+  const sorter3 = createRef<Sorter>();
+  cameraRef().add(<Sorter ref={sorter3} y={1300} opacity={0} queueOffset={120} />);
+  yield* (sorter3().funnel().children()[0] as any).fill(DIGIT_COLORMAP[2], 0);
+  yield* sorter3().opacity(1, 1);
+
+  // Set sorter to green for leftmost digit sorting
+  yield* waitFor(1);
+
+  // Copy bottom sequence for the third sort
+  const forFinalSort: { node: Digits; value: number }[] = [];
+  for (let i = 0; i < bottomNodes.length; i++) {
+    const node = bottomNodes[i];
+    const copied = createRef<Digits>();
+    const num = (node as any)
+      .children()
+      .map((c: any) => c.text())
+      .join('');
+
+    cameraRef().add(
+      <Digits ref={copied} num={num} layout={true} position={node.position()} />,
+    );
+
+    copied().moveBelow(node);
+    forFinalSort.push({ node: copied(), value: parseInt(num) });
+  }
+
+  // Highlight leftmost digits (index 2) in green
+  yield* all(...forFinalSort.map((item) => item.node.highlight(2, 0.5)));
+  yield* waitFor(1);
+
+  // STEP 4: Execute final sort
+  sorter3().moveToTop();
+  yield* sorter3().queueUpAll(forFinalSort);
+  yield* sorter3().consumeAll((x) => Math.floor(x / 100));
+  const finalSortedOutput = yield* sorter3().outputAll([0, 100], false);
+
+  yield* waitFor(1);
+
+  // STEP 5: Final spotlight on completely sorted sequence
+  const finalSpotlight = new MultiSpotlight(cameraRef(), {
+    borderColor: Solarized.green,
+    borderWidth: 4,
+    zIndex: 200,
+  });
+
+  const finalTargets = finalSortedOutput.map((item, i) => ({
+    ref: () => item.node,
+    pad: 25,
+    border: false,
+    shape: 'rect' as const,
+    id: `final-sorted-${i}`,
+  }));
+
+  yield* finalSpotlight.addAnimatedTargets(finalTargets, 0.7);
+  yield* finalSpotlight.show(0.5);
+
   yield* waitFor(3);
+
+  yield* finalSpotlight.hide(0.5);
+  yield* waitFor(1);
 });
