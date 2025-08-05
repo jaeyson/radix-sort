@@ -63,7 +63,6 @@ console.assert(
 
 // Text content constants
 export const TEXT_CONTENT = {
-  SIGN_PLUS: '+',
   DECIMAL_POINT: '',
   EXPONENT_BASE: ' × 2',
   SIGN_LABEL: 'sign',

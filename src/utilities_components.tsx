@@ -7,59 +7,14 @@ import { MyLatex, MyTxt } from './utilities_text';
 export class BoundingRect extends Rect {
   constructor(props: RectProps) {
     super({
-      stroke: Solarized.blue,
-      fill: Solarized.base3,
+      fill: Solarized.base03,
       radius: 30,
-      lineWidth: 5,
-      padding: [40, 60],
+      padding: 40, //[40, 60],
+      layout: true,
       ...props,
     });
   }
 }
-
-// Highlight styling constants
-export const HIGHLIGHT_STYLE = {
-  RADIUS: 15,
-  STROKE_WIDTH: 5,
-  PADDING: 10,
-  OPACITY: 0.3,
-} as const;
-
-// Reusable highlight rectangle that follows a target element
-export const HighlightRect = ({
-  targetRef,
-  stroke,
-  fill,
-  radius = HIGHLIGHT_STYLE.RADIUS,
-  lineWidth = HIGHLIGHT_STYLE.STROKE_WIDTH,
-  padding = HIGHLIGHT_STYLE.PADDING,
-  ref,
-  ...props
-}: {
-  targetRef: () => MyTxt | Layout;
-  stroke: string;
-  fill: string;
-  radius?: number;
-  lineWidth?: number;
-  padding?: number;
-  ref?: any;
-  [key: string]: any;
-}) => (
-  <Rect
-    ref={ref}
-    layout={false}
-    radius={radius}
-    stroke={stroke}
-    fill={fill}
-    lineWidth={lineWidth}
-    width={() => targetRef().width() + padding}
-    height={() => targetRef().height() + padding}
-    position={() => targetRef().position()}
-    opacity={0}
-    scale={0}
-    {...props}
-  />
-);
 
 // Dynamic TeX underbrace: re-typesets (no scaleX), full brace, correct length.
 type UnderbraceProps = {

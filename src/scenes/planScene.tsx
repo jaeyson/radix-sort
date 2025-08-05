@@ -12,7 +12,7 @@ export default makeScene2D(function* (view) {
   view.add(
     <MyLatex
       ref={header}
-      tex="\text{Plan}"
+      tex="\text{The plan:}"
       fontSize={64}
       fontWeight={700}
       fill={Solarized.text}

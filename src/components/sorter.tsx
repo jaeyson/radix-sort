@@ -28,6 +28,7 @@ import {
 
 export interface SorterProps extends NodeProps {
   nBuckets?: number;
+  funnelColor?: string ;
 }
 
 export interface SortableNode {
@@ -54,6 +55,8 @@ export class Sorter extends Node {
   bucketHeight: number = 200;
   queueOffset: number = 90;
 
+  funnelColor: string;
+
   public bucketPos(i: number, absolute = true): Vector2 {
     const relative = new Vector2((i - this.nBuckets / 2 + 0.5) * this.bucketWidth, 0);
     if (absolute) {
@@ -79,6 +82,7 @@ export class Sorter extends Node {
       { length: this.nBuckets },
       () => [] as SortableNode[],
     );
+    this.funnelColor = props.funnelColor || Solarized.gray;
 
     this.add(
       <>
@@ -98,7 +102,7 @@ export class Sorter extends Node {
               [40, 70],
             ]}
             lineWidth={3}
-            fill={Solarized.green}
+            fill={this.funnelColor}
           />
         </Node>
       </>,
@@ -159,7 +163,7 @@ export class Sorter extends Node {
     // bfsSounds[bucket].play();
     marbleBounceSounds[random.nextInt(0, marbleBounceSounds.length)]
       // .detune(random.nextInt(-100, 100))
-      .gain(-6)
+      .gain(-11)
       .play(0);
 
     yield* all(
@@ -241,13 +245,13 @@ export class Sorter extends Node {
         const hitGroundDelay = delaySec + (1 + j) * delayPerStep + fallLength;
         marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
           .detune(random.nextInt(-100, 100))
-          .gain(-5)
+          .gain(-10)
           .play(hitGroundDelay);
 
         // Horizontal hit
         marbleHitSounds[random.nextInt(0, marbleHitSounds.length)]
           .detune(random.nextInt(-100, 100))
-          .gain(-10)
+          .gain(-15)
           .play(hitGroundDelay + horizontalMoveTime);
       }
 

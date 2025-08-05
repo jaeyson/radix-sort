@@ -22,7 +22,7 @@ export default makeScene2D(function* (view) {
 
   // ───────── layout constants ──────────
   const R = 250; // circle radius (slightly smaller than 276)
-  const OPACITY = 0.35; // lower = more transparent, better overlap visibility
+  const OPACITY = 1; // lower = more transparent, better overlap visibility
 
   const positions = {
     red: new Vector2(0, -R * 0.9), // top
@@ -33,10 +33,10 @@ export default makeScene2D(function* (view) {
 
   // Text positions pushed further out from circle centers
   const textPositions = {
-    red: new Vector2(0, -R * 1.4), // top text pushed further out
-    green: new Vector2(-R * 1.4, 0), // left text pushed further out
-    blue: new Vector2(0, R * 1.4), // bottom text pushed further out
-    yellow: new Vector2(R * 1.4, 0), // right text pushed further out
+    red: new Vector2(0, -R * 1.0), // top text pushed further out
+    green: new Vector2(-R * 1.1, 0), // left text pushed further out
+    blue: new Vector2(0, R * 1.0), // bottom text pushed further out
+    yellow: new Vector2(R * 0.9, R * 0.1), // right text pushed further out
   } as const;
 
   // Custom text shifts for fine-tuning positions
@@ -54,10 +54,10 @@ export default makeScene2D(function* (view) {
   } as const;
 
   const colours = {
-    red: '#ff6d6d', // saturated red
-    green: '#70d070', // saturated green
-    blue: '#6ca6ff', // saturated blue
-    yellow: '#ffd560', // saturated yellow
+    red: 'rgba(255, 109, 109, 0.35)', // saturated red
+    green: 'rgba(112, 208, 112, 0.35)', // saturated green
+    blue: 'rgba(108, 166, 255, 0.35)', // saturated blue
+    yellow: 'rgba(255, 213, 96, 0.35)', // saturated yellow
     stroke: '#444', // darker stroke
   } as const;
 
@@ -92,29 +92,30 @@ export default makeScene2D(function* (view) {
         opacity={0} // back to starting invisible
         scale={0} // back to starting scale 0
         // NO compositeOperation - using transparency for overlap effect
-      />,
+      >
+        <MyTxt
+          ref={labels[key]}
+          text={
+            key === 'red'
+              ? 'What you\nlove'
+              : key === 'green'
+                ? "What you\'re\ngood at"
+                : key === 'blue'
+                  ? 'What you can\nbe paid for'
+                  : 'What the world\nneeds'
+          }
+          fontSize={36}
+          fontWeight={600}
+          fill={'#333'}
+          textAlign={'center'}
+          position={textPositions[key].add(textShifts[key]).div(2.4)}
+          opacity={0}
+        />
+        ,
+      </Circle>,
     );
 
-    view.add(
-      <MyTxt
-        ref={labels[key]}
-        text={
-          key === 'red'
-            ? 'What you\nlove'
-            : key === 'green'
-              ? "What you\'re\ngood at"
-              : key === 'blue'
-                ? 'What you can\nbe paid for'
-                : 'What the world\nneeds'
-        }
-        fontSize={30}
-        fontWeight={600}
-        fill={'#333'}
-        textAlign={'center'}
-        position={textPositions[key].add(textShifts[key])}
-        opacity={0}
-      />,
-    );
+    view.add();
   });
 
   // Debug: Check circle references
@@ -152,7 +153,7 @@ export default makeScene2D(function* (view) {
       <MyTxt
         ref={intRefs[i]}
         text={d.txt}
-        fontSize={26}
+        fontSize={36}
         fill={'#444'}
         textAlign={'center'}
         position={d.pos.add(textShifts[d.txt as keyof typeof textShifts])}

@@ -1,4 +1,4 @@
-import { Circle, Layout, makeScene2D, Node, Rect } from '@motion-canvas/2d';
+import { Circle, Layout, Line, makeScene2D, Node, Rect } from '@motion-canvas/2d';
 import {
   all,
   chain,
@@ -10,10 +10,10 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 
-import { digitColormap, Digits } from '../components/digits';
+import { DIGIT_COLORMAP, Digits } from '../components/digits';
 import { Sorter } from '../components/sorter';
 import { commonNumbers, Solarized } from '../utilities';
-import { HighlightRect } from '../utilities_components';
+import { BoundingRect } from '../utilities_components';
 import { Spotlight } from '../utilities_spotlight';
 import { MyLatex, MyTxt } from '../utilities_text';
 
@@ -27,7 +27,9 @@ export default makeScene2D(function* (view) {
   const sorter = createRef<Sorter>();
   const sorter2 = createRef<Sorter>();
   cameraRef().add(<Sorter ref={sorter} />);
-  cameraRef().add(<Sorter ref={sorter2} y={600} opacity={0} />);
+  cameraRef().add(
+    <Sorter ref={sorter2} y={600} opacity={0} funnelColor={DIGIT_COLORMAP[0]} />,
+  );
 
   const numbers = commonNumbers;
   const numbersRefs: Reference<Digits>[] = [];
@@ -55,7 +57,7 @@ export default makeScene2D(function* (view) {
 
   yield* all(
     ...numbersRefs.map((num) => num().highlight(1, 0.5)),
-    (sorter().funnel().children()[0] as any).fill(digitColormap[1], 1),
+    (sorter().funnel().children()[0] as any).fill(DIGIT_COLORMAP[1], 1),
   );
   yield* waitFor(1);
 
@@ -121,14 +123,12 @@ export default makeScene2D(function* (view) {
   yield* waitFor(0.5);
 
   // Create single spotlight that we'll reuse
+  const SPOTLIGHT_PADDING = 20;
   const spotlight = new Spotlight(view, {
     initialWidth: 100,
     initialHeight: 60,
     initialPosition: new Vector2(0, 0),
     dimOpacity: 0.6,
-    showBorder: true,
-    borderColor: Solarized.yellow,
-    borderWidth: 3,
   });
 
   // Initially hide the spotlight
@@ -166,13 +166,17 @@ export default makeScene2D(function* (view) {
 
     // Move and resize spotlight, show it if first time
     if (firstSpotlight) {
-      yield* spotlight.moveAndResize(new Vector2(centerX, centerY), [width, height], 0);
+      yield* spotlight.moveAndResize(
+        new Vector2(centerX, centerY),
+        [width + SPOTLIGHT_PADDING, height + SPOTLIGHT_PADDING],
+        0,
+      );
       yield* spotlight.show(0.5);
       firstSpotlight = false;
     } else {
       yield* spotlight.moveAndResize(
         new Vector2(centerX, centerY),
-        [width, height],
+        [width + SPOTLIGHT_PADDING, height + SPOTLIGHT_PADDING],
         0.5,
       );
     }
@@ -202,7 +206,6 @@ export default makeScene2D(function* (view) {
   }));
 
   // Create text box for operations info
-  const operationsBox = createRef<Rect>();
   const operationsContainer = createRef<Layout>();
   const firstLine = createRef<Layout>();
   const secondLine = createRef<Layout>();
@@ -215,45 +218,42 @@ export default makeScene2D(function* (view) {
   const arrowText = createRef<MyLatex>();
   const operationsText = createRef<MyLatex>();
 
-  // Add HighlightRect first so it renders behind the text
-  cameraRef().add(
-    <HighlightRect
-      ref={operationsBox}
-      targetRef={() => operationsContainer()}
-      stroke={Solarized.blue}
-      fill={Solarized.base3}
-      padding={40}
-      opacity={0}
-    />,
-  );
-
   // Create container with two separate lines - Layout will automatically arrange them
   cameraRef().add(
-    <Layout
+    <BoundingRect
       ref={operationsContainer}
-      layout
       x={600}
-      y={450}
+      y={400}
       opacity={0}
       direction="column"
       gap={20}
       alignItems="center"
     >
       <Layout ref={firstLine} layout direction="row" gap={10} alignItems="end">
-        <MyLatex ref={firstNumber} tex="10" fontSize={32} fill={Solarized.text} />
-        <MyLatex ref={timesText} tex="\times" fontSize={32} fill={Solarized.text} />
+        <MyLatex ref={firstNumber} tex="10" fontSize={32} fill={Solarized.textDarkBg} />
+        <MyLatex
+          ref={timesText}
+          tex="\times"
+          fontSize={32}
+          fill={Solarized.textDarkBg}
+        />
         <MyLatex
           ref={bucketsortText}
           tex="\text{Bucketsort with }"
           fontSize={32}
-          fill={Solarized.text}
+          fill={Solarized.textDarkBg}
         />
-        <MyLatex ref={secondNumber} tex="10" fontSize={32} fill={Solarized.text} />
+        <MyLatex
+          ref={secondNumber}
+          tex="10"
+          fontSize={32}
+          fill={Solarized.textDarkBg}
+        />
         <MyLatex
           ref={bucketsText}
           tex="\text{ buckets}"
           fontSize={32}
-          fill={Solarized.text}
+          fill={Solarized.textDarkBg}
         />
       </Layout>
       <Layout ref={secondLine} layout direction="row" gap={10} alignItems="end">
@@ -261,18 +261,23 @@ export default makeScene2D(function* (view) {
           ref={arrowText}
           tex="\Rightarrow"
           fontSize={32}
-          fill={Solarized.text}
+          fill={Solarized.textDarkBg}
         />
-        <MyLatex ref={thirdNumber} tex="100" fontSize={32} fill={Solarized.text} />
+        <MyLatex
+          ref={thirdNumber}
+          tex="100"
+          fontSize={32}
+          fill={Solarized.textDarkBg}
+        />
         <MyLatex
           ref={operationsText}
           tex="\text{ operations}"
           fontSize={32}
-          fill={Solarized.text}
+          fill={Solarized.textDarkBg}
           marginBottom={-5}
         />
       </Layout>
-    </Layout>,
+    </BoundingRect>,
   );
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -293,46 +298,26 @@ export default makeScene2D(function* (view) {
     yield* all(...queued.map(({ node }) => node.unhighlight(0.5)));
   }
 
-  function* fadeInOps(opsBox: any, opsContainer: any) {
+  function* updateNumbers(pairs: [MyLatex, string][]) {
+    yield* all(...pairs.map(([tex, str]) => tex.opacity(0, 0.4)));
     yield* all(
-      opsBox.opacity(1, 0.8),
-      opsBox.scale(1, 0.8),
-      opsContainer.opacity(1, 0.8),
+      ...pairs.map(([tex, str]) =>
+        (function* () {
+          const size = tex.size();
+          yield* tex.tex(str, 0);
+          tex.save();
+          tex.size(size);
+          yield* tex.restore(0.5);
+        })(),
+      ),
     );
-  }
-
-  function* updateNumbers(
-    first: any,
-    second: any,
-    third: any,
-    newA: string,
-    newB: string,
-    newC: string,
-  ) {
-    // fade out one by one
-    yield* first.opacity(0, 0.3);
-    yield* second.opacity(0, 0.3);
-    yield* third.opacity(0, 0.3);
-    // swap tex
-    yield* all(first.tex(newA, 0), second.tex(newB, 0), third.tex(newC, 0));
-    // fade in one by one
-    yield* first.opacity(1, 0.2);
-    yield* second.opacity(1, 0.2);
-    yield* third.opacity(1, 0.2);
-  }
-
-  function* fadeOutOps(opsBox: any, opsContainer: any) {
-    yield* all(
-      opsBox.opacity(0, 0.5),
-      opsBox.scale(0, 0.5),
-      opsContainer.opacity(0, 0.5),
-    );
+    yield* all(...pairs.map(([tex, str]) => tex.opacity(1, 0.4)));
   }
 
   // ────────────────────────────────────────────────────────────────────────────
   // main second-pass loop
   // ────────────────────────────────────────────────────────────────────────────
-  yield* (sorter2().funnel().children()[0] as any).fill(digitColormap[0], 1);
+  sorter2().moveToTop();
 
   const total = numbers.length;
   let processed = 0;
@@ -356,25 +341,23 @@ export default makeScene2D(function* (view) {
 
     if (!shown && progress >= 1 / 3) {
       // first threshold
-      yield* fadeInOps(operationsBox(), operationsContainer());
+      yield* operationsContainer().opacity(1, 0.8);
       shown = true;
     }
 
     if (!updated && progress >= 2 / 3) {
       // second threshold
-      yield* updateNumbers(
-        firstNumber(),
-        secondNumber(),
-        thirdNumber(),
-        '2^{16}',
-        '2^{16}',
-        '2^{32}',
-      );
+      yield* updateNumbers([
+        [firstNumber(), '2^{16}'],
+        [secondNumber(), '2^{16}'],
+        [thirdNumber(), '2^{32}'],
+      ]);
+      yield* waitFor(1);
       updated = true;
     }
   }
 
-  if (shown) yield* fadeOutOps(operationsBox(), operationsContainer());
+  if (shown) yield* operationsContainer().opacity(0, 0.5);
 
   yield* waitFor(5);
 });

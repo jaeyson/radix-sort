@@ -12,12 +12,11 @@ import {
 
 import { Solarized } from '../utilities';
 import { lensSounds, playSuckSound } from '../utilities_audio';
-import { IEEE754_COLORS, IEEE754_FIELDS } from '../utilities_bit32';
 import { MyTxt } from '../utilities_text';
 
 // Scene constants
 const LENS_RADIUS = 450;
-const LENS_STROKE = 12;
+const LENS_STROKE = 30;
 const SPAWN_INTERVAL = 0.1; // spawn quickly
 const BIT_COUNT = 20; // about 20 bit strings as requested
 const ARRIVAL_DURATION = 0.5; // time for bit strings to arrive at their positions
@@ -129,7 +128,7 @@ export default makeScene2D(function* (view) {
       {/* Reddish background circle */}
       <Circle
         size={LENS_RADIUS * 2}
-        fill={'rgba(220, 50, 47, 0.2)'} // background + 20% red opacity
+        //        fill={'rgba(220, 50, 47, 0.2)'} // background + 20% red opacity
         position={() => lens().position()}
       />
       {/* Floats go here */}
@@ -156,12 +155,12 @@ export default makeScene2D(function* (view) {
         size={LENS_RADIUS * 2}
         stroke={Solarized.blue}
         lineWidth={LENS_STROKE}
-        fill={'rgba(38, 139, 210, 0.20)'}
+        //        fill={'rgba(38, 139, 210, 0.20)'}
       />
       <Line
         ref={lensHandle}
         points={[
-          [LENS_RADIUS * 0.7, LENS_RADIUS * 0.7],
+          [LENS_RADIUS * Math.pow(0.5, 0.5), LENS_RADIUS * Math.pow(0.5, 0.5)],
           [LENS_RADIUS * 1.7, LENS_RADIUS * 1.7],
         ]}
         stroke={Solarized.blue}
@@ -307,6 +306,7 @@ export default makeScene2D(function* (view) {
         fontSize={60}
         position={() => bitRef().position()}
         opacity={() => bitRef().opacity()}
+        fill={Solarized.blue}
       />,
     );
 
@@ -318,6 +318,7 @@ export default makeScene2D(function* (view) {
         fontSize={60}
         position={() => bitRef().position()}
         opacity={() => bitRef().opacity()}
+        fill={Solarized.red}
       />,
     );
 

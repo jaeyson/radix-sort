@@ -11,7 +11,7 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 
-import { digitColormap, Digits } from '../components/digits';
+import { DIGIT_COLORMAP, Digits } from '../components/digits';
 import { Sorter } from '../components/sorter';
 import { commonNumbers, Solarized } from '../utilities';
 import { playSuckSound } from '../utilities_audio';
@@ -77,7 +77,7 @@ export default makeScene2D(function* (view) {
   // THEN highlight the first digits and turn sorter blue
   yield* all(
     ...numbersRefs.map((num) => num().highlight(1, 0.5)),
-    (sorter().funnel().children()[0] as any).fill(digitColormap[1], 1),
+    (sorter().funnel().children()[0] as any).fill(DIGIT_COLORMAP[1], 1),
   );
   yield* waitFor(1);
 

@@ -122,6 +122,7 @@ export class LensSystem {
     // INSIDE
     const inside = createRef<Node>();
     this.insideRoot().add(<Node ref={inside} opacity={opts.initialOpacity ?? 0} />);
+    //inside().add(<Rect fill={Solarized.background} size={5000} zIndex={-100000}/>);
     opts.buildInside?.(inside());
 
     // Put the inside background under insideStatic so it is centered in the lens
