@@ -8,6 +8,8 @@ import {
   Vector2,
 } from '@motion-canvas/core';
 
+import { DEFAULT_SPOTLIGHT_DIM_OPACITY } from './utilities_multispotlight';
+
 export interface SpotlightConfig {
   /**
    * Initial width of the spotlight rectangle
@@ -29,7 +31,7 @@ export interface SpotlightConfig {
 
   /**
    * Opacity of the dimming overlay
-   * @default 0.7
+   * @default DEFAULT_SPOTLIGHT_DIM_OPACITY (0.5)
    */
   dimOpacity?: number;
 
@@ -87,8 +89,10 @@ export class Spotlight {
       initialWidth: config.initialWidth ?? 400,
       initialHeight: config.initialHeight ?? 300,
       initialPosition: config.initialPosition ?? Vector2.zero,
-      dimOpacity: config.dimOpacity ?? 0.7,
-      dimColor: config.dimColor ?? `rgba(0, 0, 0, ${config.dimOpacity ?? 0.7})`,
+      dimOpacity: config.dimOpacity ?? DEFAULT_SPOTLIGHT_DIM_OPACITY,
+      dimColor:
+        config.dimColor ??
+        `rgba(0, 0, 0, ${config.dimOpacity ?? DEFAULT_SPOTLIGHT_DIM_OPACITY})`,
       showBorder: config.showBorder ?? true,
       borderColor: config.borderColor ?? 'rgba(255, 255, 255, 0.3)',
       borderWidth: config.borderWidth ?? 2,

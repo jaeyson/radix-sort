@@ -5,6 +5,7 @@ import { all, createRef, sequence, Vector2, waitFor } from '@motion-canvas/core'
 import rawBucketSortData from '../../code/log.bucketsort?raw';
 import { Solarized } from '../utilities';
 import { arrangeInGrid } from '../utilities_moving';
+import { MultiSpotlight } from '../utilities_multispotlight';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
@@ -137,7 +138,7 @@ export default makeScene2D(function* (view) {
     allNodes,
     tableData.length, // Number of rows (5: header + 3 bucket data + 1 quicksort baseline)
     3, // 3 columns (d, Time, Complexity)
-    100, // horizontal gap
+    150, // horizontal gap (increased for wider time column)
     40, // vertical gap
     0, // instant positioning
     new Vector2(-100, 80), // center moved left and down
@@ -199,6 +200,19 @@ export default makeScene2D(function* (view) {
   yield* all(approxOn1().opacity(1, 0.6), approxOn2().opacity(1, 0.6));
   yield* waitFor(1.5);
 
+  // Add fire emojis after O(n) annotations are shown
+  const fireEmojis: MyTxt[] = [];
+  for (let row = 1; row <= 2; row++) {
+    const fireEmoji = createRef<MyTxt>();
+    view.add(<MyTxt ref={fireEmoji} text="🔥" fontSize={48} opacity={0} />);
+    yield* fireEmoji().nextTo(cells[row][1], 'right', 0, 0);
+    fireEmojis.push(fireEmoji());
+  }
+
+  // Animate fire emojis appearing
+  yield* all(...fireEmojis.map((emoji) => emoji.opacity(1, 0.6)));
+  yield* waitFor(0.5);
+
   // Show quicksort baseline row with extra emphasis
   yield* sequence(
     0.3, // delay between cells in the same row
@@ -211,6 +225,13 @@ export default makeScene2D(function* (view) {
     0.3, // delay between cells in the same row
     ...cells[3].map((cell) => cell.opacity(1, 0.6)),
   );
+
+  // Add turtle emoji next to the time cell for 2^32
+  const turtleEmoji = createRef<MyTxt>();
+  view.add(<MyTxt ref={turtleEmoji} text="🐢" fontSize={48} opacity={0} />);
+  yield* turtleEmoji().nextTo(cells[3][1], 'right', 0, 0);
+  yield* turtleEmoji().opacity(1, 0.6);
+
   yield* waitFor(1.2);
 
   // Create and add "\approx O(d)" text for the third row
@@ -230,5 +251,37 @@ export default makeScene2D(function* (view) {
   yield* approxOd().nextTo(cells[3][2], 'right', 20, 0);
   yield* approxOd().opacity(1, 0.6);
 
-  yield* waitFor(3);
+  yield* waitFor(2);
+
+  // Create spotlight to highlight the O(n + d) complexity and ≈ O(d) in the third row
+  const spotlight = new MultiSpotlight(view, {
+    borderColor: Solarized.yellow,
+    borderWidth: 3,
+    zIndex: 200,
+  });
+
+  // Add spotlight targets for both the complexity cell and the approximation text
+  const targets = [
+    {
+      ref: () => cells[3][2], // Third data row (index 3), complexity column (index 2)
+      pad: 15,
+      border: false,
+      shape: 'rect' as const,
+      id: 'complexity-cell',
+    },
+    {
+      ref: () => approxOd(), // The "≈ O(d)" text
+      pad: 15,
+      border: false,
+      shape: 'rect' as const,
+      id: 'approximation-text',
+    },
+  ];
+
+  spotlight.addStickyTargets(targets);
+  yield* spotlight.show(0.5);
+  yield* waitFor(2);
+
+  yield* spotlight.hide(0.5);
+  yield* waitFor(1);
 });

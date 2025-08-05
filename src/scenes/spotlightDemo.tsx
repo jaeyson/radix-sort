@@ -38,7 +38,6 @@ export default makeScene2D(function* (view) {
     initialHeight: 300,
     shape: 'rect',
     showBorder: true,
-    dimOpacity: 0.7,
   });
 
   // Animation sequence using the spotlight utility methods

@@ -198,7 +198,6 @@ export default makeScene2D(function* (view) {
       initialWidth: width,
       initialHeight: height,
       initialPosition: new Vector2(centerX, centerY),
-      dimOpacity: 0.6,
       showBorder: true,
       borderColor: Solarized.yellow,
       borderWidth: 3,

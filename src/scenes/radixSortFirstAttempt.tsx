@@ -128,7 +128,6 @@ export default makeScene2D(function* (view) {
     initialWidth: 100,
     initialHeight: 60,
     initialPosition: new Vector2(0, 0),
-    dimOpacity: 0.6,
   });
 
   // Initially hide the spotlight

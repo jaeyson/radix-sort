@@ -421,7 +421,6 @@ export default makeScene2D(function* (view) {
     showBorder: true,
     borderColor: Solarized.blue,
     borderWidth: 4,
-    dimOpacity: 0.7, // Set proper dimming opacity
   });
 
   // Hide spotlight initially

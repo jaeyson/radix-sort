@@ -9,7 +9,7 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 
-import { digitColormap, Digits } from '../components/digits';
+import { DIGIT_COLORMAP, Digits } from '../components/digits';
 import { Sorter } from '../components/sorter';
 import { Solarized } from '../utilities';
 import { MultiSpotlight } from '../utilities_multispotlight';
@@ -29,18 +29,18 @@ export default makeScene2D(function* (view) {
   cameraRef().add(<Sorter ref={sorter2} y={600} opacity={0} />);
 
   // Start the first sorter with red color (for second digit sorting)
-  yield* (sorter1().funnel().children()[0] as any).fill(digitColormap[0], 0);
+  yield* (sorter1().funnel().children()[0] as any).fill(DIGIT_COLORMAP[0], 0);
 
   const numbers = [
     '14',
-    '36',
+    '26',
     '68',
     '78',
     '06',
     '28',
     '47',
     '12',
-    '39',
+    '29',
     '11',
     '62',
     '65',
@@ -64,12 +64,9 @@ export default makeScene2D(function* (view) {
   }));
   yield* sorter1().queueUpAll(queuedNodes);
 
-  // Highlight the second digits (rightmost, index 0) in red
-  yield* all(...numbersRefs.map((num) => num().highlight(0, 0.5)));
-
   yield* waitFor(1);
 
-  // First copy the numbers up (they stay with highlighted second digits)
+  // First copy the numbers up (they start gray/unhighlighted)
   const copiedNumbers: Reference<Digits>[] = [];
   for (let i = 0; i < numbers.length; i++) {
     const copiedNum = createRef<Digits>();
@@ -84,17 +81,18 @@ export default makeScene2D(function* (view) {
     copiedNumbers.push(copiedNum);
   }
 
-  // Highlight their second digits red too
-  yield* all(...copiedNumbers.map((num) => num().highlight(0, 0)));
-
   // Animate them up
   yield* all(...copiedNumbers.map((x) => x().position.add([0, -150], 1)));
 
   yield* waitFor(1);
 
+  // Now highlight the second digits (rightmost, index 0) in red ONLY in the bottom sequence
+  yield* all(...numbersRefs.map((num) => num().highlight(0, 0.5)));
+
+  yield* waitFor(1);
+
   // Create MultiSpotlight and highlight numbers starting with 6
   const spotlight = new MultiSpotlight(view, {
-    dimOpacity: 0.6,
     borderColor: Solarized.yellow,
     borderWidth: 3,
     zIndex: 200,
@@ -140,7 +138,74 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
   const intermediateNumbers = yield* sorter1().outputAll([0, 100], false);
 
-  // Hide the spotlight after bucket sort completes
+  // Keep the second digits highlighted in the first sort output
+  yield* all(
+    ...intermediateNumbers.map((item) => {
+      const digits = item.node as any;
+      if (digits.highlight) {
+        return digits.highlight(0, 0);
+      }
+      return waitFor(0);
+    }),
+  );
+
+  // Keep the 6* spotlight and transition to highlighting digit groups in the output
+  // First, clear the original 6* targets (both input and copied sequences)
+  spotlight.clearTargets();
+
+  // Add only the 6* numbers from the output sequence
+  const outputSixesIndices = intermediateNumbers
+    .map((item, i) => ({ num: item.value, index: i }))
+    .filter(({ num }) => Math.floor(num / 10) === 6)
+    .map(({ index }) => index);
+
+  if (outputSixesIndices.length > 0) {
+    const outputSixesTargets = outputSixesIndices.map((i) => ({
+      ref: () => intermediateNumbers[i].node,
+      pad: 20,
+      border: false,
+      shape: 'circle' as const,
+      id: `output-6-${i}`,
+    }));
+    spotlight.addStickyTargets(outputSixesTargets);
+  }
+
+  yield* waitFor(1);
+
+  // Now transition through each digit group in the output sequence (0-9)
+  for (let d = 0; d <= 9; d++) {
+    // Skip digit 6 since it's already being shown at the beginning
+    if (d === 6) continue;
+
+    // Find indices of numbers starting with digit d in the output
+    const digitIndices = intermediateNumbers
+      .map((item, i) => ({ num: item.value, index: i }))
+      .filter(({ num }) => Math.floor(num / 10) === d)
+      .map(({ index }) => index);
+
+    if (digitIndices.length <= 1) continue; // Only spotlight groups of size 2 or more
+
+    // Add spotlight targets for this digit group in the output
+    const targets = digitIndices.map((i) => ({
+      ref: () => intermediateNumbers[i].node,
+      pad: 20,
+      border: false,
+      shape: 'circle' as const,
+      id: `output-digit-${d}-${i}`,
+    }));
+
+    // Use the animated transition method
+    yield* spotlight.transitionToTargets(targets, 0.4);
+
+    // Pause to show this group
+    if (d === 0 || d === 1) {
+      yield* waitFor(0.8);
+    } else {
+      yield* waitFor(0.2);
+    }
+  }
+
+  // Hide the spotlight after finishing all digit groups
   yield* spotlight.hide(1);
   yield* waitFor(1);
 
@@ -148,20 +213,48 @@ export default makeScene2D(function* (view) {
   yield* all(cameraRef().position.add([0, -600], 1), sorter2().opacity(1, 1));
 
   // Set second sorter to blue for first digit sorting
-  yield* (sorter2().funnel().children()[0] as any).fill(digitColormap[1], 1);
+  yield* (sorter2().funnel().children()[0] as any).fill(DIGIT_COLORMAP[1], 1);
 
   yield* waitFor(1);
 
-  // Queue up the existing numbers for second sort (they already have correct positions)
-  const secondQueuedNodes = numbers.map((num, i) => ({
-    node: numbersRefs[i](),
-    value: typeof num === 'string' ? parseInt(num) : num,
-  }));
+  // Create new Digits components for the second sorter input
+  const copiedIntermediateNumbers: { node: Digits; value: number }[] = [];
 
-  // Highlight first digits blue for second sort
-  yield* all(...numbersRefs.map((num) => num().highlight(1, 0.5)));
+  for (let i = 0; i < intermediateNumbers.length; i++) {
+    const copiedNum = createRef<Digits>();
+    const originalValue = intermediateNumbers[i].value;
 
-  yield* sorter2().queueUpAll(secondQueuedNodes);
+    // Preserve leading zeros by formatting numbers less than 10
+    const numStr = originalValue < 10 ? `0${originalValue}` : `${originalValue}`;
+
+    cameraRef().add(
+      <Digits
+        ref={copiedNum}
+        num={numStr}
+        layout={true}
+        position={intermediateNumbers[i].node.position()}
+      />,
+    );
+
+    // Move the copied number below the original
+    copiedNum().moveBelow(intermediateNumbers[i].node);
+
+    // Store both the node and value for queueUpAll
+    copiedIntermediateNumbers.push({
+      node: copiedNum(),
+      value: originalValue,
+    });
+  }
+
+  // Highlight the FIRST digits (blue) in the copied sequence
+  yield* all(...copiedIntermediateNumbers.map((item) => item.node.highlight(1, 0.5)));
+
+  // Queue up the COPIED numbers for the second sort
+  yield* sorter2().queueUpAll(copiedIntermediateNumbers);
+
+  // The original numbers should maintain their red highlighting (right digit)
+  // No need to change them - they already have highlight(0) from earlier
+
   yield* sorter2().consumeAll((x) => Math.floor(x / 10));
   yield* sorter2().outputAll([0, 100], false);
 

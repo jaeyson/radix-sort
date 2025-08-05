@@ -86,7 +86,6 @@ export default makeScene2D(function* (view) {
 
   // Create MultiSpotlight and highlight numbers starting with 7
   const spotlight = new MultiSpotlight(view, {
-    dimOpacity: 0.6,
     borderColor: Solarized.yellow,
     borderWidth: 3,
     zIndex: 200, // Make sure it's above other elements

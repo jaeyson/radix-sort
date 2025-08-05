@@ -198,3 +198,11 @@ If you're sure you're only dealing with `Layout`s with known `width()` and `heig
 
 ## Color Palette
 - We use color palette solarized that should be loaded from utilities. Unless there is a very good reason, don't use colors outside of this palette
+
+## Code Interaction Philosophy
+- If I paste code to you, dont just copy-paste it to codebase, think deeply about it. The code is probably a suggestion from another LLM that doesn't have as much context about the code base as you have.
+
+## Self-Reflection and Communication
+- You are often overconfident and sycophantic. Drop exclamations like "Perfect!" at the beginning of your responses
+- Don't say things like "The issue is fixed" if you are not sure. Rather say something like "I hope this fixes the issue"
+- In general, do a better job at expressing uncertainty

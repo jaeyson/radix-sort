@@ -20,6 +20,7 @@ import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
+  const logger = useLogger();
 
   // Take the original sequence and sort within each digit group
   const originalNumbers = commonNumbers;
@@ -88,7 +89,6 @@ export default makeScene2D(function* (view) {
 
   // 3. Multiple spotlights for each digit group
   const spotlight = new MultiSpotlight(view, {
-    dimOpacity: 0.6,
     borderColor: Solarized.yellow,
     borderWidth: 3,
     zIndex: 200,
@@ -131,12 +131,14 @@ export default makeScene2D(function* (view) {
     }
   }
 
-  // Animate clearing all spotlights
+  // Animate clearing all spotlights and finish the first spotlight
   yield* spotlight.clearAnimatedTargets(0.3);
+  yield* waitFor(0.3);
+  yield* spotlight.hide(0.5);
 
   yield* waitFor(0.5);
 
-  // 4. Run the bucket sort (with dim overlay still on)
+  // 4. Run the bucket sort (without any spotlight)
   sorter().moveToTop();
   yield* sorter().consumeAll((x) => Math.floor(x / 10));
 
@@ -148,22 +150,29 @@ export default makeScene2D(function* (view) {
 
   yield* waitFor(1);
 
-  // 5. Spotlight the final output sequence with animation
+  // 5. Create a brand new spotlight for the final output sequence
+
+  // Create a fresh spotlight for the final result
+  const finalSpotlight = new MultiSpotlight(view, {
+    borderColor: Solarized.orange,
+    borderWidth: 4,
+    zIndex: 200,
+  });
+
   const finalTargets = numbersRefs.map((ref, i) => ({
     ref: () => ref(),
-    pad: 20,
+    pad: 25,
     border: false,
     shape: 'rect' as const,
     id: `final-${i}`,
   }));
 
-  yield* spotlight.addAnimatedTargets(finalTargets, 0.5);
+  yield* finalSpotlight.addAnimatedTargets(finalTargets, 0.7);
+  yield* finalSpotlight.show(0.5);
 
-  yield* waitFor(2);
+  yield* waitFor(2.5);
 
-  // Fade out holes first, then the overlay
-  yield* spotlight.clearAnimatedTargets(0.3);
-  yield* waitFor(0.2);
-  yield* spotlight.hide(0.5);
+  // Clean finish
+  yield* finalSpotlight.hide(0.5);
   yield* waitFor(1);
 });

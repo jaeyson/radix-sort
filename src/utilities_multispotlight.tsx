@@ -2,25 +2,27 @@ import { Circle, Layout, Rect, View2D } from '@motion-canvas/2d';
 import {
   all,
   createRef,
-  delay,
   Reference,
   ThreadGenerator,
   Vector2,
+  waitFor,
 } from '@motion-canvas/core';
+
+// Default spotlight dimming opacity used across all spotlight components
+export const DEFAULT_SPOTLIGHT_DIM_OPACITY = 0.5;
 
 export type HoleShape = 'rect' | 'circle';
 
 export interface TargetConfig {
   ref: () => {
-    // anything with position(), width(), height()
     position: () => Vector2;
     width: () => number;
     height: () => number;
   };
-  pad?: number; // extra pixels around the target
+  pad?: number;
   shape?: HoleShape;
-  border?: boolean; // show outline?
-  id?: string; // optional ID for easier tracking
+  border?: boolean;
+  id?: string;
 }
 
 export interface SpotlightConfig {
@@ -32,14 +34,11 @@ export interface SpotlightConfig {
 }
 
 export class MultiSpotlight {
-  /* ── immutable parts ─────────────────────────────────────────────── */
   private view: View2D;
-  private overlay = createRef<Layout>(); // dark layer
+  private overlay = createRef<Layout>();
   private dimColor: string;
   private borderColor: string;
   private borderWidth: number;
-
-  /* ── dynamic parts ───────────────────────────────────────────────── */
   private holes: {
     cfg: TargetConfig;
     holeRef: Reference<Rect | Circle>;
@@ -48,11 +47,12 @@ export class MultiSpotlight {
 
   constructor(view: View2D, cfg: SpotlightConfig = {}) {
     this.view = view;
-    this.dimColor = cfg.dimColor ?? `rgba(0,0,0,${cfg.dimOpacity ?? 0.7})`;
+    this.dimColor =
+      cfg.dimColor ?? `rgba(0,0,0,${cfg.dimOpacity ?? DEFAULT_SPOTLIGHT_DIM_OPACITY})`;
     this.borderColor = cfg.borderColor ?? 'rgba(255,255,255,0.4)';
     this.borderWidth = cfg.borderWidth ?? 2;
 
-    /* dark overlay - MUST BE CACHED for destination-out to work properly */
+    // Create cached overlay with dark background
     this.view.add(
       <Layout ref={this.overlay} zIndex={cfg.zIndex ?? 100} opacity={0} cache>
         <Rect width={1920} height={1080} fill={this.dimColor} />
@@ -60,16 +60,14 @@ export class MultiSpotlight {
     );
   }
 
-  /* ────────────────────────────────────────────────────────────────── */
-  /** Add a new target to be spotlighted */
+  /** Add a target without animation */
   public addTarget(cfg: TargetConfig) {
     const pad = cfg.pad ?? 0;
     const shape = cfg.shape ?? 'rect';
-
     const holeRef = createRef<Rect | Circle>();
     const borderRef = cfg.border ? createRef<Rect | Circle>() : undefined;
 
-    /* one HOLE */
+    // Add hole
     this.overlay().add(
       shape === 'circle' ? (
         <Circle
@@ -91,7 +89,7 @@ export class MultiSpotlight {
       ),
     );
 
-    /* optional OUTLINE */
+    // Add optional border
     if (borderRef) {
       this.overlay().add(
         shape === 'circle' ? (
@@ -120,37 +118,7 @@ export class MultiSpotlight {
     this.holes.push({ cfg, holeRef, borderRef });
   }
 
-  /** Remove a previously-added target (no animation) */
-  public removeTarget(cfg: TargetConfig) {
-    const idx = this.holes.findIndex((h) => h.cfg === cfg);
-    if (idx >= 0) {
-      const { holeRef, borderRef } = this.holes[idx];
-      holeRef().remove();
-      borderRef?.().remove();
-      this.holes.splice(idx, 1);
-    }
-  }
-
-  /**
-   * Add multiple sticky targets at once
-   * Useful for highlighting multiple numbers that will move during sorting
-   */
-  public addStickyTargets(targets: TargetConfig[]) {
-    targets.forEach((target) => this.addTarget(target));
-  }
-
-  /** Remove a target by its ID (if provided) */
-  public removeTargetById(id: string) {
-    const idx = this.holes.findIndex((h) => h.cfg.id === id);
-    if (idx >= 0) {
-      const { holeRef, borderRef } = this.holes[idx];
-      holeRef().remove();
-      borderRef?.().remove();
-      this.holes.splice(idx, 1);
-    }
-  }
-
-  /** Remove all targets */
+  /** Clear all targets without animation */
   public clearTargets() {
     while (this.holes.length > 0) {
       const { holeRef, borderRef } = this.holes.pop()!;
@@ -159,133 +127,65 @@ export class MultiSpotlight {
     }
   }
 
-  /** Fade in / out the whole system */
-  public *show(d = 0.5): ThreadGenerator {
-    yield* this.overlay().opacity(1, d);
-  }
-  public *hide(d = 0.5): ThreadGenerator {
-    yield* this.overlay().opacity(0, d);
-  }
-
-  /** Add targets with fade-in animation */
+  /** Add multiple targets with fade-in animation */
   public *addAnimatedTargets(
     targets: TargetConfig[],
     duration: number = 0.3,
   ): ThreadGenerator {
-    const newHoles: typeof this.holes = [];
+    // Add all targets
+    targets.forEach((cfg) => this.addTarget(cfg));
 
-    // Create all holes with 0 opacity
-    targets.forEach((cfg) => {
-      const pad = cfg.pad ?? 0;
-      const shape = cfg.shape ?? 'rect';
-      const holeRef = createRef<Rect | Circle>();
-      const borderRef = cfg.border ? createRef<Rect | Circle>() : undefined;
+    // Get the newly added elements
+    const numNewElements = targets.reduce((sum, t) => sum + (t.border ? 2 : 1), 0);
+    const newElements = this.overlay().children().slice(-numNewElements);
 
-      // Add hole with 0 opacity
-      this.overlay().add(
-        shape === 'circle' ? (
-          <Circle
-            ref={holeRef as Reference<Circle>}
-            compositeOperation="destination-out"
-            size={() => Math.max(cfg.ref().width(), cfg.ref().height()) + 2 * pad}
-            position={() => cfg.ref().position()}
-            fill={'#000'}
-            opacity={0} // Start invisible
-          />
-        ) : (
-          <Rect
-            ref={holeRef as Reference<Rect>}
-            compositeOperation="destination-out"
-            width={() => cfg.ref().width() + 2 * pad}
-            height={() => cfg.ref().height() + 2 * pad}
-            position={() => cfg.ref().position()}
-            fill={'#000'}
-            opacity={0} // Start invisible
-          />
-        ),
-      );
+    // Set initial opacity to 0
+    newElements.forEach((el) => el.opacity(0));
 
-      // Add border with 0 opacity if needed
-      if (borderRef) {
-        this.overlay().add(
-          shape === 'circle' ? (
-            <Circle
-              ref={borderRef as Reference<Circle>}
-              size={() => (holeRef() as Circle).size()}
-              position={() => cfg.ref().position()}
-              stroke={this.borderColor}
-              lineWidth={this.borderWidth}
-              fill={null}
-              opacity={0} // Start invisible
-            />
-          ) : (
-            <Rect
-              ref={borderRef as Reference<Rect>}
-              width={() => (holeRef() as Rect).width()}
-              height={() => (holeRef() as Rect).height()}
-              position={() => cfg.ref().position()}
-              stroke={this.borderColor}
-              lineWidth={this.borderWidth}
-              fill={null}
-              opacity={0} // Start invisible
-            />
-          ),
-        );
-      }
-
-      const hole = { cfg, holeRef, borderRef };
-      this.holes.push(hole);
-      newHoles.push(hole);
-    });
-
-    // Animate all new holes to opacity 1
-    yield* all(
-      ...newHoles.map(({ holeRef, borderRef }) => {
-        const animations = [holeRef().opacity(1, duration)];
-        if (borderRef) {
-          animations.push(borderRef().opacity(1, duration));
-        }
-        return all(...animations);
-      }),
-    );
+    // Fade in
+    yield* all(...newElements.map((el) => el.opacity(1, duration)));
   }
 
-  /** Clear targets with fade-out animation */
+  /** Clear all targets with fade-out animation */
   public *clearAnimatedTargets(duration: number = 0.3): ThreadGenerator {
     if (this.holes.length === 0) return;
 
-    // Fade out all holes
-    yield* all(
-      ...this.holes.map(({ holeRef, borderRef }) => {
-        const animations = [holeRef().opacity(0, duration)];
-        if (borderRef) {
-          animations.push(borderRef().opacity(0, duration));
-        }
-        return all(...animations);
-      }),
-    );
+    // Get all elements except background
+    const elements = this.overlay().children().slice(1);
 
-    // Remove them after fading
-    while (this.holes.length > 0) {
-      const { holeRef, borderRef } = this.holes.pop()!;
-      holeRef().remove();
-      borderRef?.().remove();
-    }
+    // Fade out
+    yield* all(...elements.map((el) => el.opacity(0, duration)));
+
+    // Clear after fade
+    this.clearTargets();
   }
 
-  /** Smooth transition from current targets to new targets */
+  /** Transition to new targets */
   public *transitionToTargets(
     newTargets: TargetConfig[],
     duration: number = 0.3,
   ): ThreadGenerator {
-    // Fade out old targets and fade in new ones
-    yield* all(
-      this.clearAnimatedTargets(duration / 2),
-      delay(duration / 2, this.addAnimatedTargets(newTargets, duration / 2)),
-    );
+    // Sequential approach: fade out old, then fade in new
+    yield* this.clearAnimatedTargets(duration);
+    yield* waitFor(0.1); // Small gap for clean transition
+    yield* this.addAnimatedTargets(newTargets, duration);
   }
 
-  /** Get the overlay reference for advanced usage */
+  /** Add multiple sticky targets (for backwards compatibility) */
+  public addStickyTargets(targets: TargetConfig[]) {
+    targets.forEach((target) => this.addTarget(target));
+  }
+
+  /** Show/hide the entire overlay */
+  public *show(d = 0.5): ThreadGenerator {
+    yield* this.overlay().opacity(1, d);
+  }
+
+  public *hide(d = 0.5): ThreadGenerator {
+    yield* this.overlay().opacity(0, d);
+  }
+
+  /** Get overlay reference */
   public getOverlay() {
     return this.overlay();
   }
