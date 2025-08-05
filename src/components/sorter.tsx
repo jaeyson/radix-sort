@@ -31,6 +31,8 @@ export interface SorterProps extends NodeProps {
   funnelColor?: string;
   queueBase?: number;
   queueOffset?: number;
+  bucketHeight?: number;
+  bucketWidth?: number;
 }
 
 export interface SortableNode {
@@ -92,10 +94,12 @@ export class Sorter extends Node {
       () => [] as SortableNode[],
     );
     this.funnelColor = props.funnelColor || Solarized.gray;
+    this.bucketHeight = props.bucketHeight || this.bucketHeight;
+    this.bucketWidth = props.bucketWidth || this.bucketWidth;
 
     this.add(
       <>
-        <Node ref={this.buckets} y={200} />
+        <Node ref={this.buckets} y={this.bucketHeight} />
         <Node ref={this.funnel} x={this.bucketPos(-1.5, false).x} y={-170}>
           <Line
             points={[
@@ -152,7 +156,7 @@ export class Sorter extends Node {
     const random = useRandom();
     playSuckSound(0, 500);
 
-    yield* headNode.position(this.position().add(this.funnel().position()), 0.5);
+    yield* headNode.to(this.funnel(), 0.5);
 
     const yOffset = -50;
     const heightPerNode = 70;

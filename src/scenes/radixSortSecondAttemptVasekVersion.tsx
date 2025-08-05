@@ -515,7 +515,9 @@ export default makeScene2D(function* (view) {
   yield* cameraRef().position([0, -600], 1);
 
   const sorter3 = createRef<Sorter>();
-  cameraRef().add(<Sorter ref={sorter3} y={1300} opacity={0} queueOffset={120} />);
+  cameraRef().add(
+    <Sorter ref={sorter3} y={1300} opacity={0} queueOffset={120} bucketWidth={140} />,
+  );
   yield* (sorter3().funnel().children()[0] as any).fill(DIGIT_COLORMAP[2], 0);
   yield* sorter3().opacity(1, 1);
 
