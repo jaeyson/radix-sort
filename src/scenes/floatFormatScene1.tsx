@@ -127,7 +127,11 @@ export default makeScene2D(function* (view) {
   //--------------------------------------------------------------------
   // 1.  BASIC STYLES & LENS CONSTANTS ---------------------------------
   //--------------------------------------------------------------------
-  const FONT = { fontSize: FONT_SIZES.MEDIUM, fill: Solarized.textDarkBg };
+  const FONT = {
+    fontSize: FONT_SIZES.MEDIUM,
+    fill: Solarized.textDarkBg,
+    color: Solarized.textDarkBg,
+  };
 
   //--------------------------------------------------------------------
   // 2.  π  BOX  --------------------------------------------------------
@@ -151,7 +155,6 @@ export default makeScene2D(function* (view) {
   // 3.  SCI-NOTATION BOX  (each part wrapped in its own Rect) ----------
   //--------------------------------------------------------------------
   const sciBox = createRef<Rect>();
-  const sciLayout = sciBox;
   const signHighlight = createRef<Rect>();
   const mantissaHi = createRef<Rect>();
   const mantissaWholeHi = createRef<Rect>();
@@ -275,15 +278,14 @@ export default makeScene2D(function* (view) {
           ref={baseLatex}
           tex={'\\,\\times\\,10'}
           fontSize={FONT_SIZES.MEDIUM}
-          color={Solarized.text}
+          {...FONT}
         />
         {/* Wrap the superscript and its highlight - let superscript participate in layout */}
         <Layout>
           <Superscript
             ref={exponentLatex}
             tex={`^{${decimalSciNotation.exponent}}`}
-            fontSize={FONT_SIZES.MEDIUM}
-            color={Solarized.text}
+            {...FONT}
           />
           <Rect
             ref={exponentHi}
@@ -342,7 +344,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={scientificNotationLabel}
       text="scientific notation"
-      fontSize={FONT_SIZES.SMALL}
+      fontSize={FONT_SIZES.MEDIUM}
       fill={Solarized.text}
       opacity={0}
     />,
@@ -380,7 +382,7 @@ export default makeScene2D(function* (view) {
 
   /* phase 3 – scientific notation box ------------------------------ */
   // Position scientific notation label to the right of the box
-  scientificNotationLabel().nextTo(sciBox(), 'right', 40);
+  scientificNotationLabel().nextTo(sciBox(), 'right', 0);
 
   yield* all(
     sciBox().opacity(1, TIMING.SLOW),
@@ -396,7 +398,7 @@ export default makeScene2D(function* (view) {
   yield* all(
     piBox().opacity(0, TIMING.MEDIUM),
     arrow().opacity(0, TIMING.MEDIUM),
-    sciLayout().scale(1.5, TIMING.EXTRA_SLOW), // scale the content instead of zooming
+    sciBox().scale(1.5, TIMING.EXTRA_SLOW), // scale the content instead of zooming
     sciBox().position.y(
       -view.size().y * SCREEN_POSITION.UPPER_THIRD_OFFSET,
       TIMING.EXTRA_SLOW,

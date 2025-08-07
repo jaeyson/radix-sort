@@ -1,7 +1,7 @@
 import { Layout, makeScene2D, Rect } from '@motion-canvas/2d';
 import { createRef, sequence, waitFor } from '@motion-canvas/core';
 
-import { Solarized } from '../utilities';
+import { FONT_SIZES, Solarized } from '../utilities';
 import { BoundingRect } from '../utilities_components';
 import { MyTxt } from '../utilities_text';
 
@@ -30,28 +30,24 @@ export default makeScene2D(function* (view) {
       <Rect width={200} height={120} opacity={0} />
 
       {/* Comparison sorts column header */}
-      <BoundingRect
-        width={300}
-        height={120}
-        alignItems="center"
-        justifyContent="center"
-      >
+      <BoundingRect alignItems="center" justifyContent="center">
         <MyTxt
-          text={'Quicksort\nMergesort'}
-          fontSize={48}
+          height={180}
+          text={'Quick sort\nMerge sort'}
+          fontSize={FONT_SIZES.MEDIUM}
           fill={Solarized.textDarkBg}
           textAlign="center"
         />
       </BoundingRect>
 
       {/* Radix sort column header */}
-      <BoundingRect
-        width={300}
-        height={120}
-        alignItems="center"
-        justifyContent="center"
-      >
-        <MyTxt text={'Radix sort'} fontSize={48} fill={Solarized.textDarkBg} />
+      <BoundingRect alignItems="center" justifyContent="center">
+        <MyTxt
+          height={180}
+          text={'Radix sort'}
+          fontSize={FONT_SIZES.MEDIUM}
+          fill={Solarized.textDarkBg}
+        />
       </BoundingRect>
     </Layout>,
   );
@@ -74,14 +70,14 @@ export default makeScene2D(function* (view) {
       <Layout ref={row} layout direction="row" gap={60} alignItems="center">
         {/* Data type label */}
         <Layout width={200} alignItems="center" justifyContent="center">
-          <MyTxt text={dataType} fontSize={48} fill={Solarized.text} />
+          <MyTxt text={dataType} fontSize={FONT_SIZES.MEDIUM} fill={Solarized.text} />
         </Layout>
 
         {/* Comparison sort support */}
         <Layout width={300} alignItems="center" justifyContent="center">
           <MyTxt
             text={comparisonSortSupport[index] ? '✓' : '✗'}
-            fontSize={64}
+            fontSize={FONT_SIZES.LARGE}
             fill={comparisonSortSupport[index] ? Solarized.green : Solarized.red}
           />
         </Layout>
@@ -91,7 +87,7 @@ export default makeScene2D(function* (view) {
           <MyTxt
             ref={radixSymbol}
             text={radixSortSupport[index] ? '✓' : '✗'}
-            fontSize={64}
+            fontSize={FONT_SIZES.LARGE}
             fill={radixSortSupport[index] ? Solarized.green : Solarized.red}
             opacity={0}
           />

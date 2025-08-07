@@ -1,7 +1,7 @@
 import { makeScene2D, Node, Rect } from '@motion-canvas/2d';
 import { all, createRef, sequence, Vector2, waitFor } from '@motion-canvas/core';
 
-import { Solarized } from '../utilities';
+import { FONT_SIZES, Solarized } from '../utilities';
 import { arrangeInGrid } from '../utilities_moving';
 import { MyTxt } from '../utilities_text';
 
@@ -33,7 +33,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={cellRef}
           text={tableData[row][col]}
-          fontSize={isHeader ? 56 : 48}
+          fontSize={56}
           fontWeight={isHeader ? 700 : 400}
           fill={isSpeedupColumn && !isHeader ? Solarized.green : Solarized.text}
           opacity={0}

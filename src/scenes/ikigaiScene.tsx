@@ -9,7 +9,7 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 
-import { indicate, Solarized } from '../utilities';
+import { FONT_SIZES, indicate, Solarized } from '../utilities';
 import { MyTxt } from '../utilities_text';
 
 /*
@@ -177,8 +177,8 @@ export default makeScene2D(function* (view) {
   view.add(
     <MyTxt
       ref={attributionText}
-      text="This is concept is known as Ikigai."
-      fontSize={24}
+      text="This is a concept known as Ikigai."
+      fontSize={FONT_SIZES.EXTRA_SMALL}
       fill={Solarized.base01}
       opacity={0}
     />,
@@ -191,7 +191,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
 
   // Position using node's built-in toCorner method
-  yield* attributionText().toCorner('DR', 30, 30, 0);
+  yield* attributionText().toCorner('DR', 80, 80, 0);
   yield* attributionText().opacity(1, 0.8);
 
   yield* waitFor(2);

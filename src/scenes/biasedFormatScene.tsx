@@ -11,9 +11,9 @@ import {
   waitFor,
 } from '@motion-canvas/core';
 
-import { indicate, Solarized } from '../utilities';
+import { FONT_SIZES, indicate, Solarized } from '../utilities';
 import { EXAMPLE_1_BITS } from '../utilities_8bitFloat';
-import { playSuckSound } from '../utilities_audio';
+import { playRandomClickSound, playSuckSound } from '../utilities_audio';
 import { MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
@@ -35,9 +35,9 @@ export default makeScene2D(function* (view) {
   const START_X = -SCREEN_WIDTH / 2 + SPACING_X; // Starting X position
 
   // Visual parameters
-  const FONT_SIZE_EXPONENT = 48; // Made larger as requested
-  const FONT_SIZE_BITS = 40; // Made larger as requested
-  const BIT_STRING_ROTATION_ANGLE = 30; // Degrees - configurable parameter for bit string rotation
+  const FONT_SIZE_EXPONENT = FONT_SIZES.MEDIUM; // Made larger as requested
+  const FONT_SIZE_BITS = FONT_SIZES.MEDIUM; // Made larger as requested
+  const BIT_STRING_ROTATION_ANGLE = 45; // Degrees - configurable parameter for bit string rotation
 
   // Color scheme
   const EXPONENT_COLOR = Solarized.blue;
@@ -98,8 +98,8 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={representationTypeRef}
       text="Standard representation"
-      fontSize={72} // enlarged header font size
-      fill={Solarized.green}
+      fontSize={FONT_SIZES.EXTRA_LARGE}
+      fill={Solarized.text}
       x={0}
       y={-220}
       opacity={0}
@@ -243,6 +243,9 @@ export default makeScene2D(function* (view) {
   // ─────────────────────────────────────────────────────────
 
   // 1. Write all numbers first
+  for (let i = 0; i < exponentRefs.length; i++) {
+    playRandomClickSound(INITIAL_DELAY * i);
+  }
   yield* sequence(INITIAL_DELAY, ...exponentRefs.map((ref) => ref().opacity(1, 0.3)));
 
   yield* waitFor(1.0);
@@ -254,6 +257,7 @@ export default makeScene2D(function* (view) {
 
   // 3. Indicate 0 and write "0000" below it
   const zeroIndex = exponentValues.findIndex((val) => val === 0);
+  playRandomClickSound(0);
   yield* all(
     indicate(exponentRefs[zeroIndex]()),
     bitStringRefs[zeroIndex]().opacity(1, 0.3),
@@ -263,6 +267,7 @@ export default makeScene2D(function* (view) {
 
   // 4. Indicate 1 and write "0001" below it
   const oneIndex = exponentValues.findIndex((val) => val === 1);
+  playRandomClickSound(0);
   yield* all(
     indicate(exponentRefs[oneIndex]()),
     bitStringRefs[oneIndex]().opacity(1, 0.3),
@@ -272,6 +277,9 @@ export default makeScene2D(function* (view) {
 
   // 5. In quick succession, indicate + write the rest in binary order (2,3,4,5,6,7,8,-7,-6,-5,-4,-3,-2,-1)
   const binaryOrder = [2, 3, 4, 5, 6, 7, 8, -7, -6, -5, -4, -3, -2, -1];
+  for (let i = 0; i < binaryOrder.length; i++) {
+    playRandomClickSound(0.2 * i);
+  }
   yield* sequence(
     0.2, // Small delay between each animation start
     ...binaryOrder.map((exponentValue) => {
@@ -292,7 +300,6 @@ export default makeScene2D(function* (view) {
 
   // Change to "Biased representation"
   yield* representationTypeRef().text('Biased representation', 0.5);
-  yield* representationTypeRef().fill(Solarized.red, 0.5);
 
   yield* waitFor(1);
 

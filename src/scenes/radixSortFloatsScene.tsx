@@ -1,7 +1,7 @@
 import { Code, makeScene2D, Rect } from '@motion-canvas/2d';
 import { all, createRef, waitFor } from '@motion-canvas/core';
 
-import { Solarized } from '../utilities';
+import { FONT_SIZES, Solarized } from '../utilities';
 
 export default makeScene2D(function* (view) {
   // Background
@@ -26,7 +26,7 @@ export default makeScene2D(function* (view) {
     >
       <Code
         ref={codeRef}
-        fontSize={32}
+        fontSize={FONT_SIZES.SMALL}
         code={''}
         fontFamily={'JetBrains Mono, Consolas, monospace'}
         fill={Solarized.text}

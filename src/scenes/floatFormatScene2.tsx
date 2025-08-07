@@ -35,8 +35,6 @@ import { toCorner } from '../utilities_moving';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
-  const logger = useLogger();
-
   // Add solarized background
   view.fill(Solarized.background);
 
@@ -50,17 +48,8 @@ export default makeScene2D(function* (view) {
   // Set to represent the same 8-bit float as scene 1
   mainBitBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
 
-  // Show the block immediately (it should already be visible from scene 1)
   yield* mainBitBlock.setOpacity(1, 0);
-
-  // Green test rectangle will be added to lens layer instead of main view
-
-  yield* waitFor(TIMING.MEDIUM);
-
-  // Continue from where scene 1 left off - move to left edge and upper area in single movement
-  yield* mainBitBlock.getLayout().toCorner('UL', 300, 250, TIMING.SLOW);
-
-  yield* waitFor(TIMING.MEDIUM);
+  yield* mainBitBlock.getLayout().toCorner('UL', 300, 250);
 
   // Create right 8-bit block for example 2
   const rightBitBlock = new Bit32Block(view, {
@@ -72,18 +61,15 @@ export default makeScene2D(function* (view) {
   // Set to represent 8-bit float: 01001010
   rightBitBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.BINARY);
 
-  // Get references for compatibility
-  const rightBitContainer = () => rightBitBlock.getNode();
-
   // First position the block at its final edge location
-  yield* rightBitBlock.getLayout().toCorner('DR', 300, 250, TIMING.SLOW);
+  yield* rightBitBlock.getLayout().toCorner('DR', 300, 250);
 
   // Then shift it further right (off-screen)
   rightBitBlock.getLayout().absoluteShift([view.size().x, 0]);
 
   yield* rightBitBlock.setOpacity(1, 0);
   // Then animate it sliding left to the final position
-  yield* rightBitBlock.getLayout().absoluteShift([-view.size().x, 0], 1.2);
+  yield* rightBitBlock.getLayout().absoluteShift([-view.size().x, 0]);
 
   yield* waitFor(1);
 
@@ -222,7 +208,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={floatLeftLabel}
           text={TEXT_CONTENT.FLOAT_EXAMPLE_1}
-          fontSize={72}
+          fontSize={FONT_SIZES.EXTRA_LARGE}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -231,7 +217,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={floatRightLabel}
           text={TEXT_CONTENT.FLOAT_EXAMPLE_2}
-          fontSize={72}
+          fontSize={FONT_SIZES.EXTRA_LARGE}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -267,7 +253,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={intLeftLabel}
           text={TEXT_CONTENT.INT_EXAMPLE_1}
-          fontSize={72}
+          fontSize={FONT_SIZES.EXTRA_LARGE}
           fill={Solarized.text}
           opacity={0}
         />,
@@ -276,7 +262,7 @@ export default makeScene2D(function* (view) {
         <MyTxt
           ref={intRightLabel}
           text={TEXT_CONTENT.INT_EXAMPLE_2}
-          fontSize={72}
+          fontSize={FONT_SIZES.EXTRA_LARGE}
           fill={Solarized.text}
           opacity={0}
         />,
