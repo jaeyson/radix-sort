@@ -345,11 +345,11 @@ export default makeScene2D(function* (view) {
       yield* all(
         sequence(
           0.2, // Short delay between each x-axis label
-          ...xAxisLabels.map((label) => indicate(label, 1.7)),
+          ...xAxisLabels.map((label) => indicate(label, 1.5)),
         ),
         sequence(
           0.2, // Short delay between each y-axis label
-          ...yAxisLabels.map((label) => indicate(label, 1.7)),
+          ...yAxisLabels.map((label) => indicate(label, 1.5)),
         ),
       );
       yield* waitFor(0.5);

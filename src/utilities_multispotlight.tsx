@@ -127,6 +127,11 @@ export class MultiSpotlight {
     }
   }
 
+  public *removeAnimatedTargets(
+    targets: TargetConfig[],
+    duration: number = 0.3,
+  ): ThreadGenerator {}
+
   /** Add multiple targets with fade-in animation */
   public *addAnimatedTargets(
     targets: TargetConfig[],

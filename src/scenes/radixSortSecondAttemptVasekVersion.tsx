@@ -157,24 +157,13 @@ export default makeScene2D(function* (view) {
 
   // Keep the 6* spotlight and transition to highlighting digit groups in the output
   // First, clear the original 6* targets (both input and copied sequences)
-  spotlight.clearTargets();
-
-  // Add only the 6* numbers from the output sequence
-  const outputSixesIndices = intermediateNumbers
-    .map((item, i) => ({ num: item.value, index: i }))
-    .filter(({ num }) => Math.floor(num / 10) === 6)
-    .map(({ index }) => index);
-
-  if (outputSixesIndices.length > 0) {
-    const outputSixesTargets = outputSixesIndices.map((i) => ({
-      ref: () => intermediateNumbers[i].node,
-      pad: 20,
-      border: false,
-      shape: 'circle' as const,
-      id: `output-6-${i}`,
-    }));
-    spotlight.addStickyTargets(outputSixesTargets);
-  }
+  yield* all(
+    ...spotlight
+      .getOverlay()
+      .children()
+      .slice(1)
+      .map((el, i) => (i >= 3 ? el.opacity(0, 1) : waitFor(0))),
+  );
 
   yield* waitFor(1);
 

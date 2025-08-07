@@ -316,11 +316,8 @@ export default makeScene2D(function* (view) {
   const zoomFactor = 4;
   // When scaling, we need to adjust the position to keep the focus point centered
   yield* all(
-    view.scale(zoomFactor, 0.8),
-    view.viewPosition(
-      floats.label().viewPosition().mul(-zoomFactor).div(view.scale()),
-      0.8,
-    ),
+    view.scale(view.scale().mul(zoomFactor), 0.8),
+    view.viewPosition(floats.label().viewPosition().mul(-zoomFactor), 0.8),
     delay(0.3, floats.mark().opacity(1, 1)),
   );
   // keep zoomed in

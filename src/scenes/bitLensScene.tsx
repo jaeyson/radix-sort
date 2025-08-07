@@ -362,7 +362,7 @@ export default makeScene2D(function* (view) {
     for (let phase = 0; phase < 2; phase++) {
       const offsets = [
         [-700, -400, -200, 0],
-        [-700, -400, -200, -400],
+        [-400, -200, -900, -400],
       ][phase];
 
       for (let i = 0; i < Math.floor(PHASE_DURATION / 2); i++) {
