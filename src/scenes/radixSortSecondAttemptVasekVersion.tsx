@@ -280,12 +280,11 @@ export default makeScene2D(function* (view) {
       gap={10}
       alignItems="center"
     >
-      <MyLatex
-        tex="\text{Less-significant bucket sort }"
+      <MyTxt
+        text="Less-significant bucket sort"
         fontSize={FONT_SIZES.LARGE}
         fill={Solarized.textDarkBg}
       />
-      <MyTxt text="🔥" fontSize={FONT_SIZES.LARGE} />
     </BoundingRect>,
   );
 
@@ -297,18 +296,17 @@ export default makeScene2D(function* (view) {
       gap={10}
       alignItems="center"
     >
-      <MyLatex
-        tex="\text{More-significant bucket sort }"
+      <MyTxt
+        text="More-significant bucket sort"
         fontSize={FONT_SIZES.LARGE}
         fill={Solarized.textDarkBg}
       />
-      <MyTxt text="🔥" fontSize={FONT_SIZES.LARGE} />
     </BoundingRect>,
   );
 
   // Position next to the sorters
-  yield* firstSorterHighlight().nextTo(sorter1(), 'right', -300, 0);
-  yield* secondSorterHighlight().nextTo(sorter2(), 'right', -300, 0);
+  firstSorterHighlight().nextTo(sorter1().funnel(), 'right', 300);
+  secondSorterHighlight().nextTo(sorter2().funnel(), 'right', 300);
 
   // Show the highlights with staggered timing
   yield* firstSorterHighlight().opacity(1, 0.8);

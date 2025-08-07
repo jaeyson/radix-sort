@@ -1,5 +1,6 @@
 import { Layout, LayoutProps } from '@motion-canvas/2d';
 import { all } from '@motion-canvas/core';
+import chroma from 'chroma-js';
 
 import { Solarized } from '../utilities';
 import { MyTxt } from '../utilities_text';
@@ -7,8 +8,21 @@ import { MyTxt } from '../utilities_text';
 export interface DigitsProps extends LayoutProps {
   num: string;
 }
+//
+// Blend using alpha compositing
+function blendOverlay(bg, fg, alpha): string {
+  const bgRgb = chroma(bg).rgb();
+  const fgRgb = chroma(fg).rgb();
 
-export const DIGIT_COLORMAP = [Solarized.red, Solarized.blue, Solarized.green];
+  const blendedRgb = fgRgb.map((fgChannel, i) =>
+    Math.round(fgChannel * alpha + bgRgb[i] * (1 - alpha)),
+  );
+
+  return chroma(blendedRgb).hex();
+}
+
+export const DIGIT_COLORMAP = [Solarized.magenta, Solarized.blue, Solarized.orange];
+export const UNHIGHLIGHTED = blendOverlay(Solarized.background, Solarized.base1, 0.7);
 
 export class Digits extends Layout {
   digits: MyTxt[] = [];
@@ -25,7 +39,7 @@ export class Digits extends Layout {
   public highlight(pos: number, duration: number = 0) {
     return all(
       ...this.digits.map((digit, i) =>
-        digit.fill(pos == i ? DIGIT_COLORMAP[i] : Solarized.base1, duration),
+        digit.fill(pos == i ? DIGIT_COLORMAP[i] : UNHIGHLIGHTED, duration),
       ),
     );
   }

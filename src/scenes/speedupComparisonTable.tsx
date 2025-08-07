@@ -14,7 +14,7 @@ export default makeScene2D(function* (view) {
     ['Standard Solution', 'Optimized Algorithm', 'Speedup'],
     // Data rows
     ['std::sort', 'radix sort', '7x'],
-    ['std::<unordered_set>', 'ankerl::unordered_dense::map,\nemhash8::HashMap', '5x'],
+    ['std::<unordered_set>', 'ankerl::unordered_dense,\nemhash8::HashMap, …', '5x'],
     ['std::set', 'radix tree', '10x'],
   ];
 

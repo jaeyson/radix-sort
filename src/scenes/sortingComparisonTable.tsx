@@ -47,6 +47,7 @@ export default makeScene2D(function* (view) {
           text={'Radix sort'}
           fontSize={FONT_SIZES.MEDIUM}
           fill={Solarized.textDarkBg}
+          padding={[45, 0]}
         />
       </BoundingRect>
     </Layout>,

@@ -125,7 +125,13 @@ const nodeHelpers = {
   // Move the node to the edge of a screen in a given direction.
   toEdge(dir: Direction, buff: number = 0, ...args: any) {
     // hack because for a view, we actually don't want to take the BBox (if there are things outside of the screen). We could instead refactor the function above, but eh.
-    const dummy = <Rect position={this.view().position()} size={this.view().size()} />;
+    const dummy = (
+      <Rect
+        position={this.view().position()}
+        size={this.view().size()}
+        scale={this.view().scale()}
+      />
+    );
     const res = this.alignTo(dummy, dir, buff, ...args);
     dummy.dispose();
     return res;

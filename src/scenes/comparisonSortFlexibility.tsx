@@ -3,6 +3,7 @@ import {
   all,
   createRef,
   delay,
+  easeInOutQuint,
   sequence,
   tween,
   Vector2,
@@ -94,8 +95,11 @@ export default makeScene2D(function* (view) {
   // Helper to compute point on circle around central
   const ellipsePoint = (angleDeg: number) => {
     const rad = (angleDeg * Math.PI) / 180;
-    const x = Math.cos(rad) * orbitRadiusX();
-    const y = Math.sin(rad) * orbitRadiusY();
+    const c = 5;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const x = Math.sign(cos) * Math.pow(Math.abs(cos), 2 / c) * orbitRadiusX();
+    const y = Math.sign(sin) * Math.pow(Math.abs(sin), 2 / c) * orbitRadiusY();
     return centralBox().position().add([x, y]);
   };
 
@@ -119,7 +123,7 @@ export default makeScene2D(function* (view) {
         const nextAngle = currentAngle - 90; // Rotate 90 degrees clockwise
         angleById.set(g, nextAngle); // Update stored angle
         return tween(1.0, (t) => {
-          const angle = currentAngle + (nextAngle - currentAngle) * t;
+          const angle = currentAngle + (nextAngle - currentAngle) * easeInOutQuint(t);
           g.group().position(ellipsePoint(angle));
           updateMarkPosition(g);
         });
@@ -184,7 +188,8 @@ export default makeScene2D(function* (view) {
       />
       <MyTxt
         ref={comparisonSymbol}
-        text=""
+        text=">"
+        opacity={0}
         fontSize={48}
         fontWeight={700}
         fill={Solarized.base0}
@@ -211,7 +216,7 @@ export default makeScene2D(function* (view) {
 
   for (const symbol of comparisons) {
     comparisonSymbol().text(symbol);
-    yield* waitFor(0.6);
+    yield* comparisonSymbol().opacity(1, 0.6);
   }
 
   // Fade everything out
@@ -268,7 +273,7 @@ export default makeScene2D(function* (view) {
     tween(1.0, (t) => {
       const currentAngle = angleById.get(integers)!;
       const nextAngle = currentAngle - 90;
-      const angle = currentAngle + (nextAngle - currentAngle) * t;
+      const angle = currentAngle + (nextAngle - currentAngle) * easeInOutQuint(t);
       integers.group().position(ellipsePoint(angle));
       updateMarkPosition(integers);
       if (t === 1) angleById.set(integers, nextAngle); // Update angle at end
@@ -321,3 +326,6 @@ export default makeScene2D(function* (view) {
   // keep zoomed in
   yield* waitFor(3);
 });
+function easeInOutQuadratic(t: number) {
+  throw new Error('Function not implemented.');
+}
