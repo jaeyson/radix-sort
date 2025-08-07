@@ -10,8 +10,7 @@ template<class T> void test_once(size_t N) {
 }
 
 int main(void) {
-	for (int i = 6; i <= 30; i++) {
-		size_t N = 1 << i;
-		test_once<uint32_t>(N);
+	for (int x = 4; x <= 1e9; x = x * 1.2 + 1) {
+		test_once<uint32_t>(x);
 	}
 }
