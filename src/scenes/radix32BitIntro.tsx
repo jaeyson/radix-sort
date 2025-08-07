@@ -1,7 +1,7 @@
 import { Layout, Line, makeScene2D, Node } from '@motion-canvas/2d';
 import { all, createRef, useLogger, Vector2, waitFor } from '@motion-canvas/core';
 
-import { Solarized } from '../utilities';
+import { FONT_SIZES, Solarized } from '../utilities';
 import { Bit32IntBlock } from '../utilities_bit32';
 import { MyLatex, MyTxt } from '../utilities_text';
 
@@ -82,7 +82,7 @@ export default makeScene2D(function* (view) {
     style: 'default',
     gap: 2,
     boxSize: 42, // 35 * 1.2 = 42
-    fontSize: 24, // 20 * 1.2 = 24
+    fontSize: 36,
     showValuesOnInit: true,
   });
 
@@ -139,7 +139,7 @@ export default makeScene2D(function* (view) {
     style: 'default',
     gap: 2,
     boxSize: 42, // 35 * 1.2 = 42
-    fontSize: 24, // 20 * 1.2 = 24
+    fontSize: 36,
     showValuesOnInit: true,
   });
 
@@ -148,7 +148,7 @@ export default makeScene2D(function* (view) {
     style: 'default',
     gap: 2,
     boxSize: 42, // 35 * 1.2 = 42
-    fontSize: 24, // 20 * 1.2 = 24
+    fontSize: 36,
     showValuesOnInit: true,
   });
 
@@ -180,8 +180,8 @@ export default makeScene2D(function* (view) {
     bitBlock.setOpacity(0, 1.0),
     leftBlock.setOpacity(1, 1.0),
     rightBlock.setOpacity(1, 1.0),
-    leftBlock.moveTo(new Vector2(-200, 0), 1.0),
-    rightBlock.moveTo(new Vector2(200, 0), 1.0),
+    leftBlock.moveTo(new Vector2(-100, 0), 1.0),
+    rightBlock.moveTo(new Vector2(100, 0), 1.0),
     arrowContainer().opacity(0, 1),
   );
 
@@ -270,8 +270,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={leftDecimalLabel}
       text={leftDecimal.toString()}
-      fontSize={56}
-      fontWeight={600}
+      fontSize={FONT_SIZES.EXTRA_LARGE}
       fill={Solarized.text}
       opacity={0}
     />,
@@ -281,8 +280,7 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={rightDecimalLabel}
       text={rightDecimal.toString()}
-      fontSize={56}
-      fontWeight={600}
+      fontSize={FONT_SIZES.EXTRA_LARGE}
       fill={Solarized.text}
       opacity={0}
     />,
@@ -290,16 +288,26 @@ export default makeScene2D(function* (view) {
 
   // Add future labels (hidden for now)
   view.add(
-    <MyLatex ref={leftNLabel} tex={'n = 1\\,000\\,000'} fontSize={48} opacity={0} />,
+    <MyLatex
+      ref={leftNLabel}
+      tex={'n = 1\\,000\\,000'}
+      fontSize={FONT_SIZES.MEDIUM}
+      opacity={0}
+    />,
   );
   view.add(
-    <MyLatex ref={rightNLabel} tex={'n = 1\\,000\\,000'} fontSize={48} opacity={0} />,
+    <MyLatex
+      ref={rightNLabel}
+      tex={'n = 1\\,000\\,000'}
+      fontSize={FONT_SIZES.MEDIUM}
+      opacity={0}
+    />,
   );
   view.add(
     <MyLatex
       ref={leftDLabel}
       tex={'d = 2^{16} = 65\\,536'}
-      fontSize={48}
+      fontSize={FONT_SIZES.MEDIUM}
       opacity={0}
     />,
   );
@@ -307,7 +315,7 @@ export default makeScene2D(function* (view) {
     <MyLatex
       ref={rightDLabel}
       tex={'d = 2^{16} = 65\\,536'}
-      fontSize={48}
+      fontSize={FONT_SIZES.MEDIUM}
       opacity={0}
     />,
   );
@@ -338,16 +346,8 @@ export default makeScene2D(function* (view) {
   // Position n and d labels
   yield* leftNLabel().nextTo(leftDecimalLabel(), 'down', 20, 0);
   yield* rightNLabel().nextTo(rightDecimalLabel(), 'down', 20, 0);
-  yield* leftDLabel().nextTo(leftNLabel(), 'down', 10, 0);
-  yield* rightDLabel().nextTo(rightNLabel(), 'down', 10, 0);
-
-  // Align left edges of n and d labels with decimal labels
-  yield* all(
-    leftNLabel().alignTo(leftDecimalLabel(), 'left', 0, 0),
-    leftDLabel().alignTo(leftDecimalLabel(), 'left', 0, 0),
-    rightNLabel().alignTo(rightDecimalLabel(), 'left', 0, 0),
-    rightDLabel().alignTo(rightDecimalLabel(), 'left', 0, 0),
-  );
+  yield* leftDLabel().nextTo(leftNLabel(), 'down', 20, 0);
+  yield* rightDLabel().nextTo(rightNLabel(), 'down', 20, 0);
 
   yield* all(
     leftDecimalLabel().opacity(1, FADE_FAST),

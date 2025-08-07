@@ -51,7 +51,7 @@ export default makeScene2D(function* (view) {
         alignItems="center"
         justifyContent="center"
       >
-        <MyTxt text={'Radixsort'} fontSize={48} fill={Solarized.textDarkBg} />
+        <MyTxt text={'Radix sort'} fontSize={48} fill={Solarized.textDarkBg} />
       </BoundingRect>
     </Layout>,
   );

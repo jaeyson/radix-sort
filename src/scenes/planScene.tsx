@@ -1,7 +1,7 @@
 import { makeScene2D } from '@motion-canvas/2d';
 import { createRef, sequence, Vector2, waitFor } from '@motion-canvas/core';
 
-import { Solarized } from '../utilities';
+import { FONT_SIZES, Solarized } from '../utilities';
 import { MyLatex, MyTxt } from '../utilities_text';
 
 export default makeScene2D(function* (view) {
@@ -13,10 +13,10 @@ export default makeScene2D(function* (view) {
     <MyLatex
       ref={header}
       tex="\text{The plan:}"
-      fontSize={64}
+      fontSize={FONT_SIZES.EXTRA_LARGE}
       fontWeight={700}
       fill={Solarized.text}
-      position={new Vector2(0, -200)}
+      position={new Vector2(0, -300)}
       opacity={0}
     />,
   );
@@ -30,10 +30,10 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={item1}
       text="1. Run Bucketsort"
-      fontSize={48}
+      fontSize={FONT_SIZES.LARGE}
       fill={Solarized.text}
       textAlign="left"
-      position={new Vector2(0, -50)}
+      position={new Vector2(0, -120)}
       opacity={0}
     />,
   );
@@ -42,10 +42,10 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={item2}
       text="2. Run Bucketsort"
-      fontSize={48}
+      fontSize={FONT_SIZES.LARGE}
       fill={Solarized.text}
       textAlign="left"
-      position={new Vector2(0, 20)}
+      position={new Vector2(0, 0)}
       opacity={0}
     />,
   );
@@ -54,10 +54,10 @@ export default makeScene2D(function* (view) {
     <MyTxt
       ref={item3}
       text="3. Profit"
-      fontSize={48}
+      fontSize={FONT_SIZES.LARGE}
       fill={Solarized.text}
       textAlign="left"
-      position={new Vector2(0, 90)}
+      position={new Vector2(0, 120)}
       opacity={0}
     />,
   );

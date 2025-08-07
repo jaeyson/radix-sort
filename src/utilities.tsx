@@ -82,6 +82,7 @@ export const TIMING = {
 
 // Typography constants
 export const FONT_SIZES = {
+  EXTRA_LARGE: 120,
   LARGE: 90,
   MEDIUM: 72,
   SMALL: 50,

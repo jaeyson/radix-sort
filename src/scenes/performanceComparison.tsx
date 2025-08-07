@@ -3,7 +3,7 @@ import { all, createRef, sequence, Vector2, waitFor } from '@motion-canvas/core'
 
 // Import log data as raw text using Vite's ?raw suffix
 import rawLogData from '../../code/log.allN?raw';
-import { indicate, Solarized } from '../utilities';
+import { FONT_SIZES, indicate, Solarized } from '../utilities';
 import { BoundingRect } from '../utilities_components';
 import { createSpotlight } from '../utilities_spotlight';
 import { MyLatex, MyTxt } from '../utilities_text';
@@ -24,10 +24,10 @@ export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
 
   // Parse the data (loaded at build time via Vite's ?raw import)
-  const lines = rawLogData.trim().split('\n').slice(1); // Skip header
+  const logLines = rawLogData.trim().split('\n').slice(1); // Skip header
   const dataMap = new Map<string, DataPoint[]>();
 
-  lines.forEach((line) => {
+  logLines.forEach((line) => {
     const [nStr, , algo, timeStr] = line.split('\t');
     const n = parseInt(nStr);
     const time = parseFloat(timeStr);
@@ -37,21 +37,27 @@ export default makeScene2D(function* (view) {
     }
     dataMap.get(algo)!.push({ n, time });
   });
+  for (const [algo, points] of dataMap.entries()) {
+    dataMap.set(
+      algo,
+      points.filter((d) => 10 < d.n && d.n < 1e7),
+    );
+  }
 
   // Create algorithm datasets
   const algorithms: AlgorithmData[] = [
     {
-      name: 'Quicksort',
+      name: 'Quick sort',
       color: Solarized.red,
       data: dataMap.get('quicksort') || [],
     },
     {
-      name: 'Radixsort (16-bit base)',
+      name: 'Radix sort (16-bit base)',
       color: Solarized.blue,
       data: dataMap.get('radix16') || [],
     },
     {
-      name: 'Radixsort (8-bit base)',
+      name: 'Radix sort (8-bit base)',
       color: Solarized.green,
       data: dataMap.get('radix8') || [],
     },
@@ -59,12 +65,10 @@ export default makeScene2D(function* (view) {
 
   // Plot configuration
   const PLOT_WIDTH = 1200;
-  const PLOT_HEIGHT = 900;
-  const MARGIN = 80;
+  const PLOT_HEIGHT = 700;
 
   // Log scale helper functions
   const log10 = (x: number) => Math.log10(x);
-  const pow10 = (x: number) => Math.pow(10, x);
 
   // Find data ranges
   const allN = algorithms.flatMap((alg) => alg.data.map((d) => d.n));
@@ -148,7 +152,7 @@ export default makeScene2D(function* (view) {
       <MyLatex
         ref={labelRef}
         tex={`10^{${logN}}`}
-        fontSize={24}
+        fontSize={FONT_SIZES.EXTRA_SMALL}
         fill={Solarized.text}
         position={new Vector2(x, PLOT_HEIGHT / 2 + 30)}
       />,
@@ -180,9 +184,9 @@ export default makeScene2D(function* (view) {
       <MyLatex
         ref={labelRef}
         tex={`10^{${logTime}}`}
-        fontSize={24}
+        fontSize={FONT_SIZES.EXTRA_SMALL}
         fill={Solarized.text}
-        position={new Vector2(-PLOT_WIDTH / 2 - 40, y)}
+        position={new Vector2(-PLOT_WIDTH / 2 - 70, y)}
       />,
     );
     yAxisLabels.push(labelRef());
@@ -192,18 +196,18 @@ export default makeScene2D(function* (view) {
   plotContainer().add(
     <MyLatex
       tex="n"
-      fontSize={36}
+      fontSize={FONT_SIZES.SMALL}
       fill={Solarized.text}
-      position={new Vector2(0, PLOT_HEIGHT / 2 + 80)}
+      position={new Vector2(0, PLOT_HEIGHT / 2 + 100)}
     />,
   );
 
   plotContainer().add(
     <MyLatex
-      tex="\text{Time (seconds)}"
-      fontSize={36}
+      tex="\text{Time (s)}"
+      fontSize={FONT_SIZES.SMALL}
       fill={Solarized.text}
-      position={new Vector2(-PLOT_WIDTH / 2 - 120, 0)}
+      position={new Vector2(-PLOT_WIDTH / 2 - 180, 0)}
       rotation={-90}
     />,
   );
@@ -231,7 +235,7 @@ export default makeScene2D(function* (view) {
   plotContainer().add(
     <Layout
       ref={legendContainer}
-      position={new Vector2(-PLOT_WIDTH / 2 + 200, -PLOT_HEIGHT / 2 + 200)}
+      position={new Vector2(-PLOT_WIDTH / 2 + 200, -PLOT_HEIGHT / 2 + 100)}
       layout
       direction="column"
       gap={20}
@@ -242,8 +246,8 @@ export default makeScene2D(function* (view) {
   );
 
   // Store line and legend references for animated reveal
-  const lineRefs: Line[] = [];
-  const legendRefs: Layout[] = [];
+  const lines: Line[] = [];
+  const legendEntries: Layout[] = [];
 
   // Store bucket line references for later animation
   let bucketLine: Line;
@@ -264,7 +268,7 @@ export default makeScene2D(function* (view) {
           opacity={0}
         />,
       );
-      lineRefs.push(line());
+      lines.push(line());
     }
   });
 
@@ -286,13 +290,17 @@ export default makeScene2D(function* (view) {
         opacity={0}
       >
         <Rect width={20} height={20} fill={algorithm.color} />
-        <MyTxt text={algorithm.name} fontSize={28} fill={Solarized.text} />
+        <MyTxt
+          text={algorithm.name}
+          fontSize={FONT_SIZES.SMALL}
+          fill={Solarized.text}
+        />
       </Layout>,
     );
-    legendRefs.push(legendEntry());
+    legendEntries.push(legendEntry());
 
     // Animate legend entry and corresponding line fading in with staggered effect
-    if (lineRefs[i]) {
+    if (lines[i]) {
       const points = algorithms[i].data.map((d) => toScreenCoords(d.n, d.time));
 
       // Create individual line segments for staggered fade-in
@@ -312,7 +320,7 @@ export default makeScene2D(function* (view) {
       }
 
       // Hide the original full line
-      lineRefs[i].opacity(0);
+      lines[i].opacity(0);
 
       yield* all(
         legendEntry().opacity(1, 0.5),
@@ -411,10 +419,10 @@ export default makeScene2D(function* (view) {
           <MyLatex
             ref={speedText}
             tex="\text{7x faster}"
-            fontSize={32}
+            fontSize={FONT_SIZES.MEDIUM}
             fill={Solarized.orange}
             position={
-              new Vector2(arrowX + 80, (quicksortEndPos.y + radix16EndPos.y) / 2)
+              new Vector2(arrowX + 180, (quicksortEndPos.y + radix16EndPos.y) / 2)
             }
           />
         </>,
@@ -456,7 +464,7 @@ export default makeScene2D(function* (view) {
             1.0,
           ),
           speedText().position(
-            new Vector2(targetX + 80, (quicksortY + radix16Y) / 2),
+            new Vector2(targetX + 180, (quicksortY + radix16Y) / 2),
             1.0,
           ),
         );
@@ -489,7 +497,7 @@ export default makeScene2D(function* (view) {
             1.0,
           ),
           speedText().position(
-            new Vector2(arrowX + 80, (quicksortEndPos.y + radix16EndPos.y) / 2),
+            new Vector2(arrowX + 180, (quicksortEndPos.y + radix16EndPos.y) / 2),
             1.0,
           ),
         );
@@ -510,13 +518,10 @@ export default makeScene2D(function* (view) {
 
         // Create spotlight using the utility
         const spotlight = createSpotlight(view, {
-          initialWidth: 600,
-          initialHeight: 600,
-          initialPosition: new Vector2(spotlightX, spotlightY - 50), // Adjusted for container offset
+          initialWidth: 650,
+          initialHeight: 550,
+          initialPosition: new Vector2(spotlightX, spotlightY + 70),
           shape: 'rect',
-          showBorder: true,
-          borderColor: Solarized.yellow,
-          borderWidth: 3,
         });
 
         // Hide spotlight initially
@@ -558,9 +563,9 @@ export default makeScene2D(function* (view) {
         <MyLatex
           ref={bucketLabelRef}
           tex="\text{Cost of iterating over }2^{16}\text{ buckets}"
-          fontSize={24}
+          fontSize={FONT_SIZES.SMALL}
           fill={Solarized.text}
-          position={new Vector2(PLOT_WIDTH / 2 - 200, bucketCostY - 30)}
+          position={new Vector2(PLOT_WIDTH / 2 - 200, bucketCostY + 50)}
           opacity={0}
         />,
       );
@@ -594,7 +599,7 @@ export default makeScene2D(function* (view) {
         ),
         // Move and update the text
         bucketLabel.position(
-          new Vector2(PLOT_WIDTH / 2 - 200, newBucketCostY - 30),
+          new Vector2(PLOT_WIDTH / 2 - 200, newBucketCostY - 50),
           1.0,
         ),
         bucketLabel.tex('\\text{Cost of iterating over } 2^{8} \\text{ buckets}', 1.0),
@@ -602,88 +607,4 @@ export default makeScene2D(function* (view) {
     }
   }
   yield* waitFor(2);
-
-  // // Create highlight rectangle coordinates
-  // // Offset of plotContainer we introduced at the top
-  // const CONTAINER_SHIFT = new Vector2(0, -50);
-
-  // // Helper to convert plot coordinates to local coordinates
-  // const plotToLocal = (v: Vector2) => v.add(CONTAINER_SHIFT);
-
-  // // Lower left: x = 10^2, y = bottom of plot
-  // // Upper right: x = 10^10, y = 10^2 (time = 100 seconds)
-  // const lowerLeftCoords = plotToLocal(toScreenCoords(1e2, pow10(logMinTime)));
-  // const upperRightCoords = plotToLocal(toScreenCoords(1e10, 1e2));
-
-  // const rectWidth = upperRightCoords.x - lowerLeftCoords.x;
-  // const rectHeight = lowerLeftCoords.y - upperRightCoords.y; // Note: y is flipped
-  // const rectCenter = new Vector2(
-  //   (lowerLeftCoords.x + upperRightCoords.x) / 2,
-  //   (lowerLeftCoords.y + upperRightCoords.y) / 2,
-  // );
-
-  // // Create spotlight using the utility
-  // const spotlight = createSpotlight(view, {
-  //   initialWidth: rectWidth,
-  //   initialHeight: rectHeight,
-  //   initialPosition: rectCenter,
-  //   shape: 'rect',
-  //   showBorder: true,
-  //   borderColor: Solarized.blue,
-  //   borderWidth: 4,
-  // });
-
-  // // Hide spotlight initially
-  // spotlight.spotlightCenter().opacity(0);
-
-  // // Add highlight text on top of the spotlight (commented out for now)
-  // /*
-  // const highlightText = createRef<MyTxt>();
-  // view.add(
-  //   <MyTxt
-  //     ref={highlightText}
-  //     text="Radixsort fast"
-  //     fontSize={48}
-  //     fontWeight={600}
-  //     fill={Solarized.text}
-  //     position={rectCenter}
-  //     opacity={0}
-  //     zIndex={200}  // Above spotlight
-  //   />,
-  // );
-  // */
-
-  // // Animate spotlight appearing with fade-in
-  // yield* spotlight.spotlightCenter().opacity(1, 1.0);
-  // yield* waitFor(0.5);
-  // // yield* highlightText().opacity(1, 0.8);
-
-  // yield* waitFor(2);
-
-  // // Calculate new rectangle position and size for "Radixsort slow" region
-  // // Use left plot border instead of x=0 (log(0) is impossible)
-  // const newLowerLeftCoords = plotToLocal(
-  //   toScreenCoords(pow10(logMinN), pow10(logMinTime)),
-  // );
-  // const newRightEdgeCoords = plotToLocal(toScreenCoords(1e2, pow10(logMinTime)));
-
-  // const newWidth = newRightEdgeCoords.x - newLowerLeftCoords.x;
-  // const newCenter = new Vector2(
-  //   (newLowerLeftCoords.x + newRightEdgeCoords.x) / 2,
-  //   rectCenter.y, // Keep same vertical center
-  // );
-
-  // // Animate spotlight moving and resizing to new position
-  // yield* spotlight.moveAndResize(newCenter, [newWidth, rectHeight], 1.5);
-  // // yield* all(
-  // //   spotlight.moveAndResize(newCenter, [newWidth, rectHeight], 1.5),
-  // //   highlightText().position(newCenter, 1.5),
-  // //   highlightText().text('Radixsort\nslow', 1.5),
-  // // );
-
-  // yield* waitFor(2);
-
-  // // Fade out the spotlight dimming and wait
-  // yield* spotlight.hide(1.0);
-  yield* waitFor(1);
 });

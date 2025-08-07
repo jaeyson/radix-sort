@@ -119,7 +119,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
   const txt = (
     <MyTxt fontSize={128} y={-400} opacity={0}>
-      Bucketsort
+      Bucket sort
     </MyTxt>
   );
   view.add(txt);
@@ -198,9 +198,6 @@ export default makeScene2D(function* (view) {
       initialWidth: width,
       initialHeight: height,
       initialPosition: new Vector2(centerX, centerY),
-      showBorder: true,
-      borderColor: Solarized.yellow,
-      borderWidth: 3,
     });
 
     // Initially hide the spotlight

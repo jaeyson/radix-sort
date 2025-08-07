@@ -15,7 +15,7 @@ import {
 
 import { DIGIT_COLORMAP, Digits } from '../components/digits';
 import { Sorter } from '../components/sorter';
-import { Solarized } from '../utilities';
+import { FONT_SIZES, Solarized } from '../utilities';
 import { playRandomClickSound } from '../utilities_audio';
 import { BoundingRect } from '../utilities_components';
 import { MultiSpotlight } from '../utilities_multispotlight';
@@ -281,11 +281,11 @@ export default makeScene2D(function* (view) {
       alignItems="center"
     >
       <MyLatex
-        tex="\text{Less-significant Bucketsort }"
-        fontSize={40}
+        tex="\text{Less-significant bucket sort }"
+        fontSize={FONT_SIZES.LARGE}
         fill={Solarized.textDarkBg}
       />
-      <MyTxt text="🔥" fontSize={40} />
+      <MyTxt text="🔥" fontSize={FONT_SIZES.LARGE} />
     </BoundingRect>,
   );
 
@@ -298,17 +298,17 @@ export default makeScene2D(function* (view) {
       alignItems="center"
     >
       <MyLatex
-        tex="\text{More-significant Bucketsort }"
-        fontSize={40}
+        tex="\text{More-significant bucket sort }"
+        fontSize={FONT_SIZES.LARGE}
         fill={Solarized.textDarkBg}
       />
-      <MyTxt text="🔥" fontSize={40} />
+      <MyTxt text="🔥" fontSize={FONT_SIZES.LARGE} />
     </BoundingRect>,
   );
 
   // Position next to the sorters
-  yield* firstSorterHighlight().nextTo(sorter1(), 'right', 200, 0);
-  yield* secondSorterHighlight().nextTo(sorter2(), 'right', 200, 0);
+  yield* firstSorterHighlight().nextTo(sorter1(), 'right', -300, 0);
+  yield* secondSorterHighlight().nextTo(sorter2(), 'right', -300, 0);
 
   // Show the highlights with staggered timing
   yield* firstSorterHighlight().opacity(1, 0.8);
@@ -452,6 +452,7 @@ export default makeScene2D(function* (view) {
   // Highlighting is automatically applied by addDigitsSequentially based on highlightIdx parameter
 
   yield* waitFor(1);
+  yield* all(cameraRef().position([-100, -650], 1), cameraRef().scale(1, 1));
 
   // STEP 2: MultiSpotlight to show groups by hundreds digit in the BOTTOM sequence
   const digitGroupSpotlight = new MultiSpotlight(cameraRef(), {
@@ -512,7 +513,7 @@ export default makeScene2D(function* (view) {
   yield* waitFor(1);
 
   // STEP 3: Final sort - copy only the bottom sequence
-  yield* cameraRef().position([0, -600], 1);
+  yield* cameraRef().position([-50, -1400], 1);
 
   const sorter3 = createRef<Sorter>();
   cameraRef().add(
@@ -550,7 +551,7 @@ export default makeScene2D(function* (view) {
   sorter3().moveToTop();
   yield* sorter3().queueUpAll(forFinalSort);
   yield* sorter3().consumeAll((x) => Math.floor(x / 100));
-  const finalSortedOutput = yield* sorter3().outputAll([0, 100], false);
+  const finalSortedOutput = yield* sorter3().outputAll([100, 100], false);
 
   yield* waitFor(1);
 

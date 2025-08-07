@@ -3,7 +3,7 @@ import { all, createRef, sequence, Vector2, waitFor } from '@motion-canvas/core'
 
 // Import bucketsort data as raw text using Vite's ?raw suffix
 import rawBucketSortData from '../../code/log.bucketsort?raw';
-import { Solarized } from '../utilities';
+import { FONT_SIZES, Solarized } from '../utilities';
 import { arrangeInGrid } from '../utilities_moving';
 import { MultiSpotlight } from '../utilities_multispotlight';
 import { MyLatex, MyTxt } from '../utilities_text';
@@ -11,7 +11,7 @@ import { MyLatex, MyTxt } from '../utilities_text';
 export default makeScene2D(function* (view) {
   view.fill(Solarized.background);
 
-  // Parse the bucketsort data (loaded at build time via Vite's ?raw import)
+  // Parse the bucket sort data (loaded at build time via Vite's ?raw import)
   const lines = rawBucketSortData.trim().split('\n').slice(1); // Skip header
 
   // Filter for bucket sort algorithm only and extract d values (2^8, 2^16, 2^32)
@@ -47,7 +47,7 @@ export default makeScene2D(function* (view) {
       time.toFixed(3), // Format time to 6 decimal places
       'O(n + d)', // Complexity for bucket sort
     ]),
-    ['Quicksort baseline', quicksortTime.toFixed(3), 'O(n \\log n)'], // Add quicksort baseline with complexity
+    ['Quick sort', quicksortTime.toFixed(3), 'O(n \\log n)'], // Add quicksort baseline with complexity
   ];
 
   // Create headline
@@ -55,11 +55,11 @@ export default makeScene2D(function* (view) {
   view.add(
     <MyLatex
       ref={headline}
-      tex="\text{Bucketsort for } n = 1\,000\,000"
+      tex="\text{Bucket sort for } n = 1\,000\,000"
       fontSize={64}
       fontWeight={700}
       fill={Solarized.text}
-      position={new Vector2(0, -300)}
+      position={new Vector2(0, -400)}
       opacity={0}
     />,
   );
@@ -91,7 +91,7 @@ export default makeScene2D(function* (view) {
           <MyLatex
             ref={cellRef}
             tex={tableData[row][col]}
-            fontSize={isHeader ? 56 : 48}
+            fontSize={FONT_SIZES.MEDIUM}
             fontWeight={isHeader ? 700 : 400}
             fill={isComplexityColumn && !isHeader ? Solarized.orange : Solarized.text}
             opacity={0}
@@ -110,7 +110,7 @@ export default makeScene2D(function* (view) {
           <MyTxt
             ref={cellRef}
             text={tableData[row][col]}
-            fontSize={isHeader ? 56 : 48}
+            fontSize={FONT_SIZES.MEDIUM}
             fontWeight={isHeader ? 700 : 400}
             fill={isTimeColumn ? Solarized.green : Solarized.text}
             opacity={0}
@@ -141,7 +141,7 @@ export default makeScene2D(function* (view) {
     150, // horizontal gap (increased for wider time column)
     40, // vertical gap
     0, // instant positioning
-    new Vector2(-100, 80), // center moved left and down
+    new Vector2(-100, 0), // center moved left and down
     ['right', 'center', 'left'], // horizontal alignment per column
     'center', // vertical alignment
   );
@@ -178,7 +178,7 @@ export default makeScene2D(function* (view) {
     <MyLatex
       ref={approxOn1}
       tex="\approx O(n)"
-      fontSize={48}
+      fontSize={FONT_SIZES.MEDIUM}
       fill={Solarized.orange}
       opacity={0}
     />,
@@ -188,7 +188,7 @@ export default makeScene2D(function* (view) {
     <MyLatex
       ref={approxOn2}
       tex="\approx O(n)"
-      fontSize={48}
+      fontSize={FONT_SIZES.MEDIUM}
       fill={Solarized.orange}
       opacity={0}
     />,
@@ -204,7 +204,9 @@ export default makeScene2D(function* (view) {
   const fireEmojis: MyTxt[] = [];
   for (let row = 1; row <= 2; row++) {
     const fireEmoji = createRef<MyTxt>();
-    view.add(<MyTxt ref={fireEmoji} text="🔥" fontSize={48} opacity={0} />);
+    view.add(
+      <MyTxt ref={fireEmoji} text="🔥" fontSize={FONT_SIZES.MEDIUM} opacity={0} />,
+    );
     yield* fireEmoji().nextTo(cells[row][1], 'right', 0, 0);
     fireEmojis.push(fireEmoji());
   }
@@ -228,7 +230,9 @@ export default makeScene2D(function* (view) {
 
   // Add turtle emoji next to the time cell for 2^32
   const turtleEmoji = createRef<MyTxt>();
-  view.add(<MyTxt ref={turtleEmoji} text="🐢" fontSize={48} opacity={0} />);
+  view.add(
+    <MyTxt ref={turtleEmoji} text="🐢" fontSize={FONT_SIZES.MEDIUM} opacity={0} />,
+  );
   yield* turtleEmoji().nextTo(cells[3][1], 'right', 0, 0);
   yield* turtleEmoji().opacity(1, 0.6);
 
@@ -241,7 +245,7 @@ export default makeScene2D(function* (view) {
     <MyLatex
       ref={approxOd}
       tex="\approx O(d)"
-      fontSize={48}
+      fontSize={FONT_SIZES.MEDIUM}
       fill={Solarized.orange}
       opacity={0}
     />,

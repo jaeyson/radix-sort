@@ -12,7 +12,7 @@ import {
 
 import { DIGIT_COLORMAP, Digits } from '../components/digits';
 import { Sorter } from '../components/sorter';
-import { commonNumbers, Solarized } from '../utilities';
+import { commonNumbers, FONT_SIZES, Solarized } from '../utilities';
 import { BoundingRect } from '../utilities_components';
 import { Spotlight } from '../utilities_spotlight';
 import { MyLatex, MyTxt } from '../utilities_text';
@@ -217,41 +217,47 @@ export default makeScene2D(function* (view) {
   const arrowText = createRef<MyLatex>();
   const operationsText = createRef<MyLatex>();
 
+  const calloutFontSize = FONT_SIZES.SMALL;
   // Create container with two separate lines - Layout will automatically arrange them
   cameraRef().add(
     <BoundingRect
       ref={operationsContainer}
-      x={600}
-      y={400}
+      x={400}
+      y={450}
       opacity={0}
       direction="column"
       gap={20}
       alignItems="center"
     >
       <Layout ref={firstLine} layout direction="row" gap={10} alignItems="end">
-        <MyLatex ref={firstNumber} tex="10" fontSize={32} fill={Solarized.textDarkBg} />
+        <MyLatex
+          ref={firstNumber}
+          tex="10"
+          fontSize={calloutFontSize}
+          fill={Solarized.textDarkBg}
+        />
         <MyLatex
           ref={timesText}
           tex="\times"
-          fontSize={32}
+          fontSize={calloutFontSize}
           fill={Solarized.textDarkBg}
         />
         <MyLatex
           ref={bucketsortText}
-          tex="\text{Bucketsort with }"
-          fontSize={32}
+          tex="\text{Bucket sort with }"
+          fontSize={calloutFontSize}
           fill={Solarized.textDarkBg}
         />
         <MyLatex
           ref={secondNumber}
           tex="10"
-          fontSize={32}
+          fontSize={calloutFontSize}
           fill={Solarized.textDarkBg}
         />
         <MyLatex
           ref={bucketsText}
           tex="\text{ buckets}"
-          fontSize={32}
+          fontSize={calloutFontSize}
           fill={Solarized.textDarkBg}
         />
       </Layout>
@@ -259,19 +265,19 @@ export default makeScene2D(function* (view) {
         <MyLatex
           ref={arrowText}
           tex="\Rightarrow"
-          fontSize={32}
+          fontSize={calloutFontSize}
           fill={Solarized.textDarkBg}
         />
         <MyLatex
           ref={thirdNumber}
           tex="100"
-          fontSize={32}
+          fontSize={calloutFontSize}
           fill={Solarized.textDarkBg}
         />
         <MyLatex
           ref={operationsText}
           tex="\text{ operations}"
-          fontSize={32}
+          fontSize={calloutFontSize}
           fill={Solarized.textDarkBg}
           marginBottom={-5}
         />
@@ -321,7 +327,6 @@ export default makeScene2D(function* (view) {
   const total = numbers.length;
   let processed = 0;
   let shown = false;
-  let updated = false;
 
   for (let j = 0; j < 10; j++) {
     const batch = numbers
@@ -343,20 +348,15 @@ export default makeScene2D(function* (view) {
       yield* operationsContainer().opacity(1, 0.8);
       shown = true;
     }
-
-    if (!updated && progress >= 2 / 3) {
-      // second threshold
-      yield* updateNumbers([
-        [firstNumber(), '2^{16}'],
-        [secondNumber(), '2^{16}'],
-        [thirdNumber(), '2^{32}'],
-      ]);
-      yield* waitFor(1);
-      updated = true;
-    }
   }
 
-  if (shown) yield* operationsContainer().opacity(0, 0.5);
+  // second threshold
+  yield* updateNumbers([
+    [firstNumber(), '2^{16}'],
+    [secondNumber(), '2^{16}'],
+    [thirdNumber(), '2^{32}'],
+  ]);
+  yield* waitFor(1);
 
   yield* waitFor(5);
 });
