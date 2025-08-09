@@ -43,26 +43,30 @@ export default makeScene2D(function* (view) {
     position: new Vector2(0, 150), // Same position as scene 1 ended
     style: 'gray', // Already snapped together (gray style)
     gap: 0, // No gaps - already snapped
+    boxSize: 140, // 2x larger (default is 70)
+    fontSize: 96, // 2x larger (default is 48)
   });
 
   // Set to represent the same 8-bit float as scene 1
   mainBitBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
 
   yield* mainBitBlock.setOpacity(1, 0);
-  yield* mainBitBlock.getLayout().toCorner('UL', 300, 250);
+  yield* mainBitBlock.getLayout().toCorner('UL', 220, 250);
 
   // Create right 8-bit block for example 2
   const rightBitBlock = new Bit32Block(view, {
     position: new Vector2(0, view.size().y * 0.15),
     style: 'gray',
     gap: 0, // no gaps - snapped together
+    boxSize: 140, // 2x larger (default is 70)
+    fontSize: 96, // 2x larger (default is 48)
   });
 
   // Set to represent 8-bit float: 01001010
   rightBitBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.BINARY);
 
   // First position the block at its final edge location
-  yield* rightBitBlock.getLayout().toCorner('DR', 300, 250);
+  yield* rightBitBlock.getLayout().toCorner('DR', 220, 250);
 
   // Then shift it further right (off-screen)
   rightBitBlock.getLayout().absoluteShift([view.size().x, 0]);
@@ -103,7 +107,9 @@ export default makeScene2D(function* (view) {
   const floatLeftBlock = new Bit32Block(view, {
     position: new Vector2(0, 0),
     style: 'colored',
-    gap: 5,
+    gap: 10, // 2x larger (was 5)
+    boxSize: 140, // 2x larger (default is 70)
+    fontSize: 96, // 2x larger (default is 48)
   });
   // floatLeftBlock.container().scale(0.5); // for testing
   floatLeftBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
@@ -115,7 +121,9 @@ export default makeScene2D(function* (view) {
   const floatRightBlock = new Bit32Block(view, {
     position: new Vector2(0, 0),
     style: 'colored',
-    gap: 5,
+    gap: 10, // 2x larger (was 5)
+    boxSize: 140, // 2x larger (default is 70)
+    fontSize: 96, // 2x larger (default is 48)
   });
   floatRightBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.BINARY);
   // Start hidden - will be shown by lens system
@@ -128,6 +136,8 @@ export default makeScene2D(function* (view) {
     position: new Vector2(0, 0),
     style: 'default',
     gap: 0, // no gaps between bit groups for integer interpretation
+    boxSize: 140, // 2x larger (default is 70)
+    fontSize: 96, // 2x larger (default is 48)
   });
   intLeftBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_1.BINARY);
   // Start hidden - will be shown by lens system
@@ -139,6 +149,8 @@ export default makeScene2D(function* (view) {
     position: new Vector2(0, 0),
     style: 'default',
     gap: 0, // no gaps between bit groups for integer interpretation
+    boxSize: 140, // 2x larger (default is 70)
+    fontSize: 96, // 2x larger (default is 48)
   });
   intRightBlock.setFrom8BitBinary(FLOAT_8BIT_EXAMPLES.EXAMPLE_2.BINARY);
   // Start hidden - will be shown by lens system
@@ -173,18 +185,11 @@ export default makeScene2D(function* (view) {
   // - buildInside(container): Content added here is rendered ONLY within
   //   the circular lens area (clipped to the circle). This is what you
   //   "see through the lens".
-  //
-  // The green test rectangle below should demonstrate this: it will be
-  // visible everywhere EXCEPT where the red lens covers it.
   lensSystem.addLayer('scene', {
     buildOutside: (container) => {
-      // Green test rectangle - will be hidden outside the lens
-      // This demonstrates the lens masking: the green rect will have a
-      // circular hole punched out where the lens is positioned
-      container.add(<Rect width={200} height={150} fill={'green'} position={[0, 0]} />);
-      // OPTIONAL: Move gray bit blocks here too if you want them masked
-      // container.add(mainBitBlock.getNode());
-      // container.add(rightBitBlock.getNode());
+      // Add gray bit blocks so they are masked by the lens and persist across layers
+      container.add(mainBitBlock.getNode());
+      container.add(rightBitBlock.getNode());
     },
     buildInside: () => {
       // Nothing extra inside for scene layer - we want to see the hole effect
@@ -195,8 +200,7 @@ export default makeScene2D(function* (view) {
   // FLOAT INTERPRETATION LAYER:
   // ============================
   // This layer shows colored bit blocks (IEEE 754 breakdown) and float values
-  // ONLY inside the red lens. The buildOutside is empty, so there's no content
-  // to be masked - everything appears exclusively within the lens circle.
+  // ONLY inside the red lens. Keep buildOutside empty; the gray blocks live in 'scene'.
   lensSystem.addLayer('floats', {
     backgroundInside: 'rgba(211, 54, 130, 0.2)', // magenta tint inside lens
     buildInside: (container) => {
@@ -241,7 +245,7 @@ export default makeScene2D(function* (view) {
   // INTEGER INTERPRETATION LAYER:
   // ==============================
   // This layer shows uncolored bit blocks (raw binary) and integer values
-  // ONLY inside the blue lens. Like the float layer, buildOutside is empty.
+  // ONLY inside the blue lens. Keep buildOutside empty; the gray blocks live in 'scene'.
   lensSystem.addLayer('integers', {
     backgroundInside: 'rgba(38, 139, 210, 0.2)', // blue tint inside lens
     buildInside: (container) => {
@@ -294,54 +298,66 @@ export default makeScene2D(function* (view) {
   // 3. When we switch to float/integer layers, only the lens interior content
   //    becomes visible (buildInside content).
 
-  // Show scene layer initially (with green test rectangle visible everywhere)
+  // Show scene layer initially
   yield* lensSystem.switchToLayer('scene', 0);
 
   yield* waitFor(TIMING.MEDIUM);
   lensSounds[0].detune(-1200).play(0.5);
 
+  // Position float labels initially near blocks (below, aligned to inner edges)
+  floatLeftLabel().nextTo(floatLeftBlock.getLayout(), 'down', 20);
+  floatLeftLabel().alignTo(floatLeftBlock.getLayout(), 'left', 0);
+  floatRightLabel().nextTo(floatRightBlock.getLayout(), 'up', 20);
+  floatRightLabel().alignTo(floatRightBlock.getLayout(), 'right', 0);
+
+  // Save initial positions
+  const floatLeftInitialPos = floatLeftLabel().position();
+  const floatRightInitialPos = floatRightLabel().position();
+
+  // Position comparison symbol at center (initially hidden)
+  comparisonSymbol().position([0, 0]);
+  comparisonSymbol().opacity(0);
+
   // Red lens moves from left and shows float interpretation
-  // The green rectangle should now have a circular hole where the lens is
+  // No reparenting needed here; gray blocks already live in 'scene' outside
   yield* all(
     lensSystem.show(TIMING.MEDIUM),
     lensSystem.moveTo(new Vector2(0, 0), TIMING.SLOW),
     lensSystem.switchToLayer('floats', 0), // switch to show float content inside lens
-    // Show the float blocks when lens is active
+    // Show the float blocks and labels when lens is active
     floatLeftBlock.setOpacity(1, TIMING.MEDIUM),
     floatRightBlock.setOpacity(1, TIMING.MEDIUM),
+    floatLeftLabel().opacity(1, TIMING.MEDIUM),
+    floatRightLabel().opacity(1, TIMING.MEDIUM),
   );
 
   yield* waitFor(TIMING.MEDIUM);
 
-  // Position comparison symbol at center
-  comparisonSymbol().position([0, 0]);
+  // Save original positions before moving
+  const floatLeftOriginalPos = floatLeftLabel().position();
+  const floatRightOriginalPos = floatRightLabel().position();
 
-  // Position float labels at y=0 (same as "<") aligned to block edges
-  floatLeftLabel().alignTo(floatLeftBlock.getLayout(), 'right', 0);
-  floatLeftLabel().position.y(0);
-  floatRightLabel().alignTo(floatRightBlock.getLayout(), 'left', 0);
-  floatRightLabel().position.y(0);
-
-  // Show the floating point values
+  // Move labels next to comparison symbol and fade in "<"
   yield* all(
-    floatLeftLabel().opacity(1, TIMING.MEDIUM),
-    floatRightLabel().opacity(1, TIMING.MEDIUM),
+    floatLeftLabel().nextTo(comparisonSymbol(), 'left', 20, TIMING.MEDIUM),
+    floatRightLabel().nextTo(comparisonSymbol(), 'right', 20, TIMING.MEDIUM),
     comparisonSymbol().opacity(1, TIMING.MEDIUM),
+  );
+
+  yield* waitFor(TIMING.MEDIUM);
+
+  // Animate labels back to original positions while fading out "<"
+  yield* all(
+    floatLeftLabel().position(floatLeftOriginalPos, TIMING.MEDIUM),
+    floatRightLabel().position(floatRightOriginalPos, TIMING.MEDIUM),
+    comparisonSymbol().opacity(0, TIMING.MEDIUM),
   );
 
   yield* waitFor(TIMING.SLOW);
 
   // Move lens off-screen and switch to blue for integer interpretation
   lensSounds[0].detune(-1700).play(0);
-  yield* all(
-    lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW),
-    // Hide floating point labels and blocks
-    floatLeftLabel().opacity(0, TIMING.MEDIUM),
-    floatRightLabel().opacity(0, TIMING.MEDIUM),
-    comparisonSymbol().opacity(0, TIMING.MEDIUM),
-    floatLeftBlock.setOpacity(0, TIMING.MEDIUM),
-    floatRightBlock.setOpacity(0, TIMING.MEDIUM),
-  );
+  yield* lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW);
 
   yield* waitFor(TIMING.FAST);
 
@@ -354,46 +370,71 @@ export default makeScene2D(function* (view) {
 
   // No z-index management needed with clipping-based lens
 
+  // Position integer labels initially near blocks (below, aligned to inner edges)
+  intLeftLabel().nextTo(intLeftBlock.getLayout(), 'down', 20);
+  intLeftLabel().alignTo(intLeftBlock.getLayout(), 'left', 0);
+  intRightLabel().nextTo(intRightBlock.getLayout(), 'up', 20);
+  intRightLabel().alignTo(intRightBlock.getLayout(), 'right', 0);
+
+  // Save initial positions
+  const intLeftInitialPos = intLeftLabel().position();
+  const intRightInitialPos = intRightLabel().position();
+
+  // Position integer comparison symbol at center (initially hidden)
+  intComparisonSymbol().position([0, 0]);
+  intComparisonSymbol().opacity(0);
+
   // Blue lens moves in and shows integer interpretation
+  // No reparenting needed; gray blocks persist in 'scene' outside
   yield* all(
     lensSystem.moveTo(new Vector2(0, 0), TIMING.SLOW),
     lensSystem.switchToLayer('integers', 0), // instant switch to show background immediately
-    // Show the integer blocks when lens is active
+    // Show the integer blocks and labels when lens is active
     intLeftBlock.setOpacity(1, TIMING.MEDIUM),
     intRightBlock.setOpacity(1, TIMING.MEDIUM),
+    intLeftLabel().opacity(1, TIMING.MEDIUM),
+    intRightLabel().opacity(1, TIMING.MEDIUM),
   );
 
   yield* waitFor(TIMING.MEDIUM);
 
-  // Position integer labels at y=0 aligned to block edges
-  intLeftLabel().alignTo(intLeftBlock.getLayout(), 'right');
-  intLeftLabel().position.y(0);
-  intRightLabel().alignTo(intRightBlock.getLayout(), 'left');
-  intRightLabel().position.y(0);
-  intComparisonSymbol().position([0, 0]);
+  // Save original positions before moving
+  const intLeftOriginalPos = intLeftLabel().position();
+  const intRightOriginalPos = intRightLabel().position();
 
-  // Show the integer values
+  // Move labels next to comparison symbol and fade in "<"
   yield* all(
-    intLeftLabel().opacity(1, TIMING.MEDIUM),
-    intRightLabel().opacity(1, TIMING.MEDIUM),
+    intLeftLabel().nextTo(intComparisonSymbol(), 'left', 20, TIMING.MEDIUM),
+    intRightLabel().nextTo(intComparisonSymbol(), 'right', 20, TIMING.MEDIUM),
     intComparisonSymbol().opacity(1, TIMING.MEDIUM),
+  );
+
+  yield* waitFor(TIMING.MEDIUM);
+
+  // Animate labels back to original positions while fading out "<"
+  yield* all(
+    intLeftLabel().position(intLeftOriginalPos, TIMING.MEDIUM),
+    intRightLabel().position(intRightOriginalPos, TIMING.MEDIUM),
+    intComparisonSymbol().opacity(0, TIMING.MEDIUM),
   );
 
   yield* waitFor(TIMING.SLOW);
 
   // Blue lens moves away
   lensSounds[0].detune(-1500).play(0);
-  yield* all(
-    lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW),
-    // Hide integer blocks and labels when lens moves away
-    intLeftBlock.setOpacity(0, TIMING.MEDIUM),
-    intRightBlock.setOpacity(0, TIMING.MEDIUM),
-    intLeftLabel().opacity(0, TIMING.MEDIUM),
-    intRightLabel().opacity(0, TIMING.MEDIUM),
-    intComparisonSymbol().opacity(0, TIMING.MEDIUM),
-  );
+  yield* lensSystem.moveTo(new Vector2(2000, 0), TIMING.SLOW);
 
   yield* waitFor(TIMING.MEDIUM);
+
+  // Move both bit blocks to y=0 position and scale back to original size
+  const XPOS = 750; // Adjust this value as needed
+
+  yield* all(
+    mainBitBlock.getLayout().position(new Vector2(-XPOS, 0), TIMING.MEDIUM),
+    rightBitBlock.getLayout().position(new Vector2(XPOS, 0), TIMING.MEDIUM),
+    mainBitBlock.container().scale(0.66, TIMING.MEDIUM), // Scale back to original (0.5 of 2x = 1x)
+    rightBitBlock.container().scale(0.66, TIMING.MEDIUM), // Scale back to original (0.5 of 2x = 1x)
+  );
 
   /* final comparison summary */
   // Create final comparison elements
@@ -430,9 +471,9 @@ export default makeScene2D(function* (view) {
     />,
   );
 
-  // Position labels relative to comparison symbol
-  asFloatsLabel().nextTo(finalComparison(), 'left', 80);
-  asIntegersLabel().nextTo(finalComparison(), 'right', 80);
+  // Position labels vertically below each other at y=300
+  asFloatsLabel().position([0, 200]);
+  asIntegersLabel().position([0, 300]);
 
   // Show final comparison
   yield* all(
@@ -441,7 +482,7 @@ export default makeScene2D(function* (view) {
     asIntegersLabel().opacity(1, TIMING.MEDIUM),
   );
 
-  yield* waitFor(TIMING.EXTRA_SLOW);
+  yield* waitFor(1);
 
   /* add William Kahan image and Turing award text */
   // Create container for Kahan image and award text

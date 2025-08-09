@@ -173,15 +173,12 @@ export class LensSystem {
     const otherLayers = Array.from(this.layers.entries())
       .filter(([name]) => name !== layerName)
       .flatMap(([, layer]) => [
+        // Only switch INSIDE content; keep OUTSIDE persistent so world content
+        // (e.g., gray blocks) remains visible and masked across layers
         layer.inside.opacity(0, duration),
-        layer.outside.opacity(0, duration),
       ]);
 
-    yield* all(
-      targetLayer.inside.opacity(1, duration),
-      targetLayer.outside.opacity(1, duration),
-      ...otherLayers,
-    );
+    yield* all(targetLayer.inside.opacity(1, duration), ...otherLayers);
   }
 
   *changeColor(
@@ -197,6 +194,24 @@ export class LensSystem {
       this.handle().stroke(newColor, duration),
       this.ring().fill(newFillColor, duration),
     );
+  }
+
+  // Reparent a node into the OUTSIDE container of a specific layer
+  addToOutside(layerName: string, node: Node): void {
+    const targetLayer = this.layers.get(layerName);
+    if (!targetLayer) {
+      throw new Error(`Layer "${layerName}" not found`);
+    }
+    targetLayer.outside.add(node);
+  }
+
+  // Reparent a node into the INSIDE container of a specific layer
+  addToInside(layerName: string, node: Node): void {
+    const targetLayer = this.layers.get(layerName);
+    if (!targetLayer) {
+      throw new Error(`Layer "${layerName}" not found`);
+    }
+    targetLayer.inside.add(node);
   }
 
   private getColor(color: string): string {
