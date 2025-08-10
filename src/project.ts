@@ -12,6 +12,7 @@ import bucketSortIsStable from './scenes/bucketSortIsStable?scene';
 import bucketSortIsStableVasekVersionPart1 from './scenes/bucketSortIsStableVasekVersionPart1?scene';
 import bucketSortIsStableVasekVersionPart2 from './scenes/bucketSortIsStableVasekVersionPart2?scene';
 import bucketSortTable from './scenes/bucketSortTable?scene';
+import bucketSplit from './scenes/bucketSplit?scene';
 import comparisonSortFlexibility from './scenes/comparisonSortFlexibility?scene';
 import floatFormatScene1 from './scenes/floatFormatScene1?scene';
 import floatFormatScene2 from './scenes/floatFormatScene2?scene';
@@ -41,6 +42,7 @@ export default makeProject({
     bucketSortIntro,
     bucketSortCode,
     bucketSortTable,
+    bucketSplit,
     planScene,
     radixSortFirstAttempt,
     bucketSortIsStableVasekVersionPart1,
