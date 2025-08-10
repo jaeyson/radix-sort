@@ -64,7 +64,7 @@ export default makeScene2D(function* (view) {
   ];
 
   // Plot configuration
-  const PLOT_WIDTH = 1200;
+  const PLOT_WIDTH = 700;
   const PLOT_HEIGHT = 700;
 
   // Log scale helper functions

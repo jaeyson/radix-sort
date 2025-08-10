@@ -20,7 +20,7 @@ import iconDemo from './scenes/iconDemo?scene';
 import ikigaiScene from './scenes/ikigaiScene?scene';
 import nextToDemo from './scenes/nextToDemo?scene';
 // import lensDemo from './scenes/lensDemo?scene';
-import performanceComparison from './scenes/performanceComparison?scene';
+import performanceComparisonNarrow from './scenes/performanceComparisonNarrow?scene';
 import planScene from './scenes/planScene?scene';
 import polylogo from './scenes/polylogo?scene';
 import radix32BitIntro from './scenes/radix32BitIntro?scene';
@@ -37,26 +37,26 @@ import utilities_movingDemo from './scenes/utilities_movingDemo';
 export default makeProject({
   experimentalFeatures: true,
   scenes: [
-    polylogo,
-    bucketSortIntro,
-    bucketSortCode,
-    bucketSortTable,
-    planScene,
-    radixSortFirstAttempt,
-    bucketSortIsStableVasekVersionPart1,
-    bucketSortIsStableVasekVersionPart2,
-    radixSortSecondAttemptVasekVersion,
-    radix32BitIntro,
-    performanceComparison,
-    comparisonSortFlexibility,
-    bitLensScene,
-    floatFormatScene1,
-    floatFormatsComparison,
-    floatFormatScene2,
-    biasedFormatScene,
-    radixSortFloatsScene,
-    sortingComparisonTable,
-    speedupComparisonTable,
-    ikigaiScene,
+    // polylogo,
+    // bucketSortIntro,
+    // bucketSortCode,
+    // bucketSortTable,
+    // planScene,
+    // radixSortFirstAttempt,
+    // bucketSortIsStableVasekVersionPart1,
+    // bucketSortIsStableVasekVersionPart2,
+    // radixSortSecondAttemptVasekVersion,
+    // radix32BitIntro,
+    performanceComparisonNarrow,
+    // comparisonSortFlexibility,
+    // bitLensScene,
+    // floatFormatScene1,
+    // floatFormatsComparison,
+    // floatFormatScene2,
+    // biasedFormatScene,
+    // radixSortFloatsScene,
+    // sortingComparisonTable,
+    // speedupComparisonTable,
+    // ikigaiScene,
   ],
 });
