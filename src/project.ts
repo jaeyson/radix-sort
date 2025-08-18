@@ -33,11 +33,13 @@ import sortingComparisonTable from './scenes/sortingComparisonTable?scene';
 import soundCheckScene from './scenes/soundCheck?scene';
 import speedupComparisonTable from './scenes/speedupComparisonTable?scene';
 import spotlightDemo from './scenes/spotlightDemo?scene';
+import thumbnailScene from './scenes/thumbnailScene?scene';
 import utilities_movingDemo from './scenes/utilities_movingDemo';
 
 export default makeProject({
   experimentalFeatures: true,
   scenes: [
+    thumbnailScene,
     polylogo,
     bucketSortIntro,
     bucketSortCode,
